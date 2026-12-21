@@ -10,7 +10,7 @@ A cozy, romantic, cinematic 2.5D lite life-sim set in a beautified, film-inspire
 - **Genre:** Lite Life-Sim + Social Sim + Narrative / Visual Novel.
 - **Visual Style:** Modular 3D environments with **2D characters in-world** and **2D animated avatars** during dialogue, rendered through a curated Monochrome film LUT (with optional Full Color toggle).
 - **Camera:** Dual Telephoto Perspective (`FOV 22°–28°`) — **2.5D Side-Scroller** on the street and **Front-Facing 3/4 Room** inside apartments/interiors for full floor furnishing.
-- **Spatial & Session Integrity:** All actions are strictly place-gated (work from the Tram 47 stop, shopping at Zamalek Furnishings on the street, newspaper at the newsstand or radio table, rest/sleep at the apartment bed), conversations are proximity/channel-gated, and world movement locks while any dialogue or modal session is open.
+- **Spatial & Session Integrity:** All actions are strictly place-gated (work from the Tram 47 stop, shopping at Zamalek Furnishings on the street, newspaper at the newsstand or radio table, rest/sleep at the apartment bed, building flow via `street ↔ staircase ↔ apartment`), conversations are proximity/channel-gated with canonical NPC daily schedules, and world movement locks while any dialogue or modal session is open.
 - **Narrative Engine:** Offline-first, AI-readable plain-text/JSON/Ink architecture combining `inkjs` (Layer A), conditional JSON Storylets (Layer B), a utility-scored local dialogue pool (Layer C), Event & Belief Ledgers, directional relationships, and an upcoming optional **BYOK** governed LLM realization layer.
 - **Platforms:** Web-first (**Web + Mobile + PC**) from a single TypeScript codebase.
 
@@ -37,6 +37,6 @@ A cozy, romantic, cinematic 2.5D lite life-sim set in a beautified, film-inspire
 - **Phase 2 — Core Loop & Systems Hardening:** Complete (`T-08`–`T-11` + Systems Hardening + GitHub Actions CI) — 5-slot dynamic clock/lighting, 1947 Newspaper & Classifieds, Off-Site Office Desk Shift, Zamalek Furnishings Showroom, 3 offline Dexie save slots, place-gated walk-to-interact, proximity/channel gating, and session input lock.
 - **Phase 3 — Living Cast & Narrative Engine:** In Progress
   - `T-12` (**Done**): `inkjs` Layer A (`story/{ar,en}/arrival_amm_hassan.ink`), conditional JSON Storylets Layer B, Event & Belief Ledgers, directional relationships, and 3-Layer Story Director.
-  - `T-13` (**Next**): Building Staircase Hub & core cast (Madame Amina, Nadia commuter romance, office colleagues) with daily schedules and 2D animated portraits.
-  - `T-14` (**Backlog**): Optional BYOK Governed LLM Realization Layer with Zod validation & 1947 era lock.
+  - `T-13` (**Done**): 1947 Cairo Building Staircase Hub (`street ↔ staircase ↔ apartment`), Madame Amina & Nadia with canonical daily schedules (`src/sim/schedules.ts`), grounded 2D sprites, expressive 2D SVG portraits, Nadia AR/EN Ink scenes (`story/{ar,en}/meet_nadia_tram.ink`), and new Storylets/Pools.
+  - `T-14` (**Next**): Optional BYOK Governed LLM Realization Layer with Zod validation & 1947 era lock.
 - **Phase 4 — Polish & Ship:** Backlog (`T-15` 1947 Cairo soundscape & curated textures, `T-16` rentable neighborhood shopfront & Web/Mobile/PC builds).
