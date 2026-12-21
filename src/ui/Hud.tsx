@@ -1,5 +1,24 @@
+import {
+  Armchair,
+  Briefcase,
+  Building2,
+  Clock,
+  Footprints,
+  Languages,
+  MessageCircle,
+  Moon,
+  Newspaper,
+  Save,
+  ShoppingBag,
+  SunMoon,
+} from 'lucide-react';
 import strings from '../../content/i18n/strings.json';
-import { useGameStore } from '../store/gameStore';
+import {
+  formatPiasters,
+  formatShortDate,
+  toArabicDigits,
+} from '../sim/clock';
+import { starterJobsCatalog, useGameStore } from '../store/gameStore';
 import type { WorldController } from '../world/worldController';
 
 interface HudProps {
@@ -11,42 +30,122 @@ export function Hud({ controller }: HudProps) {
     language,
     visualMode,
     location,
+    day,
     timeSlot,
+    energy,
+    piasters,
+    rentOverdue,
+    activeJobId,
+    workedDay,
+    lastReadPaperDay,
     furnishMode,
     selectedFurnitureId,
     furniture,
     toggleLanguage,
     toggleVisualMode,
     setLocation,
+    advanceTime,
+    openNewspaper,
+    openOffice,
+    openShop,
+    openSaves,
     talkToAmmHassan,
     toggleFurnishMode,
     selectFurniture,
   } = useGameStore();
 
   const t = strings[language];
+  const isAr = language === 'ar';
+  const isNight = timeSlot === 'night';
+  const hasUnreadPaper = lastReadPaperDay < day;
+  const canGoToWork = Boolean(activeJobId) && workedDay !== day && !isNight;
+
+  const activeJob = activeJobId
+    ? starterJobsCatalog.find((j) => j.id === activeJobId)
+    : undefined;
+
+  const dayText = isAr ? toArabicDigits(day) : String(day);
+  const energyText = isAr ? toArabicDigits(energy) : String(energy);
 
   return (
     <div className="hud-layer">
       <header className="hud-top">
         <div className="hud-brand">
-          <span className="brand-title">{t.gameTitle}</span>
-          <span className="brand-meta">
-            {t.subtitle} • {t.timeSlots[timeSlot]} • {t.locations[location]}
-          </span>
+          <div className="brand-row">
+            <span className="brand-title">{t.gameTitle}</span>
+            <span className="brand-sep" aria-hidden="true">
+              ·
+            </span>
+            <span className="brand-meta tabular-nums">
+              {t.hud.dayLabel} {dayText} ({formatShortDate(day, language)})
+            </span>
+          </div>
+          <div className="brand-meta tabular-nums">
+            <span>{t.timeSlots[timeSlot]}</span>
+            <span aria-hidden="true"> · </span>
+            <span>{formatPiasters(piasters, language)}</span>
+            <span aria-hidden="true"> · </span>
+            <span>
+              {t.hud.energyLabel} {energyText}%
+            </span>
+            <span aria-hidden="true"> · </span>
+            <span>
+              {activeJob ? activeJob.title[language] : t.hud.unemployedLabel}
+            </span>
+            {rentOverdue && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <span className="meta-rent-due">{t.hud.rentDueBanner}</span>
+              </>
+            )}
+          </div>
         </div>
 
-        <div className="hud-controls">
+        <nav className="hud-controls" aria-label="Game controls">
+          <button
+            type="button"
+            className={`btn-chip ${hasUnreadPaper ? 'btn-unread' : ''}`}
+            onClick={openNewspaper}
+          >
+            <Newspaper size={14} />
+            <span>{t.actions.openNewspaper}</span>
+          </button>
+
+          {canGoToWork && (
+            <button
+              type="button"
+              className="btn-chip btn-unread"
+              onClick={openOffice}
+            >
+              <Briefcase size={14} />
+              <span>{t.actions.goToWork}</span>
+            </button>
+          )}
+
+          <button type="button" className="btn-chip" onClick={advanceTime}>
+            {isNight ? <Moon size={14} /> : <Clock size={14} />}
+            <span>
+              {isNight ? t.actions.sleepNextDay : t.actions.advanceTime}
+            </span>
+          </button>
+
           {location === 'street' ? (
             <>
-              <button type="button" className="btn-chip" onClick={talkToAmmHassan}>
-                {t.actions.talkToNpc}
+              <button
+                type="button"
+                className="btn-chip"
+                onClick={talkToAmmHassan}
+              >
+                <MessageCircle size={14} />
+                <span>{t.actions.talkToNpc}</span>
               </button>
               <button
                 type="button"
                 className="btn-chip"
                 onClick={() => setLocation('apartment')}
               >
-                {t.actions.enterApartment}
+                <Building2 size={14} />
+                <span>{t.actions.enterApartment}</span>
               </button>
             </>
           ) : (
@@ -56,27 +155,45 @@ export function Hud({ controller }: HudProps) {
                 className={`btn-chip ${furnishMode ? 'btn-active' : ''}`}
                 onClick={toggleFurnishMode}
               >
-                {furnishMode ? t.actions.exitFurnish : t.actions.furnishMode}
+                <Armchair size={14} />
+                <span>
+                  {furnishMode ? t.actions.exitFurnish : t.actions.furnishMode}
+                </span>
+              </button>
+              <button type="button" className="btn-chip" onClick={openShop}>
+                <ShoppingBag size={14} />
+                <span>{t.actions.openShop}</span>
               </button>
               <button
                 type="button"
                 className="btn-chip"
                 onClick={() => setLocation('street')}
               >
-                {t.actions.exitToStreet}
+                <Footprints size={14} />
+                <span>{t.actions.exitToStreet}</span>
               </button>
             </>
           )}
 
+          <button type="button" className="btn-chip" onClick={openSaves}>
+            <Save size={14} />
+            <span>{t.actions.openSaves}</span>
+          </button>
+
           <button type="button" className="btn-chip" onClick={toggleVisualMode}>
-            {visualMode === 'monochrome'
-              ? t.visualMode.monochrome
-              : t.visualMode.color}
+            <SunMoon size={14} />
+            <span>
+              {visualMode === 'monochrome'
+                ? t.visualMode.monochrome
+                : t.visualMode.color}
+            </span>
           </button>
+
           <button type="button" className="btn-chip" onClick={toggleLanguage}>
-            {t.actions.switchLang}
+            <Languages size={14} />
+            <span>{t.actions.switchLang}</span>
           </button>
-        </div>
+        </nav>
       </header>
 
       {location === 'apartment' && furnishMode && (
@@ -104,6 +221,7 @@ export function Hud({ controller }: HudProps) {
             onPointerDown={() => controller?.setMobileDirection(-1)}
             onPointerUp={() => controller?.setMobileDirection(0)}
             onPointerLeave={() => controller?.setMobileDirection(0)}
+            onPointerCancel={() => controller?.setMobileDirection(0)}
             aria-label="Move Left"
           >
             ◀
@@ -114,6 +232,7 @@ export function Hud({ controller }: HudProps) {
             onPointerDown={() => controller?.setMobileDirection(1)}
             onPointerUp={() => controller?.setMobileDirection(0)}
             onPointerLeave={() => controller?.setMobileDirection(0)}
+            onPointerCancel={() => controller?.setMobileDirection(0)}
             aria-label="Move Right"
           >
             ▶

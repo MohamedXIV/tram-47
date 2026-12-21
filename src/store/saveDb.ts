@@ -1,0 +1,166 @@
+import Dexie, { type Table } from 'dexie';
+import { z } from 'zod';
+import { TimeSlotSchema } from '../narrative/schema';
+import type { SaveSlotId, SimulationState } from '../sim/types';
+
+export const SAVE_SCHEMA_VERSION = 1;
+export const MANUAL_SAVE_SLOT_IDS: readonly SaveSlotId[] = [1, 2, 3] as const;
+
+export const FurnitureItemSchema = z.object({
+  id: z.enum([
+    'radio_table',
+    'armchair',
+    'rug',
+    'brass_lamp',
+    'bookshelf',
+    'gramophone',
+  ]),
+  x: z.number().finite(),
+  z: z.number().finite(),
+});
+
+export const SimulationSnapshotSchema = z.object({
+  schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
+  savedAt: z.string().min(1),
+  state: z.object({
+    day: z.number().int().positive(),
+    timeSlot: TimeSlotSchema,
+    energy: z.number().min(0).max(100),
+    piasters: z.number().int().nonnegative(),
+    rentAmountPiasters: z.number().int().positive(),
+    nextRentDay: z.number().int().positive(),
+    rentOverdue: z.boolean(),
+    activeJobId: z.string().nullable(),
+    jobHiredDay: z.number().int().positive().nullable(),
+    workedDay: z.number().int().nonnegative().default(0),
+    shiftsCompleted: z.number().int().nonnegative().default(0),
+    flags: z.array(z.string()),
+    seenLineIds: z.array(z.string()),
+    dialogueSeed: z.number().int(),
+    lastReadPaperDay: z.number().int().nonnegative(),
+    location: z.enum(['street', 'apartment']),
+    furniture: z.array(FurnitureItemSchema).min(1),
+    language: z.enum(['ar', 'en']),
+    visualMode: z.enum(['monochrome', 'color']),
+  }),
+});
+
+export type SaveSnapshot = z.infer<typeof SimulationSnapshotSchema>;
+
+export interface SaveSlotRecord {
+  slotId: SaveSlotId;
+  payload: unknown;
+}
+
+export interface SaveSlotSummary {
+  slotId: SaveSlotId;
+  status: 'empty' | 'valid' | 'corrupt';
+  savedAt?: string;
+  state?: SimulationState;
+}
+
+class Tram47SaveDB extends Dexie {
+  saveSlots!: Table<SaveSlotRecord, SaveSlotId>;
+
+  constructor() {
+    super('tram47_saves_v1');
+    this.version(1).stores({
+      saveSlots: 'slotId',
+    });
+  }
+}
+
+let dbInstance: Tram47SaveDB | null = null;
+
+function getDb(): Tram47SaveDB {
+  if (!dbInstance) {
+    dbInstance = new Tram47SaveDB();
+  }
+  return dbInstance;
+}
+
+export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
+  return {
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    savedAt: new Date().toISOString(),
+    state: {
+      day: state.day,
+      timeSlot: state.timeSlot,
+      energy: state.energy,
+      piasters: state.piasters,
+      rentAmountPiasters: state.rentAmountPiasters,
+      nextRentDay: state.nextRentDay,
+      rentOverdue: state.rentOverdue,
+      activeJobId: state.activeJobId,
+      jobHiredDay: state.jobHiredDay,
+      workedDay: state.workedDay,
+      shiftsCompleted: state.shiftsCompleted,
+      flags: [...state.flags],
+      seenLineIds: [...state.seenLineIds],
+      dialogueSeed: state.dialogueSeed,
+      lastReadPaperDay: state.lastReadPaperDay,
+      location: state.location,
+      furniture: state.furniture.map((f) => ({ ...f })),
+      language: state.language,
+      visualMode: state.visualMode,
+    },
+  };
+}
+
+export function parseSaveSnapshot(raw: unknown): SaveSnapshot | null {
+  const result = SimulationSnapshotSchema.safeParse(raw);
+  return result.success ? result.data : null;
+}
+
+export async function listSaveSlots(): Promise<SaveSlotSummary[]> {
+  const db = getDb();
+  const rows = await db.saveSlots.toArray();
+  const byId = new Map<SaveSlotId, SaveSlotRecord>();
+  for (const row of rows) {
+    byId.set(row.slotId, row);
+  }
+
+  return MANUAL_SAVE_SLOT_IDS.map((slotId) => {
+    const row = byId.get(slotId);
+    if (!row) {
+      return { slotId, status: 'empty' as const };
+    }
+    const parsed = parseSaveSnapshot(row.payload);
+    if (!parsed) {
+      return { slotId, status: 'corrupt' as const };
+    }
+    return {
+      slotId,
+      status: 'valid' as const,
+      savedAt: parsed.savedAt,
+      state: parsed.state,
+    };
+  });
+}
+
+export async function writeSaveSlot(
+  slotId: SaveSlotId,
+  state: SimulationState
+): Promise<SaveSlotSummary> {
+  const snapshot = buildSaveSnapshot(state);
+  const db = getDb();
+  await db.saveSlots.put({ slotId, payload: snapshot });
+  return {
+    slotId,
+    status: 'valid',
+    savedAt: snapshot.savedAt,
+    state: snapshot.state,
+  };
+}
+
+export async function readSaveSlot(slotId: SaveSlotId): Promise<SaveSnapshot | null> {
+  const db = getDb();
+  const row = await db.saveSlots.get(slotId);
+  if (!row) return null;
+  return parseSaveSnapshot(row.payload);
+}
+
+export async function deleteSaveSlot(slotId: SaveSlotId): Promise<void> {
+  const db = getDb();
+  await db.saveSlots.delete(slotId);
+}

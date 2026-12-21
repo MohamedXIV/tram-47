@@ -8,7 +8,8 @@
       "conditions": {
         "locations": ["street"],
         "timeSlots": ["morning"],
-        "requiresFlags": ["unemployed"]
+        "requiresFlags": ["unemployed"],
+        "maxDay": 3
       },
       "weights": { "base": 12, "moodBonus": { "warm": 4 } },
       "cooldownDays": 2,
@@ -24,7 +25,7 @@
       "act": "smalltalk",
       "conditions": {
         "locations": ["street"],
-        "timeSlots": ["morning", "afternoon", "evening"]
+        "timeSlots": ["morning", "commute", "work", "evening", "night"]
       },
       "weights": { "base": 10, "moodBonus": { "warm": 2 } },
       "cooldownDays": 1,
@@ -40,7 +41,7 @@
       "act": "comfort",
       "conditions": {
         "locations": ["street"],
-        "timeSlots": ["morning", "afternoon", "evening"],
+        "timeSlots": ["morning", "commute", "work", "evening", "night"],
         "requiresFlags": ["visited_apartment"]
       },
       "weights": { "base": 14, "moodBonus": { "warm": 5 } },
@@ -57,7 +58,7 @@
       "act": "gossip",
       "conditions": {
         "locations": ["street"],
-        "timeSlots": ["morning", "afternoon", "evening"]
+        "timeSlots": ["morning", "commute", "evening"]
       },
       "weights": { "base": 9 },
       "cooldownDays": 2,
@@ -65,6 +66,174 @@
       "text": {
         "ar": "العمارة دي هادية وأهلها طيبين يا أفندي... الدور الأول فيه الست أمينة، والآنسة نادية بنتها بتركب الترام كل صبحية، هتتعرف على الكل في يومين.",
         "en": "This building is quiet and full of good folk, Effendi. Madame Amina lives on the first floor, and her daughter Nadia catches the morning tram—you'll know everyone in two days."
+      }
+    },
+    {
+      "id": "bawab_commute_unemployed_05",
+      "speaker": "amm_hassan",
+      "act": "advice",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["commute"],
+        "requiresFlags": ["unemployed"]
+      },
+      "weights": { "base": 15, "moodBonus": { "warm": 4 } },
+      "cooldownDays": 1,
+      "expression": "encouraging",
+      "text": {
+        "ar": "ساعة المشوار ابتدت والناس بتجري على الترام! افتح الجورنال وقدّم على وظيفة، بكرة تلاقيك واقف جنبهم والبدلة مكوية على سنجة عشرة.",
+        "en": "Commute hour's underway and everyone's racing for the bell! Open today's paper and apply—soon you'll be boarding with them in a freshly pressed suit."
+      }
+    },
+    {
+      "id": "bawab_commute_employed_06",
+      "speaker": "amm_hassan",
+      "act": "cheer",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute"],
+        "requiresFlags": ["employed"]
+      },
+      "weights": { "base": 16, "moodBonus": { "warm": 4 } },
+      "cooldownDays": 1,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "يا عيني عليك يا أفندي وانت رايح شغلك! ربنا يفتح عليك ويباركلك في يومك... وما تنساش تاخد مفتاحك عشان لما ترجع بالليل.",
+        "en": "Look at you heading off to work, Effendi! May the day treat you kindly—and don't forget your flat key for tonight."
+      }
+    },
+    {
+      "id": "bawab_job_archives_07",
+      "speaker": "amm_hassan",
+      "act": "praise",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute", "work", "evening"],
+        "requiresFlags": ["job_archives_clerk"]
+      },
+      "weights": { "base": 17, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 2,
+      "expression": "knowing",
+      "text": {
+        "ar": "قلم المحفوظات يا سيدي! شغل هادي ومقامه عالي... بس خلي بالك من أختام الديوان، زمان كانوا يختموا الجواب مرتين لو الباشكاتب بيضحك!",
+        "en": "The General Registry! Calm, respectable work indeed—just watch the brass stamp; clerks used to double-stamp a letter whenever the chief cracked a joke!"
+      }
+    },
+    {
+      "id": "bawab_job_accountant_08",
+      "speaker": "amm_hassan",
+      "act": "praise",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute", "work", "evening"],
+        "requiresFlags": ["job_junior_accountant"]
+      },
+      "weights": { "base": 17, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 2,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "محاسب في شركة أقطان بشارع فؤاد الأول! الله أكبر عليك، ده القرش هييجي على إيدك ببركته... عقبال ما تفتحلك محل في الشارع ده.",
+        "en": "An accountant at a cotton house on Fouad I Street! Well done—your piasters will stay neatly counted. One day you'll open a shop right down this block."
+      }
+    },
+    {
+      "id": "bawab_job_editor_09",
+      "speaker": "amm_hassan",
+      "act": "praise",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute", "work", "evening"],
+        "requiresFlags": ["job_copy_editor"]
+      },
+      "weights": { "base": 17, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 2,
+      "expression": "curious",
+      "text": {
+        "ar": "بتشتغل في الجورنال يا أفندي؟ يا بختنا! لو كتبتوا حاجة حلوة عن شارع الحي وبوابه الغلبان ابقى احفظلي نسخة أوريها للست أمينة.",
+        "en": "Working at the press, Effendi? Lucky us! If you ever slip a good word about our street—and its humble doorman—save me a copy for Madame Amina."
+      }
+    },
+    {
+      "id": "bawab_work_hours_10",
+      "speaker": "amm_hassan",
+      "act": "smalltalk",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["work"]
+      },
+      "weights": { "base": 14, "moodBonus": { "warm": 2 } },
+      "cooldownDays": 1,
+      "expression": "knowing",
+      "text": {
+        "ar": "الضهر في الشارع هادي زي الكحل... كل الناس في دواوينها وأعمالها، والترام رايح جاي يشيل نسمة هوا بس.",
+        "en": "Midday turns the whole block wonderfully quiet—everyone's tucked inside their offices while the tram glides past carrying only the breeze."
+      }
+    },
+    {
+      "id": "bawab_evening_return_11",
+      "speaker": "amm_hassan",
+      "act": "greet",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["evening"],
+        "requiresFlags": ["employed"]
+      },
+      "weights": { "base": 16, "moodBonus": { "warm": 4 } },
+      "cooldownDays": 1,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "حمدالله على السلامة يا أفندي! خلصت الشغل وجيت في ميعادك... ساعة العصرية دي أحلى وقت تشرب فيه كوباية شاي وتريّح بالك.",
+        "en": "Welcome back, Effendi! Right on schedule from the office—late afternoon is the finest hour for a quiet cup of tea and resting your feet."
+      }
+    },
+    {
+      "id": "bawab_night_lantern_12",
+      "speaker": "amm_hassan",
+      "act": "comfort",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["night"]
+      },
+      "weights": { "base": 18, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 1,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "تصبح على خير يا ابني... الفانوس والع والعمارة نامت، اطلع ارتاح على سريرك وبكرة يوم جديد ييجي برزقه وخيره.",
+        "en": "Good night, son. The doorway lamp is lit and the building is settling down—head upstairs for some rest; tomorrow brings a fresh morning of its own."
+      }
+    },
+    {
+      "id": "bawab_rent_due_13",
+      "speaker": "amm_hassan",
+      "act": "reminder",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute", "work", "evening", "night"],
+        "requiresFlags": ["rent_due"]
+      },
+      "weights": { "base": 24, "moodBonus": { "warm": 4 } },
+      "cooldownDays": 1,
+      "expression": "knowing",
+      "text": {
+        "ar": "بينّي وبينك يا أفندي، المالك سأل الصبح عن إيجار الأسبوع... أول ما تفتح الجورنال أو تظبط حسبتك تقدر تسدده وتريح دماغك من الكلام.",
+        "en": "Just between us, Effendi, the landlord stopped by this morning about the weekly rent. Whenever you're ready, settle it from the paper notice and sleep easy."
+      }
+    },
+    {
+      "id": "bawab_settled_days_14",
+      "speaker": "amm_hassan",
+      "act": "warmth",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute", "evening"],
+        "minDay": 3
+      },
+      "weights": { "base": 15, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 2,
+      "expression": "encouraging",
+      "text": {
+        "ar": "والله وبقيت من أهل البيت يا أفندي! كلها كام يوم بس وصاحب القهوة والخبّاز بقوا يعرفوا سلامك من آخر الشارع.",
+        "en": "Why, you're practically one of the building's own now, Effendi! Only a few days in and the café keeper already knows your wave from down the street."
       }
     }
   ]

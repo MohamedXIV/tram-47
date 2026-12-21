@@ -1,0 +1,50 @@
+﻿Tram 47 (ترام ٤٧) — Master Design & AI Studio Context Hub
+Attribute
+	Details
+	GitHub Repository
+	MohamedXIV/tram-47
+	Drive Hub Folder
+	Tram 47 — Game Hub
+	Progress Tracker
+	Tram 47 — Progress Tracker & Backlog
+	Target Platforms
+	Web (Browser) + Mobile (Capacitor/PWA) + PC (Tauri/Steam)
+	Languages
+	Arabic (RTL, 1940s Egyptian dialect) + English (LTR) from day one
+	1. Core Fantasy & Non-Negotiable Laws
+* Cinematic 1947 Royal-Era Cairo (Not a Museum): A warm, beautified, romantic, lightly comedic lite life-sim inspired by classic 1940s–1950s Egyptian black-and-white cinema. Era lock: 1947 Royal-era Egypt.
+* Color Master, Monochrome Default: All 3D environments, textures, props, and 2D art are authored in full color and viewed by default through a curated silver-halide Monochrome post-process shader (custom luminance weighting, S-curve contrast, subtle grain, vignette), with a live Full Color toggle.
+* Dual Telephoto Camera (FOV 22°–28°):
+   * Street / Exterior: 2.5D Side-Scroller (5 visual depth layers: near foreground, playable sidewalk, road + tram tracks, atmospheric far-side buildings, distant Cairo skyline). Side alleys use clean portal transitions rather than south-facing open roads.
+   * Apartment / Interior: Front-Facing 3/4 Room perspective showing the full floor for real furniture placement and customization.
+   * Building Staircase: Sectional Dollhouse / side-view social hub for neighbors and the doorman.
+* 2D Characters in a 3D World + 2D Animated Dialogue Avatars: In-world characters are grounded 2D sprites (contact shadows + lit shaders reacting to streetlamps, or intentionally styled as living vintage cutouts). Conversations show animated 2D portraits (breathing, expressions, pose changes).
+* Strict React / Babylon.js Separation: Babylon.js owns the 3D render loop, cameras, lights, LUT post-process, 2D sprites, and raycasts. React owns HUD, newspaper, office desk view, dialogue overlay, inventory, and RTL/LTR UI. Pure TypeScript simulation (src/sim/) has zero React/Babylon dependency.
+2. Lite Life-Sim Core Loop & Progression
+* Time-Slot Day Structure: Morning (Apartment & Morning Newspaper) → Commute (Street & Tram 47) → Off-Site Office Shift (Close-up Desk View with dossiers, stamps, typewriter, light office comedy) → Afternoon/Evening (Free neighborhood time: furnishing room, café, neighbors, friendships & romance) → Night (Apartment, radio, letters, sleep).
+* Progression Arc:
+   1. Phase 1 (The Newcomer): Bare rented room, reading newspaper classifieds ("وظائف خالية") to land an off-site office job via Tram 47.
+   2. Phase 2 (Settling In): Furnishing the 3/4 apartment, deepening neighbor/café friendships and organic romance, switching/advancing office jobs.
+   3. Phase 3 (Putting Down Roots): Saving up to quit office work, rent a neighborhood shopfront on the street, and run your own local business.
+3. Hybrid Dialogue & Narrative Engine (AI-Readable, No GUI Lock-In)
+* Golden Law: Simulation decides truth; Ink & Storylets author meaning; Local Pools or optional BYOK realize wording.
+* Plain-Text First: All dialogue lives in .ink and Zod-validated .json files (never GUI-locked tools like Dialogic).
+* Three-Layer Hybrid Story Director:
+   * Layer A (Ink / inkjs): Major authored scenes, romance arcs, key milestones (story/{en,ar}/).
+   * Layer B (JSON Storylets): Conditional situational beats (first workday, power outage, neighbor noticing new furniture).
+   * Layer C (Utility-Scored Local Pool): Offline "tiny LLM-like" pool filtered by location, time slot, flags, belief ledger, and anti-repetition cooldowns.
+* Optional BYOK Realization Layer: 100% playable offline; when online with user-supplied BYOK, an LLM rephrases the approved semantic brief under strict Zod validation, 1947 era lock, scoped character knowledge, and instant fallback to the Local Pool.
+4. Current Repo State & AI Studio Handoff Instructions
+* Tech Stack: Vite + React 18 + TypeScript + Babylon.js 7 + Zustand + Zod + Vitest.
+* Already Committed on main:
+   * Full canonical docs (README.md, AGENTS.md, docs/01-GAME-DESIGN.md through docs/04-TECHNICAL-ARCHITECTURE-AND-SPIKE-01.md).
+   * Technical Spike 01 (src/world/scenes/streetScene.ts, src/world/scenes/apartmentScene.ts, src/world/monochromePostProcess.ts, src/world/spriteFactory.ts, src/narrative/utilityPool.ts, content/dialogue/pools/amm_hassan.json, content/i18n/strings.json, tests/unit/utilityPool.test.ts).
+* How Google AI Studio Should Continue:
+   1. Always follow the Non-Negotiable Laws above and keep content/ + story/ plain-text/JSON/Ink with EN + AR (RTL) parity.
+   2. Check the companion Progress Tracker spreadsheet for the next Ready task (starting with verifying Spike 01 locally, then building the Morning Newspaper + Off-Site Office Desk View slice).
+   3. Update task statuses and notes in the Progress Tracker after each completed milestone.
+5. Ideas Parking Lot (Living Scratchpad)
+* Staircase Social Encounters: Add Madame Amina (1st floor) and Nadia (morning tram commuter) as recurring neighbors.
+* Morning Newspaper UI: Vintage 1947 Al-Ahram/Al-Masry style layout with Classifieds ("وظائف خالية"), neighborhood gossip reacting to player actions, and furniture ads.
+* Office Desk Mini-Game: Classic 1940s Egyptian comedy vibe (stacks of dossiers, rubber stamp, funny clerical typos, theatrical supervisor interruptions).
+* Soundscape: Tram bell, ceiling fan hum, tea spoon clinking, distant radio music, wooden staircase creaks.

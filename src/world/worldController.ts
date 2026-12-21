@@ -1,5 +1,5 @@
 import { Engine } from '@babylonjs/core';
-import type { LocationId, VisualMode } from '../sim/types';
+import type { LocationId, TimeSlot, VisualMode } from '../sim/types';
 import { useGameStore } from '../store/gameStore';
 import { createApartmentScene } from './scenes/apartmentScene';
 import { createStreetScene, type ManagedScene } from './scenes/streetScene';
@@ -18,7 +18,7 @@ export class WorldController {
     });
 
     const initial = useGameStore.getState();
-    this.mountLocation(initial.location, initial.visualMode);
+    this.mountLocation(initial.location, initial.visualMode, initial.timeSlot);
 
     this.engine.runRenderLoop(() => {
       this.activeScene?.scene.render();
@@ -29,27 +29,49 @@ export class WorldController {
 
     this.unsubscribe = useGameStore.subscribe((state, prev) => {
       if (state.location !== prev.location) {
-        this.mountLocation(state.location, state.visualMode);
-      } else if (state.visualMode !== prev.visualMode) {
+        this.mountLocation(state.location, state.visualMode, state.timeSlot);
+        return;
+      }
+      if (state.visualMode !== prev.visualMode) {
         this.activeScene?.setVisualMode(state.visualMode === 'monochrome');
+      }
+      if (state.timeSlot !== prev.timeSlot) {
+        this.activeScene?.setTimeSlot(state.timeSlot);
       }
     });
   }
 
-  private mountLocation(location: LocationId, visualMode: VisualMode) {
+  private isOverlayOpen(): boolean {
+    const s = useGameStore.getState();
+    return Boolean(
+      s.newspaperOpen ||
+        s.officeOpen ||
+        s.shopOpen ||
+        s.savesOpen ||
+        s.activeDialogue
+    );
+  }
+
+  private mountLocation(
+    location: LocationId,
+    visualMode: VisualMode,
+    timeSlot: TimeSlot
+  ) {
     if (this.currentLocation === location && this.activeScene) return;
     this.activeScene?.dispose();
     this.currentLocation = location;
 
     const mono = visualMode === 'monochrome';
     if (location === 'street') {
-      this.activeScene = createStreetScene(this.engine, mono, {
+      this.activeScene = createStreetScene(this.engine, mono, timeSlot, {
         onEnterApartment: () => useGameStore.getState().setLocation('apartment'),
         onTalkAmmHassan: () => useGameStore.getState().talkToAmmHassan(),
+        isOverlayOpen: () => this.isOverlayOpen(),
       });
     } else {
-      this.activeScene = createApartmentScene(this.engine, mono, {
+      this.activeScene = createApartmentScene(this.engine, mono, timeSlot, {
         onExitToStreet: () => useGameStore.getState().setLocation('street'),
+        isOverlayOpen: () => this.isOverlayOpen(),
         getFurnishState: () => {
           const s = useGameStore.getState();
           return {

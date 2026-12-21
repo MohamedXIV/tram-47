@@ -1,0 +1,46 @@
+{
+  "items": [
+    {
+      "id": "brass_lamp",
+      "pricePiasters": 95,
+      "defaultX": -1.2,
+      "defaultZ": 1.6,
+      "name": {
+        "ar": "أباجورة نحاس دافئة",
+        "en": "Warm Brass Floor Lamp"
+      },
+      "description": {
+        "ar": "تملأ ركن الشقة بضوء أصفر سينمائي هادئ في أمسيات القاهرة.",
+        "en": "Fills your corner with a soft cinema glow during quiet Cairo evenings."
+      }
+    },
+    {
+      "id": "bookshelf",
+      "pricePiasters": 140,
+      "defaultX": 1.2,
+      "defaultZ": 2.0,
+      "name": {
+        "ar": "مكتبة خشب زان",
+        "en": "Beechwood Bookshelf"
+      },
+      "description": {
+        "ar": "مكتبة أنيقة لروايات نجيب محفوظ الشاب ومجلات الأربعينيات.",
+        "en": "A tidy shelf for classic novels, letters, and 1940s literary magazines."
+      }
+    },
+    {
+      "id": "gramophone",
+      "pricePiasters": 190,
+      "defaultX": -2.4,
+      "defaultZ": -0.4,
+      "name": {
+        "ar": "جرامافون ببوق نحاسي",
+        "en": "Brass-Horn Gramophone"
+      },
+      "description": {
+        "ar": "تحفة الصالون التي تُسكت ضجيج الشارع بأسطوانات أم كلثوم وعبد الوهاب.",
+        "en": "A parlor centerpiece built for spun shellac records and golden voices."
+      }
+    }
+  ]
+}

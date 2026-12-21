@@ -1,0 +1,414 @@
+{
+  "speakers": {
+    "boss_shawky": {
+      "name": {
+        "ar": "شوقي بك — مدير المكتب",
+        "en": "Shawky Bey — Office Director"
+      },
+      "title": {
+        "ar": "رئيس القلم وصاحب القلم الأحمر",
+        "en": "Chief of the Red Pencil"
+      }
+    },
+    "coworker_fouad": {
+      "name": {
+        "ar": "فؤاد أفندي — زميل المكتب",
+        "en": "Fouad Effendi — Desk Neighbor"
+      },
+      "title": {
+        "ar": "خبير الشاي والنكات الديوانية",
+        "en": "Tea & Clerical Wit Specialist"
+      }
+    }
+  },
+  "dossiers": [
+    {
+      "id": "arc_01",
+      "jobId": "archives_clerk",
+      "refCode": "٤٧/أ-١٠٤",
+      "title": {
+        "ar": "طلب نقل مروحة سقف من الدور الثالث",
+        "en": "Ceiling Fan Transfer Request — 3rd Floor"
+      },
+      "sender": {
+        "ar": "ملاحظ الدور الثالث — سيد أفندي",
+        "en": "Third-Floor Warden — Sayed Effendi"
+      },
+      "body": {
+        "ar": "الرجاء الموافقة على نقل المروحة الشرقية إلى غرفة الملفات قبل اشتداد الظهيرة. المرفقات: توقيع الملاحظ وختم القلم واضحان بتاريخ ١٩ أكتوبر ١٩٤٧.",
+        "en": "Kindly approve transferring the east ceiling fan to the records room before noon. Attachments: warden signature and registry seal clearly stamped October 19, 1947."
+      },
+      "stampLabel": {
+        "ar": "مختوم ومستوفٍ",
+        "en": "Sealed & Complete"
+      },
+      "correctAction": "approve",
+      "reason": {
+        "ar": "الطلب مستوفٍ للختم والتوقيع والتاريخ الصحيح.",
+        "en": "Complete seal, valid signature, and accurate date."
+      }
+    },
+    {
+      "id": "arc_02",
+      "jobId": "archives_clerk",
+      "refCode": "٤٧/أ-١١٨",
+      "title": {
+        "ar": "إيصال استلام حبر أزرق ودبابيس",
+        "en": "Receipt for Blue Ink & Brass Pins"
+      },
+      "sender": {
+        "ar": "مخزن القرطاسية — عم كامل",
+        "en": "Stationery Store — Amm Kamel"
+      },
+      "body": {
+        "ar": "تم تسليم ١٢ زجاجة حبر ملكي وعلبتين دبابيس بتاريخ ٣٤ أكتوبر ١٩٤٧. خانة التوقيع: (نسيت الختم في الجاكتة الأخرى).",
+        "en": "Delivered 12 bottles of royal ink and 2 pin boxes dated October 34, 1947. Signature line reads: (Left the stamp in my other jacket)."
+      },
+      "stampLabel": {
+        "ar": "تاريخ وختم ناقص",
+        "en": "Bad Date / No Seal"
+      },
+      "correctAction": "reject",
+      "reason": {
+        "ar": "لا يوجد يوم ٣٤ في أكتوبر، والملف بلا توقيع أو ختم رسمي!",
+        "en": "October has no 34th day, and the receipt lacks an official stamp!"
+      }
+    },
+    {
+      "id": "arc_03",
+      "jobId": "archives_clerk",
+      "refCode": "٤٧/أ-١٢٥",
+      "title": {
+        "ar": "مذكرة حجز قاعة الاجتماعات لحفل التقاعد",
+        "en": "Meeting Hall Booking — Retirement Tea"
+      },
+      "sender": {
+        "ar": "لجنة التكريم — عبد الرحمن أفندي",
+        "en": "Committee — Abdel Rahman Effendi"
+      },
+      "body": {
+        "ar": "نرجو حجز القاعة يوم الخميس الساعة الخامسة لتكريم الأستاذ حسين بك بمناسبة بلوغه السن القانوني، مع إبريقين شاي وبسبوسة. التوقيع والختم مكتملان.",
+        "en": "Requesting the hall Thursday at 5:00 PM to honor Hussein Bey's retirement, with two tea pots and basbousa. Signature and seal verified."
+      },
+      "stampLabel": {
+        "ar": "مقبول للتكريم",
+        "en": "Approved for Tea"
+      },
+      "correctAction": "approve",
+      "reason": {
+        "ar": "المذكرة سليمة ومكتملة وتستحق الختم بسرعة قبل ما يخلص الشاي!",
+        "en": "Properly signed and dated—approve quickly before the basbousa runs out!"
+      }
+    },
+    {
+      "id": "arc_04",
+      "jobId": "archives_clerk",
+      "refCode": "٤٧/أ-١٣٩",
+      "title": {
+        "ar": "محضر فتح شباك الدور الأرضي",
+        "en": "Ground-Floor Window Opening Minutes"
+      },
+      "sender": {
+        "ar": "مكتب النسخ — فؤاد أفندي",
+        "en": "Copy Desk — Fouad Effendi"
+      },
+      "body": {
+        "ar": "تم فتح الشباك بنجاح للتهوية، غير أن التقرير مكتوب بقلم رصاص باهت ومختوم بختم بقّال الناصية بالخطأ بدل ختم الديوان.",
+        "en": "Window opened for fresh air as ordered, though the report is written in faint pencil and accidentally stamped by the corner grocer."
+      },
+      "stampLabel": {
+        "ar": "ختم غير مطابق",
+        "en": "Wrong Stamp Used"
+      },
+      "correctAction": "reject",
+      "reason": {
+        "ar": "التقرير الرسمي يحتاج حبراً وختم الديوان لا ختم البقال!",
+        "en": "Official minutes require ink and the office seal, not the grocer's mark!"
+      }
+    },
+    {
+      "id": "acc_01",
+      "jobId": "junior_accountant",
+      "refCode": "نيل-٢٠٣",
+      "title": {
+        "ar": "فاتورة شحن أقطان طنطا",
+        "en": "Tanta Cotton Freight Invoice"
+      },
+      "sender": {
+        "ar": "وكيل المحطة — جلال أفندي",
+        "en": "Station Agent — Galal Effendi"
+      },
+      "body": {
+        "ar": "بند ١: نقل ٤ بالات × ٢٥ قرشاً = ١٠٠ قرش. بند ٢: رسوم وزن = ٢٠ قرشاً. الإجمالي المطلوب سداده = ١٢٠ قرشاً (١٫٢٠ ج.م).",
+        "en": "Item 1: 4 bales × 25 PT = 100 PT. Item 2: Weighing fee = 20 PT. Total due = 120 PT (1.20 EGP)."
+      },
+      "stampLabel": {
+        "ar": "مطابق حسابياً",
+        "en": "Balanced Ledger"
+      },
+      "correctAction": "approve",
+      "reason": {
+        "ar": "الجمع صحيح: ١٠٠ + ٢٠ = ١٢٠ قرشاً تماماً.",
+        "en": "Math checks out cleanly: 100 + 20 = 120 PT."
+      }
+    },
+    {
+      "id": "acc_02",
+      "jobId": "junior_accountant",
+      "refCode": "نيل-٢١١",
+      "title": {
+        "ar": "كشف ضيافة المكتب الأسبوعي",
+        "en": "Weekly Office Hospitality Sheet"
+      },
+      "sender": {
+        "ar": "الساعي — عم مرسي",
+        "en": "Office Messenger — Amm Morsi"
+      },
+      "body": {
+        "ar": "شاي بالنعناع: ١٥ قرشاً. سكر ناعم: ١٠ قروش. بن سادة للبك: ٢٠ قرشاً. الإجمالي المكتوب في آخر السطر = ٧٥ قرشاً!",
+        "en": "Mint tea: 15 PT. Fine sugar: 10 PT. Turkish coffee for the Bey: 20 PT. Handwritten total at bottom = 75 PT!"
+      },
+      "stampLabel": {
+        "ar": "خطأ في الجمع",
+        "en": "Addition Error"
+      },
+      "correctAction": "reject",
+      "reason": {
+        "ar": "المجموع الصحيح ٤٥ قرشاً فقط — زيادة ٣٠ قرشاً بلا وجه حق!",
+        "en": "Correct sum is 45 PT—someone slipped an extra 30 PT into the column!"
+      }
+    },
+    {
+      "id": "acc_03",
+      "jobId": "junior_accountant",
+      "refCode": "نيل-٢١٩",
+      "title": {
+        "ar": "إيصال تغليف بالات المنصورة",
+        "en": "Mansoura Baling Receipt"
+      },
+      "sender": {
+        "ar": "مكبس النيل التجاري",
+        "en": "Nile Press Works"
+      },
+      "body": {
+        "ar": "خيش ورباط حديد لعدد ٦ بالات × ١٠ قروش = ٦٠ قرشاً. خصم العميل الدائم: ٥ قروش. الصافي المستحق = ٥٥ قرشاً.",
+        "en": "Burlap and iron straps for 6 bales × 10 PT = 60 PT. Regular client discount: 5 PT. Net due = 55 PT."
+      },
+      "stampLabel": {
+        "ar": "صافي سليم",
+        "en": "Verified Net"
+      },
+      "correctAction": "approve",
+      "reason": {
+        "ar": "الحساب مضبوط: ٦٠ - ٥ = ٥٥ قرشاً.",
+        "en": "Exact arithmetic: 60 - 5 = 55 PT."
+      }
+    },
+    {
+      "id": "acc_04",
+      "jobId": "junior_accountant",
+      "refCode": "نيل-٢٢٤",
+      "title": {
+        "ar": "أجرة حنطور لنقل عينات القطن",
+        "en": "Carriage Fare for Cotton Samples"
+      },
+      "sender": {
+        "ar": "المندوب المتنقل — شكري",
+        "en": "Field Courier — Shokry"
+      },
+      "body": {
+        "ar": "مشوار من شارع فؤاد الأول إلى باب اللوق: ١٥ قرشاً ذهاباً + ١٥ قرشاً عودة. كُتبت في الخانة بالخطأ: ٣٠٠ قرش (ثلاثة جنيهات)!",
+        "en": "Trip from Fouad I Street to Bab El-Louq: 15 PT out + 15 PT return. Entered in ledger as: 300 PT (3.00 EGP)!"
+      },
+      "stampLabel": {
+        "ar": "صفر زائد سهواً",
+        "en": "Extra Zero Typo"
+      },
+      "correctAction": "reject",
+      "reason": {
+        "ar": "صفر زائد حوّل ٣٠ قرشاً إلى ٣ جنيهات — كأننا استأجرنا القطار كله!",
+        "en": "An extra zero turned 30 PT into 3 EGP—as though we hired the entire train!"
+      }
+    },
+    {
+      "id": "edi_01",
+      "jobId": "copy_editor",
+      "refCode": "وادي-٣٠١",
+      "title": {
+        "ar": "خبر مسائي عن حفل سينما ريفولي",
+        "en": "Evening Note on Rivoli Matinee"
+      },
+      "sender": {
+        "ar": "محرر الفنون — نبيل أفندي",
+        "en": "Arts Desk — Nabil Effendi"
+      },
+      "body": {
+        "ar": "«تُرفع ستارة سينما ريفولي في تمام السادسة مساءً لاستقبال الجمهور في سهرة غنائية أنيقة بحضور نجوم المسرح المصري.»",
+        "en": "\"The curtain rises at Rivoli Cinema at 6:00 PM sharp to welcome audiences for an elegant musical evening featuring beloved stage stars.\""
+      },
+      "stampLabel": {
+        "ar": "جاز للطبع",
+        "en": "Passed for Press"
+      },
+      "correctAction": "approve",
+      "reason": {
+        "ar": "صياغة سليمة ولطيفة وخالية من الأخطاء المطبعية.",
+        "en": "Crisp, graceful prose with zero typographical slips."
+      }
+    },
+    {
+      "id": "edi_02",
+      "jobId": "copy_editor",
+      "refCode": "وادي-٣١٢",
+      "title": {
+        "ar": "بلاغ مواعيد خط ترام ٤٧",
+        "en": "Tram 47 Schedule Announcement"
+      },
+      "sender": {
+        "ar": "المطبعة العاجلة",
+        "en": "Urgent Typesetter"
+      },
+      "body": {
+        "ar": "«يعلن خط ترام ٤٧٠ السريع عن قيامه بين المريخ وباب اللوق كل دقيقتين ابتداءً من الساعة التاسعة والعشرين صباحاً!»",
+        "en": "\"Express Tram 470 announces service between Mars and Bab El-Louq every two minutes starting promptly at 29:00 AM!\""
+      },
+      "stampLabel": {
+        "ar": "أخطاء مطبعية",
+        "en": "Typesetting Error"
+      },
+      "correctAction": "reject",
+      "reason": {
+        "ar": "الترام رقم ٤٧ لا ٤٧٠، والساعة ٢٩ صباحاً لا وجود لها إلا في أحلام المحرر!",
+        "en": "It's Tram 47—not 470—and 29:00 AM only exists after a sleepless press night!"
+      }
+    },
+    {
+      "id": "edi_03",
+      "jobId": "copy_editor",
+      "refCode": "وادي-٣٢٠",
+      "title": {
+        "ar": "عمود الطقس اليومي",
+        "en": "Daily Weather Column"
+      },
+      "sender": {
+        "ar": "قسم الأخبار المحلية",
+        "en": "Local Desk"
+      },
+      "body": {
+        "ar": "«نسيم خريفي معتدل يلف شوارع القاهرة اليوم، مع سماء صافية وأمسية هادئة تليق بنزهة خفيفة على الكورنيش.»",
+        "en": "\"A mild autumn breeze drifts across Cairo today, beneath clear skies and a calm evening suited to a gentle stroll.\""
+      },
+      "stampLabel": {
+        "ar": "صياغة سليمة",
+        "en": "Clean Copy"
+      },
+      "correctAction": "approve",
+      "reason": {
+        "ar": "الخبر موزون وواضح وجاهز للمطبعة.",
+        "en": "Balanced, clean, and ready for the morning press."
+      }
+    },
+    {
+      "id": "edi_04",
+      "jobId": "copy_editor",
+      "refCode": "وادي-٣٢٧",
+      "title": {
+        "ar": "إعلان عن صالون موسيقي",
+        "en": "Musical Salon Advertisement"
+      },
+      "sender": {
+        "ar": "مكتب الإعلانات",
+        "en": "Advertising Desk"
+      },
+      "body": {
+        "ar": "«سهرة عود وكمان يوم الجمعة الموافق الأحد القادم في تمام الساعة العفوية مساءً، والدخول مجاني مقابل خمسين قرشاً!»",
+        "en": "\"An oud and violin evening this Friday falling on next Sunday at spontaneous o'clock, admission free for only fifty piasters!\""
+      },
+      "stampLabel": {
+        "ar": "تناقض واضح",
+        "en": "Contradictory Copy"
+      },
+      "correctAction": "reject",
+      "reason": {
+        "ar": "الجمعة الموافق الأحد، ومجاني مقابل ٥٠ قرشاً! لا يمكن نشره قبل تصحيحه.",
+        "en": "Friday falling on Sunday and free for 50 PT—send it straight back to the desk!"
+      }
+    }
+  ],
+  "interruptions": [
+    {
+      "id": "banter_boss_tea",
+      "speakerId": "boss_shawky",
+      "expression": "knowing",
+      "line": {
+        "ar": "يا أفندي! الختم النهارده ليه رنّة حلوة... بس قولّي، هو انت من مدرسة الدقة المتناهية ولا مدرسة «اللي يتأخر يتقفل عليه الدرج»؟",
+        "en": "Effendi! That brass stamp has a fine ring to it today—tell me, are you from the school of precision, or the school of 'close the drawer before noon'?"
+      },
+      "choices": [
+        {
+          "id": "precision",
+          "label": {
+            "ar": "الدقة يا بك قبل السرعة!",
+            "en": "Precision first, Bey!"
+          },
+          "reply": {
+            "ar": "عظيم! كده الديوان في أمان. ليك علاوة تشجيع صغيرة في آخر اليوم!",
+            "en": "Splendid! The office rests easy. Take a small bonus for good standards!"
+          },
+          "bonusPiasters": 12,
+          "energyDelta": -4
+        },
+        {
+          "id": "tea_joke",
+          "label": {
+            "ar": "الدقة يا بك… بس بعد فنجان القهوة!",
+            "en": "Precision, Bey—right after coffee!"
+          },
+          "reply": {
+            "ar": "هاهاها! عندك حق، من غير فنجان الصباح الورق كله بيتشابه. خُد نفسك وكمّل.",
+            "en": "Ha! Fair enough—without morning coffee, every sheet blurs together. Carry on!"
+          },
+          "bonusPiasters": 4,
+          "energyDelta": 8
+        }
+      ]
+    },
+    {
+      "id": "banter_fouad_gossip",
+      "speakerId": "coworker_fouad",
+      "expression": "smile_warm",
+      "line": {
+        "ar": "اسمع يا زميلي... عم مرسي جايب شاي بالنعناع ريحته واصلة لأول الشارع. عايز كوباية قبل ما المدير يطلب دوسيه تاني؟",
+        "en": "Psst, colleague—Amm Morsi just brewed mint tea you can smell down the street. Want a glass before the Bey drops another dossier?"
+      },
+      "choices": [
+        {
+          "id": "accept_tea",
+          "label": {
+            "ar": "هات كوباية بالنعناع الله يكرمك",
+            "en": "Pour me a mint tea, please"
+          },
+          "reply": {
+            "ar": "أحلى كوباية! تحس الدنيا هديت والمروحة بقت بتدور أحسن.",
+            "en": "Best cup in Cairo! Even the ceiling fan seems to hum nicer now."
+          },
+          "bonusPiasters": 0,
+          "energyDelta": 10
+        },
+        {
+          "id": "stay_focused",
+          "label": {
+            "ar": "هخلص الملف ده الأول وبعدين نشرب",
+            "en": "Let me finish this file first"
+          },
+          "reply": {
+            "ar": "يا راجل يا مجتهد! ماشي، بس كوبايتك محفوظة ومغطاة بصحن الفنجان.",
+            "en": "Look at that dedication! Fine, I'll keep your glass warm under a saucer."
+          },
+          "bonusPiasters": 8,
+          "energyDelta": -2
+        }
+      ]
+    }
+  ]
+}

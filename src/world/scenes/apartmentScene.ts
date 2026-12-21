@@ -1,6 +1,5 @@
 import {
   Color3,
-  Color4,
   DynamicTexture,
   Engine,
   FreeCamera,
@@ -14,7 +13,8 @@ import {
   TransformNode,
   Vector3,
 } from '@babylonjs/core';
-import type { FurnitureItem } from '../../sim/types';
+import type { FurnitureItem, TimeSlot } from '../../sim/types';
+import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
   type MonochromeController,
@@ -24,6 +24,7 @@ import type { ManagedScene } from './streetScene';
 
 export interface ApartmentCallbacks {
   onExitToStreet: () => void;
+  isOverlayOpen: () => boolean;
   getFurnishState: () => {
     furnishMode: boolean;
     selectedFurnitureId: FurnitureItem['id'] | null;
@@ -54,10 +55,14 @@ function createCairoTileTexture(scene: Scene): DynamicTexture {
 export function createApartmentScene(
   engine: Engine,
   initialMonochrome: boolean,
+  initialTimeSlot: TimeSlot,
   callbacks: ApartmentCallbacks
 ): ManagedScene {
+  let targetSlot: TimeSlot = initialTimeSlot;
+  const startProfile = APARTMENT_LIGHTING[initialTimeSlot];
+
   const scene = new Scene(engine);
-  scene.clearColor = new Color4(0.06, 0.06, 0.08, 1);
+  scene.clearColor = startProfile.clearColor.clone();
 
   // Front-Facing 3/4 Room Camera (Telephoto Perspective FOV ~26 deg)
   const camera = new FreeCamera('aptCam', new Vector3(0, 6.4, -10.5), scene);
@@ -70,12 +75,12 @@ export function createApartmentScene(
   );
 
   const hemi = new HemisphericLight('aptHemi', new Vector3(0, 1, -0.2), scene);
-  hemi.intensity = 0.6;
-  hemi.diffuse = new Color3(0.92, 0.88, 0.8);
+  hemi.intensity = startProfile.hemiIntensity;
+  hemi.diffuse = startProfile.hemiDiffuse.clone();
 
   const roomLamp = new PointLight('roomLamp', new Vector3(0, 3.6, 0.2), scene);
-  roomLamp.diffuse = new Color3(1.0, 0.87, 0.65);
-  roomLamp.intensity = 1.65;
+  roomLamp.diffuse = startProfile.roomLampDiffuse.clone();
+  roomLamp.intensity = startProfile.roomLampIntensity;
   roomLamp.range = 12;
 
   const floor = MeshBuilder.CreateBox(
@@ -117,7 +122,7 @@ export function createApartmentScene(
   rightWall.material = wallMat;
 
   const winMat = new StandardMaterial('aptWinMat', scene);
-  winMat.emissiveColor = new Color3(0.75, 0.82, 0.92);
+  winMat.emissiveColor = startProfile.windowEmissive.clone();
   const windowPane = MeshBuilder.CreateBox(
     'aptWindow',
     { width: 1.8, height: 2.1, depth: 0.1 },
@@ -214,12 +219,135 @@ export function createApartmentScene(
   rugMesh.material = rugMat;
   furnitureNodes.set('rug', rugRoot);
 
+  // Purchasable Item 1: Warm Brass Floor Lamp
+  const brassMat = new StandardMaterial('brassMat', scene);
+  brassMat.diffuseColor = new Color3(0.8, 0.65, 0.3);
+  brassMat.specularColor = new Color3(0.45, 0.38, 0.2);
+
+  const shadeMat = new StandardMaterial('shadeMat', scene);
+  shadeMat.diffuseColor = new Color3(0.95, 0.86, 0.66);
+  shadeMat.emissiveColor = new Color3(0.55, 0.42, 0.22);
+
+  const lampRoot = new TransformNode('furniture_brass_lamp', scene);
+  const lampBase = MeshBuilder.CreateCylinder(
+    'furniture_brass_lamp_base',
+    { diameter: 0.42, height: 0.08 },
+    scene
+  );
+  lampBase.position.y = 0.04;
+  lampBase.parent = lampRoot;
+  lampBase.material = brassMat;
+
+  const lampPole = MeshBuilder.CreateCylinder(
+    'furniture_brass_lamp_pole',
+    { diameter: 0.06, height: 1.45 },
+    scene
+  );
+  lampPole.position.y = 0.78;
+  lampPole.parent = lampRoot;
+  lampPole.material = brassMat;
+
+  const lampShade = MeshBuilder.CreateCylinder(
+    'furniture_brass_lamp_shade',
+    { diameterTop: 0.28, diameterBottom: 0.56, height: 0.36 },
+    scene
+  );
+  lampShade.position.y = 1.56;
+  lampShade.parent = lampRoot;
+  lampShade.material = shadeMat;
+
+  const floorLampLight = new PointLight(
+    'furniture_brass_lamp_light',
+    new Vector3(0, 1.5, 0),
+    scene
+  );
+  floorLampLight.parent = lampRoot;
+  floorLampLight.diffuse = new Color3(1.0, 0.84, 0.52);
+  floorLampLight.intensity = 0.9;
+  floorLampLight.range = 4.5;
+  lampRoot.setEnabled(false);
+  furnitureNodes.set('brass_lamp', lampRoot);
+
+  // Purchasable Item 2: Beechwood Bookshelf
+  const shelfRoot = new TransformNode('furniture_bookshelf', scene);
+  const shelfBody = MeshBuilder.CreateBox(
+    'furniture_bookshelf_body',
+    { width: 1.15, height: 1.75, depth: 0.38 },
+    scene
+  );
+  shelfBody.position.y = 0.875;
+  shelfBody.parent = shelfRoot;
+  shelfBody.material = woodMat;
+
+  const bookColors = [
+    new Color3(0.58, 0.2, 0.22),
+    new Color3(0.22, 0.38, 0.32),
+    new Color3(0.25, 0.32, 0.52),
+  ];
+  [0.52, 0.96, 1.4].forEach((y, rowIdx) => {
+    const bookRow = MeshBuilder.CreateBox(
+      `furniture_bookshelf_row_${rowIdx}`,
+      { width: 0.95, height: 0.24, depth: 0.32 },
+      scene
+    );
+    bookRow.position = new Vector3(0, y, -0.04);
+    bookRow.parent = shelfRoot;
+    const bMat = new StandardMaterial(`bookMat_${rowIdx}`, scene);
+    bMat.diffuseColor = bookColors[rowIdx];
+    bookRow.material = bMat;
+  });
+  shelfRoot.setEnabled(false);
+  furnitureNodes.set('bookshelf', shelfRoot);
+
+  // Purchasable Item 3: Brass-Horn Gramophone
+  const gramRoot = new TransformNode('furniture_gramophone', scene);
+  const gramStand = MeshBuilder.CreateBox(
+    'furniture_gramophone_stand',
+    { width: 0.68, height: 0.68, depth: 0.58 },
+    scene
+  );
+  gramStand.position.y = 0.34;
+  gramStand.parent = gramRoot;
+  gramStand.material = woodMat;
+
+  const gramBox = MeshBuilder.CreateBox(
+    'furniture_gramophone_box',
+    { width: 0.48, height: 0.24, depth: 0.44 },
+    scene
+  );
+  gramBox.position.y = 0.8;
+  gramBox.parent = gramRoot;
+  gramBox.material = radioMat;
+
+  const gramHorn = MeshBuilder.CreateCylinder(
+    'furniture_gramophone_horn',
+    { diameterTop: 0.5, diameterBottom: 0.08, height: 0.44 },
+    scene
+  );
+  gramHorn.position = new Vector3(0.06, 1.15, -0.02);
+  gramHorn.rotation.z = -0.35;
+  gramHorn.parent = gramRoot;
+  gramHorn.material = brassMat;
+  gramRoot.setEnabled(false);
+  furnitureNodes.set('gramophone', gramRoot);
+
+  // Immediately place furniture at saved coordinates on scene mount
+  for (const item of callbacks.getFurnishState().furniture) {
+    const node = furnitureNodes.get(item.id);
+    if (node) {
+      node.setEnabled(true);
+      node.position.x = item.x;
+      node.position.z = item.z;
+    }
+  }
+
   const player = createGrounded2DCharacter(scene, 'apt_player', 'player');
   player.root.position = new Vector3(-1.4, 0, -0.6);
 
   let mobileDir = 0;
   const keys = new Set<string>();
   const onKeyDown = (e: KeyboardEvent) => {
+    if (callbacks.isOverlayOpen()) return;
     keys.add(e.key.toLowerCase());
     if (e.key.toLowerCase() === 'e') {
       triggerInteract();
@@ -230,6 +358,7 @@ export function createApartmentScene(
   window.addEventListener('keyup', onKeyUp);
 
   function triggerInteract() {
+    if (callbacks.isOverlayOpen()) return;
     if (Vector3.Distance(player.root.position, exitDoor.position) < 2.2) {
       callbacks.onExitToStreet();
     }
@@ -237,6 +366,7 @@ export function createApartmentScene(
 
   scene.onPointerObservable.add((pointerInfo) => {
     if (pointerInfo.type !== PointerEventTypes.POINTERTAP) return;
+    if (callbacks.isOverlayOpen()) return;
     const pick = pointerInfo.pickInfo;
     if (!pick?.hit || !pick.pickedMesh) return;
     const mesh: Mesh = pick.pickedMesh as Mesh;
@@ -261,6 +391,18 @@ export function createApartmentScene(
       callbacks.onSelectFurniture('rug');
       return;
     }
+    if (mesh.name.startsWith('furniture_brass_lamp')) {
+      callbacks.onSelectFurniture('brass_lamp');
+      return;
+    }
+    if (mesh.name.startsWith('furniture_bookshelf')) {
+      callbacks.onSelectFurniture('bookshelf');
+      return;
+    }
+    if (mesh.name.startsWith('furniture_gramophone')) {
+      callbacks.onSelectFurniture('gramophone');
+      return;
+    }
 
     if (mesh.name === 'aptFloor' && pick.pickedPoint && selectedFurnitureId) {
       const snappedX = Math.max(-2.6, Math.min(1.6, Math.round(pick.pickedPoint.x / 0.4) * 0.4));
@@ -272,7 +414,23 @@ export function createApartmentScene(
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
 
+    // Smoothly blend room lamp and window daylight across the 5 time slots
+    const p = APARTMENT_LIGHTING[targetSlot];
+    const lf = Math.min(1, dt * 3.2);
+    scene.clearColor.r += (p.clearColor.r - scene.clearColor.r) * lf;
+    scene.clearColor.g += (p.clearColor.g - scene.clearColor.g) * lf;
+    scene.clearColor.b += (p.clearColor.b - scene.clearColor.b) * lf;
+    hemi.intensity += (p.hemiIntensity - hemi.intensity) * lf;
+    Color3.LerpToRef(hemi.diffuse, p.hemiDiffuse, lf, hemi.diffuse);
+    roomLamp.intensity += (p.roomLampIntensity - roomLamp.intensity) * lf;
+    Color3.LerpToRef(roomLamp.diffuse, p.roomLampDiffuse, lf, roomLamp.diffuse);
+    Color3.LerpToRef(winMat.emissiveColor, p.windowEmissive, lf, winMat.emissiveColor);
+
     const { furniture } = callbacks.getFurnishState();
+    const ownedSet = new Set(furniture.map((f) => f.id));
+    furnitureNodes.forEach((node, id) => {
+      node.setEnabled(ownedSet.has(id));
+    });
     for (const item of furniture) {
       const node = furnitureNodes.get(item.id);
       if (node) {
@@ -281,12 +439,17 @@ export function createApartmentScene(
       }
     }
 
-    let dx = mobileDir;
+    const blocked = callbacks.isOverlayOpen();
+    let dx = blocked ? 0 : mobileDir;
     let dz = 0;
-    if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
-    if (keys.has('d') || keys.has('arrowright')) dx += 1;
-    if (keys.has('w') || keys.has('arrowup')) dz += 1;
-    if (keys.has('s') || keys.has('arrowdown')) dz -= 1;
+    if (!blocked) {
+      if (keys.has('a') || keys.has('arrowleft')) dx -= 1;
+      if (keys.has('d') || keys.has('arrowright')) dx += 1;
+      if (keys.has('w') || keys.has('arrowup')) dz += 1;
+      if (keys.has('s') || keys.has('arrowdown')) dz -= 1;
+    } else {
+      keys.clear();
+    }
 
     if (dx !== 0 || dz !== 0) {
       player.root.position.x = Math.max(
@@ -304,6 +467,9 @@ export function createApartmentScene(
   return {
     scene,
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
+    setTimeSlot: (slot) => {
+      targetSlot = slot;
+    },
     setInputDirection: (dir) => {
       mobileDir = dir;
     },

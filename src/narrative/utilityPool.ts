@@ -4,6 +4,7 @@ import type { DialoguePool, DialoguePoolEntry } from './schema';
 export interface SelectionContext {
   location: LocationId;
   timeSlot: TimeSlot;
+  day?: number;
   mood: string;
   flags: string[];
   seenLineIds: string[];
@@ -17,18 +18,29 @@ function seededRandom(seed: number): number {
 
 /**
  * Deterministic utility-scored offline dialogue selector (Layer C).
- * Filters hard constraints first, penalizes recently seen lines, and picks among top candidates.
+ * Filters hard constraints (location, time slot, day range, flags) first,
+ * penalizes recently seen lines, and picks among top candidates.
  */
 export function selectDialogueLine(
   pool: DialoguePool,
   ctx: SelectionContext
 ): DialoguePoolEntry | null {
+  const currentDay = ctx.day ?? 1;
+
   const eligible = pool.entries.filter((entry) => {
-    if (!entry.conditions.locations.includes(ctx.location)) return false;
-    if (!entry.conditions.timeSlots.includes(ctx.timeSlot)) return false;
-    if (entry.conditions.requiresFlags) {
-      for (const flag of entry.conditions.requiresFlags) {
+    const cond = entry.conditions;
+    if (!cond.locations.includes(ctx.location)) return false;
+    if (!cond.timeSlots.includes(ctx.timeSlot)) return false;
+    if (cond.minDay !== undefined && currentDay < cond.minDay) return false;
+    if (cond.maxDay !== undefined && currentDay > cond.maxDay) return false;
+    if (cond.requiresFlags) {
+      for (const flag of cond.requiresFlags) {
         if (!ctx.flags.includes(flag)) return false;
+      }
+    }
+    if (cond.excludesFlags) {
+      for (const flag of cond.excludesFlags) {
+        if (ctx.flags.includes(flag)) return false;
       }
     }
     return true;

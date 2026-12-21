@@ -2,7 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { useGameStore } from './store/gameStore';
 import { CanvasViewport } from './ui/CanvasViewport';
 import { DialogueOverlay } from './ui/DialogueOverlay';
+import { FurnitureShopModal } from './ui/FurnitureShopModal';
 import { Hud } from './ui/Hud';
+import { NewspaperOverlay } from './ui/NewspaperOverlay';
+import { OfficeDeskOverlay } from './ui/OfficeDeskOverlay';
+import { SaveSlotsModal } from './ui/SaveSlotsModal';
+import { StatusNoticeBar } from './ui/StatusNoticeBar';
 import type { WorldController } from './world/worldController';
 
 export function App() {
@@ -22,7 +27,12 @@ export function App() {
     <main className="app-shell" dir={language === 'ar' ? 'rtl' : 'ltr'}>
       <CanvasViewport onControllerReady={handleReady} />
       <Hud controller={controller} />
+      <StatusNoticeBar />
       <DialogueOverlay />
+      <NewspaperOverlay />
+      <OfficeDeskOverlay />
+      <FurnitureShopModal />
+      <SaveSlotsModal />
     </main>
   );
 }

@@ -1,19 +1,29 @@
 {
   "ar": {
     "gameTitle": "ترام ٤٧",
-    "subtitle": "القاهرة — ١٩٤٧",
+    "subtitle": "القاهرة ١٩٤٧",
     "locations": {
-      "street": "شارع الحي — محطة الترام",
-      "apartment": "شقتك — الدور الثاني"
+      "street": "شارع الحي",
+      "apartment": "شقتك",
+      "staircase": "المدخل"
     },
     "timeSlots": {
       "morning": "الصباح",
-      "afternoon": "العصر",
-      "evening": "المساء"
+      "commute": "المشوار",
+      "work": "العمل",
+      "evening": "المساء",
+      "night": "الليل"
     },
     "visualMode": {
       "monochrome": "أبيض وأسود",
       "color": "ملون"
+    },
+    "hud": {
+      "dayLabel": "يوم",
+      "energyLabel": "الطاقة",
+      "unemployedLabel": "بدون عمل",
+      "rentDueBanner": "موعد الإيجار",
+      "unreadPaper": "جديد"
     },
     "actions": {
       "switchLang": "EN",
@@ -23,12 +33,31 @@
       "furnishMode": "ترتيب الأثاث",
       "exitFurnish": "إنهاء الترتيب",
       "closeDialogue": "متابعة",
-      "anotherLine": "كلام تاني"
+      "anotherLine": "كلام تاني",
+      "advanceTime": "الوقت التالي",
+      "sleepNextDay": "نم ليوم جديد",
+      "openNewspaper": "الجورنال",
+      "openSaves": "الحفظ",
+      "close": "إغلاق",
+      "applyJob": "قدّم على الوظيفة",
+      "appliedJob": "وظيفتك الحالية",
+      "switchJob": "انتقل لهذه الوظيفة",
+      "payRent": "سداد الإيجار",
+      "saveSlot": "حفظ هنا",
+      "loadSlot": "تحميل",
+      "deleteSlot": "حذف",
+      "confirmOverwrite": "استبدال الحفظ؟",
+      "confirmDelete": "تأكيد الحذف؟",
+      "cancel": "إلغاء",
+      "confirm": "تأكيد",
+      "goToWork": "مكتب العمل",
+      "openShop": "معرض الأثاث",
+      "buyItem": "شراء للشقة"
     },
     "hints": {
-      "street": "تحرك بالأسهم أو A/D أو اضغط على الرصيف • اضغط على عم حسن أو باب العمارة",
-      "apartment": "تحرك داخل الشقة • فعّل «ترتيب الأثاث» ثم اختر قطعة واضغط على الأرضية لنقلها",
-      "furnish": "اختر قطعة أثاث (الراديو أو الكرسي أو السجادة) ثم اضغط على أي مكان بالأرضية"
+      "street": "تحرك بالأسهم أو A/D أو اضغط على الرصيف · اضغط على عم حسن أو باب العمارة",
+      "apartment": "تحرك داخل الشقة · فعّل «ترتيب الأثاث» لنقل القطع على البلاط",
+      "furnish": "اختر قطعة أثاث ثم اضغط على أي مكان بالأرضية لنقلها"
     },
     "speakers": {
       "amm_hassan": "عم حسن — البواب"
@@ -42,24 +71,102 @@
     "furniture": {
       "radio_table": "ترابيزة الراديو",
       "armchair": "كرسي فوتيه",
-      "rug": "سجادة الصالون"
+      "rug": "سجادة الصالون",
+      "brass_lamp": "أباجورة نحاس",
+      "bookshelf": "مكتبة خشب",
+      "gramophone": "جرامافون"
+    },
+    "newspaper": {
+      "issueLabel": "العدد",
+      "classifiedsHeading": "وظائف خالية",
+      "classifiedsSub": "فرص عمل صباحية يمكن الوصول إليها بترام ٤٧",
+      "briefsHeading": "أخبار الحي",
+      "adsHeading": "إعلانات متفرقة",
+      "wageUnit": "يومياً",
+      "commuteUnit": "دقيقة بالترام",
+      "energyUnit": "طاقة",
+      "hiredStamp": "مقبول",
+      "rentDueNoticeTitle": "تذكير إيجار الأسبوع",
+      "rentDueNoticeBody": "المستحق هذا الأسبوع:",
+      "rentInsufficient": "الرصيد الحالي لا يكفي لسداد الإيجار بعد.",
+      "readClosed": "إغلاق الجورنال"
+    },
+    "saves": {
+      "title": "دفتر الحفظ",
+      "subtitle": "٣ خانات حفظ يدوية محلية على جهازك (تعمل بدون إنترنت)",
+      "slotPrefix": "خانة",
+      "empty": "خانة فارغة",
+      "loading": "جارٍ قراءة خانات الحفظ...",
+      "lastSaved": "آخر حفظ:",
+      "dayShort": "يوم",
+      "errorRead": "تعذّر قراءة بيانات الحفظ المحلية. جرّب الحفظ في خانة جديدة.",
+      "errorCorrupt": "هذه الخانة تالفة أو من إصدار قديم ولا يمكن تحميلها.",
+      "errorWrite": "تعذّر حفظ اللعبة محلياً (ربما امتلأت مساحة المتصفح).",
+      "savedOk": "تم حفظ يومك في الخانة",
+      "loadedOk": "تم استرجاع اللعبة من الخانة",
+      "deletedOk": "تم مسح الخانة"
+    },
+    "notices": {
+      "hiredPrefix": "تم تعيينك في:",
+      "newDayPrefix": "صباح جديد — اليوم",
+      "rentPaid": "تم سداد الإيجار الأسبوعي بنجاح.",
+      "rentOverdue": "تنبيه: حان موعد الإيجار الأسبوعي.",
+      "workPreview": "انتهت فترة العمل.",
+      "shiftPaidPrefix": "تم صرف أجر اليوم:",
+      "boughtFurniturePrefix": "أُضيفت للشقة:",
+      "insufficientFunds": "الرصيد لا يكفي لهذه القطعة حالياً.",
+      "alreadyWorked": "أنجزت دوام اليوم بالفعل، نلقاك غداً بالترام."
+    },
+    "office": {
+      "title": "مكتب العمل الصباحي",
+      "refLabel": "رقم القيد",
+      "fromLabel": "الوارد من",
+      "dossierProgress": "دوسيه",
+      "stampApprove": "اعتمد واختم",
+      "stampReject": "أعد للتصحيح",
+      "nextDossier": "الدوسيه التالي",
+      "correctFeedback": "أحسنت التصرف!",
+      "wrongFeedback": "انتبه في المرة القادمة:",
+      "summaryTitle": "كشف إغلاق الدوام اليومي",
+      "correctSummary": "دوسيهات صحيحة:",
+      "baseWage": "الأجر الأساسي:",
+      "accuracyBonus": "مكافأة الدقة:",
+      "banterBonus": "علاوة الروح الطيبة:",
+      "totalEarned": "صافي المقبوض:",
+      "collectAndReturn": "اقبض الأجر وارجع للحي"
+    },
+    "shop": {
+      "title": "معرض الزمالك للمفروشات",
+      "subtitle": "قطع أثاث أصيلة تصل فوراً إلى شقتك بالدور الثاني",
+      "owned": "موجودة بشقتك",
+      "balanceLabel": "رصيدك الحالي:"
     }
   },
   "en": {
     "gameTitle": "Tram 47",
-    "subtitle": "Cairo — 1947",
+    "subtitle": "Cairo 1947",
     "locations": {
-      "street": "Neighborhood Street — Tram Stop",
-      "apartment": "Your Apartment — 2nd Floor"
+      "street": "Neighborhood Street",
+      "apartment": "Your Apartment",
+      "staircase": "Staircase"
     },
     "timeSlots": {
       "morning": "Morning",
-      "afternoon": "Afternoon",
-      "evening": "Evening"
+      "commute": "Commute",
+      "work": "Workday",
+      "evening": "Evening",
+      "night": "Night"
     },
     "visualMode": {
       "monochrome": "Monochrome",
       "color": "Full Color"
+    },
+    "hud": {
+      "dayLabel": "Day",
+      "energyLabel": "Energy",
+      "unemployedLabel": "Seeking Work",
+      "rentDueBanner": "Rent Due",
+      "unreadPaper": "New"
     },
     "actions": {
       "switchLang": "عربي",
@@ -69,12 +176,31 @@
       "furnishMode": "Arrange Room",
       "exitFurnish": "Done Arranging",
       "closeDialogue": "Continue",
-      "anotherLine": "Chat More"
+      "anotherLine": "Chat More",
+      "advanceTime": "Next Slot",
+      "sleepNextDay": "Sleep",
+      "openNewspaper": "Newspaper",
+      "openSaves": "Saves",
+      "close": "Close",
+      "applyJob": "Apply",
+      "appliedJob": "Current Post",
+      "switchJob": "Switch Post",
+      "payRent": "Pay Rent",
+      "saveSlot": "Save Here",
+      "loadSlot": "Load",
+      "deleteSlot": "Delete",
+      "confirmOverwrite": "Overwrite slot?",
+      "confirmDelete": "Delete save?",
+      "cancel": "Cancel",
+      "confirm": "Confirm",
+      "goToWork": "Office Shift",
+      "openShop": "Furniture Shop",
+      "buyItem": "Buy for Room"
     },
     "hints": {
-      "street": "Move with A/D, Arrows, or tap the sidewalk • Click Amm Hassan or the building door",
-      "apartment": "Walk around your room • Toggle Arrange Room to select and move furniture on the floor",
-      "furnish": "Select a piece of furniture (Radio, Armchair, or Rug), then click any floor spot to place it"
+      "street": "Move with A/D, Arrows, or tap the sidewalk · Click Amm Hassan or the door",
+      "apartment": "Walk around your room · Toggle Arrange Room to move furniture on the grid",
+      "furnish": "Select a piece of furniture, then click any floor spot to place it"
     },
     "speakers": {
       "amm_hassan": "Amm Hassan — Doorman"
@@ -88,7 +214,75 @@
     "furniture": {
       "radio_table": "Radio Table",
       "armchair": "Armchair",
-      "rug": "Parlor Rug"
+      "rug": "Parlor Rug",
+      "brass_lamp": "Brass Lamp",
+      "bookshelf": "Bookshelf",
+      "gramophone": "Gramophone"
+    },
+    "newspaper": {
+      "issueLabel": "Issue",
+      "classifiedsHeading": "Classifieds",
+      "classifiedsSub": "Morning office openings reachable by Tram 47",
+      "briefsHeading": "Neighborhood Briefs",
+      "adsHeading": "Advertisements",
+      "wageUnit": "per day",
+      "commuteUnit": "min by tram",
+      "energyUnit": "energy",
+      "hiredStamp": "Appointed",
+      "rentDueNoticeTitle": "Weekly Rent Reminder",
+      "rentDueNoticeBody": "Amount due this week:",
+      "rentInsufficient": "Current savings are not enough to cover rent yet.",
+      "readClosed": "Close Paper"
+    },
+    "saves": {
+      "title": "Save Ledger",
+      "subtitle": "3 manual offline slots stored locally in your browser",
+      "slotPrefix": "Slot",
+      "empty": "Empty slot",
+      "loading": "Reading local save slots...",
+      "lastSaved": "Saved:",
+      "dayShort": "Day",
+      "errorRead": "Unable to read local save data. Try saving to a new slot.",
+      "errorCorrupt": "This save slot is corrupted or from an older format.",
+      "errorWrite": "Unable to save locally (browser storage may be full).",
+      "savedOk": "Progress saved to Slot",
+      "loadedOk": "Loaded save from Slot",
+      "deletedOk": "Cleared Slot"
+    },
+    "notices": {
+      "hiredPrefix": "Hired as:",
+      "newDayPrefix": "A new morning — Day",
+      "rentPaid": "Weekly rent settled.",
+      "rentOverdue": "Reminder: Weekly rent is due.",
+      "workPreview": "Work hours concluded.",
+      "shiftPaidPrefix": "Shift wages collected:",
+      "boughtFurniturePrefix": "Delivered to your room:",
+      "insufficientFunds": "Insufficient savings for this piece right now.",
+      "alreadyWorked": "Today's shift is already complete—see you tomorrow."
+    },
+    "office": {
+      "title": "Morning Office Desk",
+      "refLabel": "Ref",
+      "fromLabel": "From",
+      "dossierProgress": "Dossier",
+      "stampApprove": "Approve & Stamp",
+      "stampReject": "Return for Fix",
+      "nextDossier": "Next Dossier",
+      "correctFeedback": "Well spotted!",
+      "wrongFeedback": "Watch out next time:",
+      "summaryTitle": "End-of-Shift Pay Sheet",
+      "correctSummary": "Accurate dossiers:",
+      "baseWage": "Base wage:",
+      "accuracyBonus": "Precision bonus:",
+      "banterBonus": "Good-humor bonus:",
+      "totalEarned": "Total earned:",
+      "collectAndReturn": "Collect Wages & Return"
+    },
+    "shop": {
+      "title": "Zamalek Furnishings",
+      "subtitle": "Classic 1947 pieces delivered straight to your second-floor flat",
+      "owned": "Already in Room",
+      "balanceLabel": "Current savings:"
     }
   }
 }

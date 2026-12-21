@@ -1,0 +1,23 @@
+,,,,,,,,
+,Tram 47 — Progress Tracker & Backlog,,,,,,,
+,,,,,,,,
+,Total Tasks,Done,In Progress,Ready,Backlog,Completion %,Overall Progress,
+,16,6,0,3,7,37.5%,,
+,,,,,,,,
+,ID,Milestone,Task,Area,Status,Priority,Acceptance Criteria,Reference Link
+,T-01,Phase 0: Foundation,"Bootstrap canonical docs (README, AGENTS, GDD, Art/Camera, Dialogue, Tech Spec)",Docs,Done,P0,All 6 foundation docs committed on main,GitHub Repo
+,T-02,Phase 1: Spike 01,Scaffold Vite + React + TypeScript + Babylon.js + Zustand + Zod + Vitest,Tech,Done,P0,Project scaffold committed on main,GitHub Repo
+,T-03,Phase 1: Spike 01,"Build 2.5D Street Scene (Telephoto FOV 24 deg, 5 layers, moving Tram 47, warm lamps)",World/3D,Done,P0,Street scene renders and follows player smoothly,GitHub Repo
+,T-04,Phase 1: Spike 01,Build Front-Facing 3/4 Apartment Scene with floor-grid furniture placement,World/3D,Done,P0,Player enters room and moves radio/armchair/rug on grid,GitHub Repo
+,T-05,Phase 1: Spike 01,Implement Color Master -> Monochrome Cinema LUT shader with live Color toggle,Art/Shader,Done,P0,Live Monochrome/Color toggle works without scene reload,GitHub Repo
+,T-06,Phase 1: Spike 01,"Build EN (LTR) + AR (RTL) HUD, Dialogue Overlay & Zod-validated Utility Pool",Narrative/UI,Done,P0,Amm Hassan pool responds to flags and avoids repetition,GitHub Repo
+,T-07,Phase 1: Spike 01,"Local run verification (npm install, typecheck, vitest, visual camera & B&W feel check)",QA,Ready,P0,Zero TS/test errors; street & room feel cinematic on desktop & mobile,GitHub Repo
+,T-08,Phase 2: Core Loop,"Implement Time-Slot Clock (Morning, Commute, Work, Afternoon/Evening, Night) & Calendar",Sim,Ready,P0,"Day advances cleanly with energy, rent cycle, and lighting shifts",Master Design Doc
+,T-09,Phase 2: Core Loop,Build 1947 Morning Newspaper UI with Classifieds (وظائف خالية) & job selection,UI/Sim,Ready,P0,Player reads bilingual paper and applies for starter off-site office job,Master Design Doc
+,T-10,Phase 2: Core Loop,"Build Off-Site Office Job Desk View (dossiers, stamp, light comedy events, wages)",Gameplay,Backlog,P0,Complete playable shift earning money and triggering coworker banter,Master Design Doc
+,T-11,Phase 2: Core Loop,"Add Dexie (IndexedDB) local save/load slots & economy (rent, savings, furniture shop)",Tech/Sim,Backlog,P1,Persistent offline saves across sessions with schema version check,Master Design Doc
+,T-12,Phase 3: Living Cast,Integrate inkjs (Layer A) + JSON Storylets (Layer B) + Belief/Event Ledger,Narrative,Backlog,P1,Authored Ink scenes and conditional storylets run in EN & AR,Master Design Doc
+,T-13,Phase 3: Living Cast,"Add Staircase Hub & core cast (Madame Amina, Nadia commuter romance, office boss)",Content,Backlog,P1,Characters follow daily schedules with distinct 2D animated portraits,Master Design Doc
+,T-14,Phase 3: Living Cast,Implement optional BYOK Governed LLM Realization Layer with Zod & 1947 era lock,AI/Narrative,Backlog,P2,Optional online phrasing works with instant offline fallback,Master Design Doc
+,T-15,Phase 4: Polish & Ship,"Add 1947 Cairo soundscape (tram bell, radio, fan, footsteps) & AI-curated 3D textures",Art/Audio,Backlog,P1,Cohesive monochrome cinema atmosphere with zero garbled signage,Master Design Doc
+,T-16,Phase 4: Polish & Ship,Rentable Neighborhood Shopfront (mid/late game progression) & Web/Mobile/PC builds,Gameplay/Release,Backlog,P2,"Player can open local shop; tested on Web, Capacitor, and Tauri",Master Design Doc

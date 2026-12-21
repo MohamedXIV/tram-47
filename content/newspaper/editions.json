@@ -1,0 +1,159 @@
+{
+  "masthead": {
+    "title": {
+      "ar": "جريدة الصباح القاهرية",
+      "en": "The Cairo Morning Herald"
+    },
+    "motto": {
+      "ar": "أخبار العاصمة · وظائف خالية · فنون ومجتمع",
+      "en": "City Chronicle · Classifieds · Arts & Society"
+    },
+    "editionPrice": {
+      "ar": "الثمن ١٠ مليمات",
+      "en": "Price 10 Milliemes"
+    }
+  },
+  "leadStories": [
+    {
+      "id": "lead_rent_due",
+      "requiresFlags": ["rent_due"],
+      "priority": 100,
+      "kicker": {
+        "ar": "تنويه إداري لأهالي الحي",
+        "en": "Neighborhood Notice"
+      },
+      "headline": {
+        "ar": "اليوم موعد تحصيل الإيجار الأسبوعي في عمارات الحي القديم",
+        "en": "Weekly Rent Collection Begins Across the Old Quarter Today"
+      },
+      "body": {
+        "ar": "يُذكر أصحاب الشقق المفروشة والغرف المؤجرة بضرورة تسوية إيجار الأسبوع مع مالك العمارة أو البواب قبل انقضاء المساء، حفظاً لحسن الجيرة ودوام المودة بين السكان.",
+        "en": "Residents of furnished rooms and upper flats are kindly reminded to settle the weekly rent with their landlord or doorman before nightfall, preserving the quarter's long tradition of good neighborly trust."
+      }
+    },
+    {
+      "id": "lead_employed_archives",
+      "requiresFlags": ["job_archives_clerk"],
+      "priority": 80,
+      "kicker": {
+        "ar": "شؤون الموظفين",
+        "en": "Civil Desk"
+      },
+      "headline": {
+        "ar": "تنظيم جديد في قلم المحفوظات وازدحام لطيف على ترام الصباح",
+        "en": "Brisk Autumn Morning on Tram 47 as Registry Offices Reorganize"
+      },
+      "body": {
+        "ar": "شهدت محطات وسط البلد هذا الصباح إقبالاً منظماً من الأفندية والموظفين الجدد متجهين إلى ميدان لاظوغلي، وسط توصيات السائقين بالتبكير دقيقتين للحاق بعربة الثامنة.",
+        "en": "Young clerks and seasoned effendis alike filled the morning platforms toward Lazoughli Square today, with conductors cheerful in advising passengers to arrive two minutes early for the eight o'clock bell."
+      }
+    },
+    {
+      "id": "lead_employed_accountant",
+      "requiresFlags": ["job_junior_accountant"],
+      "priority": 80,
+      "kicker": {
+        "ar": "اقتصاد وتجارة",
+        "en": "Commerce & Trade"
+      },
+      "headline": {
+        "ar": "موسم الأقطان ينشّط بيوت التجارة في شارع فؤاد الأول",
+        "en": "Delta Cotton Season Enlivens Trading Houses Along Fouad I Street"
+      },
+      "body": {
+        "ar": "تشهد الدفاتر التجارية هذا الأسبوع حركة مباركة مع وصول شحنات جديدة من الوجه البحري، وتؤكد بيوت الخبرة حاجتها إلى شباب دقيقين في حساب القروش والمليمات.",
+        "en": "Ledgers across the commercial quarter buzz with fresh Delta shipments this week, rewarding young accountants who keep clean columns and calm heads through the noon rush."
+      }
+    },
+    {
+      "id": "lead_employed_editor",
+      "requiresFlags": ["job_copy_editor"],
+      "priority": 80,
+      "kicker": {
+        "ar": "عالم الصحافة",
+        "en": "Press & Letters"
+      },
+      "headline": {
+        "ar": "رائحة الحبر الطازج تملأ مطابع باب اللوق قبل طبعة الظهر",
+        "en": "Fresh Ink and Hot Tea Fill Bab El-Louq Pressrooms Before Deadline"
+      },
+      "body": {
+        "ar": "تتسابق دور الصحافة لتقديم تغطية وافية لموسم المسرح والسينما في القاهرة، ويؤكد رؤساء التحرير أن المراجع اليقظ هو حارس الأناقة الحقيقية في كل عمود مطبوع.",
+        "en": "Cairo's presses hum toward the noon edition with theater openings and autumn features—editors remarking that a sharp proofreader remains the quiet safeguard of every printed page."
+      }
+    },
+    {
+      "id": "lead_newcomer_unemployed",
+      "requiresFlags": ["unemployed"],
+      "priority": 50,
+      "kicker": {
+        "ar": "افتتاحية العدد",
+        "en": "Morning Editorial"
+      },
+      "headline": {
+        "ar": "خريف هادئ في القاهرة وفرص عمل جديدة للوافدين إلى وسط البلد",
+        "en": "A Mild October Dawn in Cairo Brings Fresh Openings for Newcomers"
+      },
+      "body": {
+        "ar": "تنسمت القاهرة صباح اليوم نسيم أكتوبر العليل على امتداد خطوط الترام، فيما ازدحمت صفحات الإعلانات بطلبات جديدة لموظفين مهرة في المحفوظات والتجارة والصحافة. راجع باب الوظائف الخالية أدناه قبل موعد قيام الترام.",
+        "en": "A crisp October breeze swept along Cairo's tram lines this morning while the classified columns filled with fresh openings across records, cotton trade, and print. Review today's listings below before the morning bell."
+      }
+    }
+  ],
+  "briefs": [
+    {
+      "id": "brief_tram",
+      "headline": {
+        "ar": "انضباط مواعيد ترام ٤٧",
+        "en": "Tram 47 Keeps Crisp Time"
+      },
+      "text": {
+        "ar": "أعلنت مصلحة الترام انتظام الرحلات الصباحية بين شارع الحي وميادين وسط البلد كل اثنتي عشرة دقيقة.",
+        "en": "Service between the residential quarter and downtown squares continues smoothly every twelve minutes."
+      }
+    },
+    {
+      "id": "brief_weather",
+      "headline": {
+        "ar": "حالة الطقس اليوم",
+        "en": "Today's Weather"
+      },
+      "text": {
+        "ar": "سماء صافية ونسيم معتدل نهاراً، وبرودة لطيفة عند المساء تدعو إلى كوب شاي دافئ على القهوة.",
+        "en": "Clear autumn skies and mild air by day, turning pleasantly cool after dusk—ideal for a warm glass of tea."
+      }
+    }
+  ],
+  "ads": [
+    {
+      "id": "ad_cinema",
+      "category": {
+        "ar": "سينما ومسرح",
+        "en": "Cinema Matinee"
+      },
+      "title": {
+        "ar": "سينما ريفولي — حفلة السادسة مساءً",
+        "en": "Rivoli Cinema — 6:00 PM Matinee"
+      },
+      "detail": {
+        "ar": "أحدث أفلام الموسم الكوميدية والغنائية · تذكرة اللوج ١٠ قروش",
+        "en": "Latest romantic musical comedy of the season · Balcony 10 PT"
+      }
+    },
+    {
+      "id": "ad_furniture",
+      "category": {
+        "ar": "إعلان أثاث",
+        "en": "Home Furnishings"
+      },
+      "title": {
+        "ar": "معرض الزمالك للمفروشات والراديو",
+        "en": "Zamalek Furnishings & Wireless"
+      },
+      "detail": {
+        "ar": "ترابيزات راديو من خشب الزان وسجاد شرقي فاخر للشقق الجديدة.",
+        "en": "Beechwood radio tables and woven parlor rugs for newly settled rooms."
+      }
+    }
+  ]
+}

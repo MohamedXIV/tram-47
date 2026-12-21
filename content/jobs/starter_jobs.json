@@ -1,0 +1,85 @@
+{
+  "jobs": [
+    {
+      "id": "archives_clerk",
+      "flag": "job_archives_clerk",
+      "dailyWagePiasters": 45,
+      "energyCost": 28,
+      "commuteMinutes": 22,
+      "officeDistrict": {
+        "ar": "ميدان لاظوغلي",
+        "en": "Lazoughli Square"
+      },
+      "title": {
+        "ar": "كاتب أرشيف وسجلات",
+        "en": "Archives & Records Clerk"
+      },
+      "employer": {
+        "ar": "قلم محفوظات عموم الديوان",
+        "en": "General Registry Office"
+      },
+      "summary": {
+        "ar": "فرز الملفات الرسمية، ختم الأوراق بختم الديوان، وتصحيح أخطاء النسخ في جو هادئ يليق بقهوة الصباح.",
+        "en": "Sort bound dossiers, apply the brass registry stamp, and catch gentle clerical slips beneath a humming ceiling fan."
+      },
+      "requirements": {
+        "ar": "خط واضح · أمانة ودقة · يبدأ القطار الساعة الثامنة صباحاً بالترام ٤٧",
+        "en": "Neat handwriting · Steady temperament · Reached via the 8:00 AM Tram 47"
+      }
+    },
+    {
+      "id": "junior_accountant",
+      "flag": "job_junior_accountant",
+      "dailyWagePiasters": 55,
+      "energyCost": 34,
+      "commuteMinutes": 18,
+      "officeDistrict": {
+        "ar": "شارع فؤاد الأول",
+        "en": "Fouad I Street"
+      },
+      "title": {
+        "ar": "مساعد محاسب",
+        "en": "Junior Ledger Accountant"
+      },
+      "employer": {
+        "ar": "شركة النيل لتجارة الأقطان",
+        "en": "Nile Cotton Trading House"
+      },
+      "summary": {
+        "ar": "مراجعة دفاتر اليومية وحساب بالات القطن الواردة من الوجه البحري، مع أجر سخي وزملاء يحبون المزاح.",
+        "en": "Balance daily cotton-bale ledgers arriving from the Delta alongside brisk arithmetic and good-humored office banter."
+      },
+      "requirements": {
+        "ar": "إلمام بالحساب · دقة في القروش والمليمات · دوام صباحي ثابت",
+        "en": "Sharp with piasters and milliemes · Reliable morning attendance"
+      }
+    },
+    {
+      "id": "copy_editor",
+      "flag": "job_copy_editor",
+      "dailyWagePiasters": 50,
+      "energyCost": 30,
+      "commuteMinutes": 25,
+      "officeDistrict": {
+        "ar": "باب اللوق",
+        "en": "Bab El-Louq"
+      },
+      "title": {
+        "ar": "مصحح ومراجع صالة التحرير",
+        "en": "Copy-Editor & Proofreader"
+      },
+      "employer": {
+        "ar": "دار الوادي للصحافة والطباعة",
+        "en": "Al-Wadi Press & Print"
+      },
+      "summary": {
+        "ar": "قراءة تجارب الطبع قبل نزول العدد، وتنقيح أخبار المجتمع والمسرح والسينما بين رائحة الحبر والشاي بالنعناع.",
+        "en": "Proof fresh galley sheets before deadline—polishing society notes, theater reviews, and cinema briefs amid ink and mint tea."
+      },
+      "requirements": {
+        "ar": "ذائقة لغوية رفيعة · سرعة بديهة · حب لأخبار القاهرة وأهلها",
+        "en": "Keen editorial eye · Calm under press deadlines · Love for Cairo life"
+      }
+    }
+  ]
+}
