@@ -3,9 +3,13 @@
     "gameTitle": "ترام ٤٧",
     "subtitle": "القاهرة ١٩٤٧",
     "locations": {
-      "street": "شارع الحي",
+      "hara_alley": "الحارة الشعبية",
+      "hara_room": "أوضة السطح",
+      "street": "شارع حي الأفندية",
       "staircase": "سلم العمارة",
-      "apartment": "شقتك"
+      "apartment": "شقتك (الدور التاني)",
+      "villa_garden": "حديقة فيلا الزمالك",
+      "villa_salon": "صالون الفيلا"
     },
     "timeSlots": {
       "morning": "الصباح",
@@ -43,6 +47,7 @@
       "applyJob": "قدّم على الوظيفة",
       "appliedJob": "وظيفتك الحالية",
       "switchJob": "انتقل لهذه الوظيفة",
+      "moveResidence": "انتقل لهذا المسكن",
       "payRent": "سداد الإيجار",
       "saveSlot": "حفظ هنا",
       "loadSlot": "تحميل",
@@ -56,6 +61,15 @@
       "buyItem": "شراء للشقة"
     },
     "interactables": {
+      "hara_room_door": "اصعد لأوضة السطح",
+      "hara_tram_gate": "اخرج إلى شارع ترام ٤٧",
+      "hara_news_board": "اقرأ الجورنال على لوحة القهوة",
+      "moallem_abdo": "كلم المعلم عبده القهوجي",
+      "umm_ibrahim": "كلم أم إبراهيم",
+      "hara_exit_door": "انزل إلى الحارة",
+      "hara_bed": "استرح على السرير",
+      "hara_newspaper_crate": "اقرأ الجورنال",
+      "street_to_hara_gate": "ارجع إلى الحارة الشعبية",
       "tram_stop": "محطة ترام ٤٧",
       "tram_stop_work": "اركب ترام ٤٧ للعمل",
       "building_door": "ادخل سلم العمارة",
@@ -69,15 +83,26 @@
       "apt_exit_door": "اخرج إلى السلم",
       "apt_bed_sleep": "نم ليوم جديد",
       "apt_bed_rest": "استرح للفترة التالية",
-      "apt_newspaper_table": "اقرأ الجورنال"
+      "apt_newspaper_table": "اقرأ الجورنال",
+      "villa_street_gate": "اخرج إلى شارع الحي",
+      "villa_salon_door": "ادخل صالون الفيلا",
+      "villa_exit_door": "اخرج إلى الحديقة",
+      "villa_bed": "استرح في الفيلا",
+      "villa_newspaper_desk": "اقرأ الجورنال"
     },
     "hints": {
+      "hara_alley": "أنت في الحارة الشعبية · كلم المعلم عبده وأم إبراهيم، اقرأ الجورنال، أو اتجه يميناً لشارع ترام ٤٧",
+      "hara_room": "أوضتك البسيطة فوق السطح · استرح على السرير أو اقرأ الجورنال أو انزل للحارة",
       "street": "تحرك بالأسهم أو A/D أو اضغط على أي معلم أو شخصية (محطة الترام، الباب، الجيران، الكشك، معرض الزمالك) وتفاعل بزر E",
       "staircase": "أنت في سلم العمارة · تفاعل مع الجيران أو اصعد لشقتك على اليمين أو انزل للشارع على الشمال",
       "apartment": "تحرك داخل شقتك نحو الباب أو السرير أو الجورنال على الترابيزة · أو فعّل «ترتيب الأثاث»",
+      "villa_garden": "حديقة فيلا جاردن سيتي / الزمالك · ادخل الصالون أو اخرج لشارع الحي",
+      "villa_salon": "صالون الفيلا الفسيح · يمكنك ترتيب أثاثك الفاخر أو الاستراحة",
       "furnish": "اختر قطعة أثاث ثم اضغط على أي مكان بالأرضية لنقلها"
     },
     "speakers": {
+      "moallem_abdo": "المعلم عبده — صاحب القهوة البلدي",
+      "umm_ibrahim": "أم إبراهيم — جارة الحارة",
       "amm_hassan": "عم حسن — البواب",
       "madame_amina": "الست أمينة — جارة الدور الأول",
       "nadia": "الآنسة نادية — رفيقة ترام ٤٧"
@@ -100,6 +125,11 @@
       "issueLabel": "العدد",
       "classifiedsHeading": "وظائف خالية",
       "classifiedsSub": "فرص عمل صباحية يمكن الوصول إليها بترام ٤٧",
+      "realEstateHeading": "شقق وفيلات للإيجار",
+      "realEstateSub": "تدرّج في سكنك من الحارة الشعبية إلى عمارة الأفندية ثم جاردن سيتي والزمالك",
+      "weeklyRentLabel": "الإيجار الأسبوعي:",
+      "depositLabel": "مقدم الانتقال:",
+      "currentResidenceStamp": "مسكنك الحالي",
       "briefsHeading": "أخبار الحي",
       "adsHeading": "إعلانات متفرقة",
       "wageUnit": "يومياً",
@@ -142,16 +172,17 @@
     },
     "notices": {
       "hiredPrefix": "تم تعيينك في:",
+      "movedResidencePrefix": "مبروك الانتقال إلى:",
       "newDayPrefix": "صباح جديد — اليوم",
       "rentPaid": "تم سداد الإيجار الأسبوعي بنجاح.",
       "rentOverdue": "تنبيه: حان موعد الإيجار الأسبوعي.",
       "workPreview": "انتهت فترة العمل.",
       "shiftPaidPrefix": "تم صرف أجر اليوم:",
       "boughtFurniturePrefix": "أُضيفت للشقة:",
-      "insufficientFunds": "الرصيد لا يكفي لهذه القطعة حالياً.",
+      "insufficientFunds": "الرصيد لا يكفي حالياً.",
       "alreadyWorked": "أنجزت دوام اليوم بالفعل، نلقاك غداً بالترام.",
       "tramNeedJob": "ابحث عن وظيفة أولاً في باب «وظائف خالية» بالجورنال.",
-      "tramClosedNight": "توقف ترام ٤٧ عن رحلات العمل في هذا الوقت المتأخر. استرح في شقتك حتى الصباح.",
+      "tramClosedNight": "توقف ترام ٤٧ عن رحلات العمل في هذا الوقت المتأخر. استرح في مسكنك حتى الصباح.",
       "outOfRange": "اقترب أولاً من المكان أو الشخص للتفاعل معه."
     },
     "office": {
@@ -174,8 +205,8 @@
     },
     "shop": {
       "title": "معرض الزمالك للمفروشات",
-      "subtitle": "قطع أثاث أصيلة تصل فوراً إلى شقتك بالدور الثاني",
-      "owned": "موجودة بشقتك",
+      "subtitle": "قطع أثاث أصيلة تصل فوراً إلى شقتك أو فيلتك",
+      "owned": "موجودة بمسكنك",
       "balanceLabel": "رصيدك الحالي:"
     }
   },
@@ -183,9 +214,13 @@
     "gameTitle": "Tram 47",
     "subtitle": "Cairo 1947",
     "locations": {
-      "street": "Neighborhood Street",
+      "hara_alley": "Hara Sha'biya Alley",
+      "hara_room": "Rooftop Room",
+      "street": "Effendiya Street",
       "staircase": "Building Staircase",
-      "apartment": "Your Apartment"
+      "apartment": "Your Apartment",
+      "villa_garden": "Zamalek Villa Garden",
+      "villa_salon": "Villa Salon"
     },
     "timeSlots": {
       "morning": "Morning",
@@ -223,6 +258,7 @@
       "applyJob": "Apply",
       "appliedJob": "Current Post",
       "switchJob": "Switch Post",
+      "moveResidence": "Move Here",
       "payRent": "Pay Rent",
       "saveSlot": "Save Here",
       "loadSlot": "Load",
@@ -236,6 +272,15 @@
       "buyItem": "Buy for Room"
     },
     "interactables": {
+      "hara_room_door": "Go Up to Rooftop Room",
+      "hara_tram_gate": "Head Out to Tram 47 Avenue",
+      "hara_news_board": "Read Newspaper on Ahwa Board",
+      "moallem_abdo": "Talk to Moallem Abdo",
+      "umm_ibrahim": "Talk to Umm Ibrahim",
+      "hara_exit_door": "Step Down to the Alley",
+      "hara_bed": "Rest on Bed",
+      "hara_newspaper_crate": "Read Newspaper",
+      "street_to_hara_gate": "Walk Back to Hara Sha'biya",
       "tram_stop": "Tram 47 Stop",
       "tram_stop_work": "Board Tram 47 to Work",
       "building_door": "Enter Building Staircase",
@@ -249,15 +294,26 @@
       "apt_exit_door": "Step Out to Staircase",
       "apt_bed_sleep": "Sleep Until Morning",
       "apt_bed_rest": "Rest Until Next Period",
-      "apt_newspaper_table": "Read Newspaper"
+      "apt_newspaper_table": "Read Newspaper",
+      "villa_street_gate": "Walk Out to Avenue",
+      "villa_salon_door": "Enter Villa Salon",
+      "villa_exit_door": "Step Out to Garden",
+      "villa_bed": "Rest in Villa",
+      "villa_newspaper_desk": "Read Newspaper"
     },
     "hints": {
+      "hara_alley": "Hara Sha'biya Alley · Chat with Moallem Abdo & Umm Ibrahim, read the paper, or walk right toward Tram 47 Avenue",
+      "hara_room": "Your humble rooftop room · Rest on the bed, read the morning paper, or head down to the alley",
       "street": "Move with A/D, Arrows, or tap any landmark or neighbor (Tram Stop, Door, Newsstand, Zamalek Shop) · Press E to interact",
       "staircase": "Building Staircase · Chat with neighbors, go right to your flat, or left back to the street",
       "apartment": "Walk to the door, bed, or newspaper on the radio table · Press E to interact, or toggle Arrange Room",
+      "villa_garden": "Garden City / Zamalek Villa Garden · Enter the salon or head out to the avenue",
+      "villa_salon": "Spacious Villa Salon · Arrange your fine furniture or rest",
       "furnish": "Select a piece of furniture, then click any floor spot to place it"
     },
     "speakers": {
+      "moallem_abdo": "Moallem Abdo — Ahwa Proprietor",
+      "umm_ibrahim": "Umm Ibrahim — Hara Neighbor",
       "amm_hassan": "Amm Hassan — Doorman",
       "madame_amina": "Madame Amina — 1st Floor Neighbor",
       "nadia": "Miss Nadia — Tram 47 Commuter"
@@ -280,6 +336,11 @@
       "issueLabel": "Issue",
       "classifiedsHeading": "Classifieds",
       "classifiedsSub": "Morning office openings reachable by Tram 47",
+      "realEstateHeading": "Apartments & Villas for Rent",
+      "realEstateSub": "Ascend from a Hara Sha'biya rooftop room to an Effendiya flat and a Garden City / Zamalek villa",
+      "weeklyRentLabel": "Weekly rent:",
+      "depositLabel": "Move-in deposit:",
+      "currentResidenceStamp": "Current Home",
       "briefsHeading": "Neighborhood Briefs",
       "adsHeading": "Advertisements",
       "wageUnit": "per day",
@@ -322,13 +383,14 @@
     },
     "notices": {
       "hiredPrefix": "Hired as:",
+      "movedResidencePrefix": "Moved into:",
       "newDayPrefix": "A new morning — Day",
       "rentPaid": "Weekly rent settled.",
       "rentOverdue": "Reminder: Weekly rent is due.",
       "workPreview": "Work hours concluded.",
       "shiftPaidPrefix": "Shift wages collected:",
       "boughtFurniturePrefix": "Delivered to your room:",
-      "insufficientFunds": "Insufficient savings for this piece right now.",
+      "insufficientFunds": "Insufficient savings right now.",
       "alreadyWorked": "Today's shift is already complete—see you tomorrow.",
       "tramNeedJob": "Check the Classifieds in the newspaper to apply for a job first.",
       "tramClosedNight": "Tram 47 office service has ended for the night. Head home to rest.",
@@ -354,8 +416,8 @@
     },
     "shop": {
       "title": "Zamalek Furnishings",
-      "subtitle": "Classic 1947 pieces delivered straight to your second-floor flat",
-      "owned": "Already in Room",
+      "subtitle": "Classic 1947 pieces delivered straight to your flat or villa",
+      "owned": "Already Owned",
       "balanceLabel": "Current savings:"
     }
   }

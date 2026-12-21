@@ -3,6 +3,8 @@ import { isWorldInputLocked } from '../sim/interactions';
 import type { LocationId, TimeSlot, VisualMode } from '../sim/types';
 import { useGameStore } from '../store/gameStore';
 import { createApartmentScene } from './scenes/apartmentScene';
+import { createHaraAlleyScene } from './scenes/haraAlleyScene';
+import { createHaraRoomScene } from './scenes/haraRoomScene';
 import { createStaircaseScene } from './scenes/staircaseScene';
 import { createStreetScene, type ManagedScene } from './scenes/streetScene';
 
@@ -61,20 +63,37 @@ export class WorldController {
 
     const mono = visualMode === 'monochrome';
     const initialPos = useGameStore.getState().playerPosition;
+    const sharedCallbacks = {
+      onInteract: (id: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[0], pos: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[1]) =>
+        useGameStore.getState().interactWith(id, pos),
+      onNearbyChange: (id: Parameters<ReturnType<typeof useGameStore.getState>['setNearbyInteractable']>[0], pos: Parameters<ReturnType<typeof useGameStore.getState>['setNearbyInteractable']>[1]) =>
+        useGameStore.getState().setNearbyInteractable(id, pos),
+      isOverlayOpen: () => this.isOverlayOpen(),
+    };
 
-    if (location === 'street') {
+    if (location === 'hara_alley') {
+      this.activeScene = createHaraAlleyScene(
+        this.engine,
+        mono,
+        timeSlot,
+        initialPos,
+        sharedCallbacks
+      );
+    } else if (location === 'hara_room') {
+      this.activeScene = createHaraRoomScene(
+        this.engine,
+        mono,
+        timeSlot,
+        initialPos,
+        sharedCallbacks
+      );
+    } else if (location === 'street' || location === 'villa_garden') {
       this.activeScene = createStreetScene(
         this.engine,
         mono,
         timeSlot,
         initialPos,
-        {
-          onInteract: (id, pos) =>
-            useGameStore.getState().interactWith(id, pos),
-          onNearbyChange: (id, pos) =>
-            useGameStore.getState().setNearbyInteractable(id, pos),
-          isOverlayOpen: () => this.isOverlayOpen(),
-        }
+        sharedCallbacks
       );
     } else if (location === 'staircase') {
       this.activeScene = createStaircaseScene(
@@ -82,13 +101,7 @@ export class WorldController {
         mono,
         timeSlot,
         initialPos,
-        {
-          onInteract: (id, pos) =>
-            useGameStore.getState().interactWith(id, pos),
-          onNearbyChange: (id, pos) =>
-            useGameStore.getState().setNearbyInteractable(id, pos),
-          isOverlayOpen: () => this.isOverlayOpen(),
-        }
+        sharedCallbacks
       );
     } else {
       this.activeScene = createApartmentScene(
@@ -97,11 +110,7 @@ export class WorldController {
         timeSlot,
         initialPos,
         {
-          onInteract: (id, pos) =>
-            useGameStore.getState().interactWith(id, pos),
-          onNearbyChange: (id, pos) =>
-            useGameStore.getState().setNearbyInteractable(id, pos),
-          isOverlayOpen: () => this.isOverlayOpen(),
+          ...sharedCallbacks,
           getFurnishState: () => {
             const s = useGameStore.getState();
             return {

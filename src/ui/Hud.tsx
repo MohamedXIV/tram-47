@@ -82,7 +82,8 @@ export function Hud({ controller }: HudProps) {
   const energyText = isAr ? toArabicDigits(energy) : String(energy);
 
   const renderInteractablePrompt = (id: InteractableId) => {
-    let label = '';
+    let label =
+      t.interactables[id as keyof typeof t.interactables] ?? String(id);
     let icon = <MessageCircle size={16} />;
     let highlight = false;
 
@@ -94,52 +95,49 @@ export function Hud({ controller }: HudProps) {
         icon = <Briefcase size={16} />;
         highlight = canGoToWork;
         break;
+      case 'hara_tram_gate':
+      case 'street_to_hara_gate':
+      case 'villa_street_gate':
+        icon = <Footprints size={16} />;
+        break;
+      case 'hara_room_door':
       case 'building_door':
-        label = t.interactables.building_door;
+      case 'staircase_apt_door':
+      case 'villa_salon_door':
         icon = <Building2 size={16} />;
         break;
+      case 'moallem_abdo':
+      case 'umm_ibrahim':
       case 'amm_hassan':
-        label = t.interactables.amm_hassan;
-        icon = <MessageCircle size={16} />;
-        break;
       case 'madame_amina':
-        label = t.interactables.madame_amina;
-        icon = <MessageCircle size={16} />;
-        break;
       case 'nadia':
-        label = t.interactables.nadia;
         icon = <MessageCircle size={16} />;
         break;
+      case 'hara_news_board':
+      case 'hara_newspaper_crate':
       case 'newspaper_stand':
-        label = t.interactables.newspaper_stand;
+      case 'apt_newspaper_table':
+      case 'villa_newspaper_desk':
         icon = <Newspaper size={16} />;
         highlight = hasUnreadPaper;
         break;
       case 'zamalek_shop':
-        label = t.interactables.zamalek_shop;
         icon = <ShoppingBag size={16} />;
         break;
       case 'staircase_street_door':
-        label = t.interactables.staircase_street_door;
-        icon = <Footprints size={16} />;
-        break;
-      case 'staircase_apt_door':
-        label = t.interactables.staircase_apt_door;
-        icon = <Building2 size={16} />;
-        break;
       case 'apt_exit_door':
-        label = t.interactables.apt_exit_door;
+      case 'hara_exit_door':
+      case 'villa_exit_door':
         icon = <Footprints size={16} />;
         break;
+      case 'hara_bed':
       case 'apt_bed':
-        label = isNight ? t.interactables.apt_bed_sleep : t.interactables.apt_bed_rest;
+      case 'villa_bed':
+        label = isNight
+          ? t.interactables.apt_bed_sleep
+          : t.interactables.apt_bed_rest;
         icon = isNight ? <Moon size={16} /> : <BedDouble size={16} />;
         highlight = isNight;
-        break;
-      case 'apt_newspaper_table':
-        label = t.interactables.apt_newspaper_table;
-        icon = <Newspaper size={16} />;
-        highlight = hasUnreadPaper;
         break;
       default:
         icon = <Clock size={16} />;
@@ -160,6 +158,8 @@ export function Hud({ controller }: HudProps) {
       </button>
     );
   };
+
+  const canFurnish = location === 'apartment' || location === 'villa_salon';
 
   return (
     <div className="hud-layer">
@@ -198,7 +198,7 @@ export function Hud({ controller }: HudProps) {
         </div>
 
         <nav className="hud-controls" aria-label="Game controls">
-          {location === 'apartment' && !worldLocked && (
+          {canFurnish && !worldLocked && (
             <button
               type="button"
               className={`btn-chip ${furnishMode ? 'btn-active' : ''}`}
@@ -237,7 +237,7 @@ export function Hud({ controller }: HudProps) {
         </nav>
       </header>
 
-      {location === 'apartment' && furnishMode && !worldLocked && (
+      {canFurnish && furnishMode && !worldLocked && (
         <div className="furnish-bar">
           {furniture.map((item) => (
             <button
@@ -292,13 +292,9 @@ export function Hud({ controller }: HudProps) {
 
         {!worldLocked && (
           <p className="hud-hint">
-            {location === 'street'
-              ? t.hints.street
-              : location === 'staircase'
-                ? t.hints.staircase
-                : furnishMode
-                  ? t.hints.furnish
-                  : t.hints.apartment}
+            {furnishMode
+              ? t.hints.furnish
+              : t.hints[location as keyof typeof t.hints] ?? t.hints.street}
           </p>
         )}
       </footer>

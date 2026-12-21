@@ -7,6 +7,7 @@ import {
   formatPiasters,
   toArabicDigits,
 } from '../sim/clock';
+import { RESIDENCE_REGISTRY } from '../sim/residences';
 import {
   newspaperContent,
   starterJobsCatalog,
@@ -24,9 +25,11 @@ export function NewspaperOverlay() {
     rentAmountPiasters,
     rentOverdue,
     activeJobId,
+    currentResidenceId,
     closeNewspaper,
     applyForJob,
     payRent,
+    moveToResidence,
   } = useGameStore();
 
   useEffect(() => {
@@ -219,6 +222,73 @@ export function NewspaperOverlay() {
                         {activeJobId
                           ? t.actions.switchJob
                           : t.actions.applyJob}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <div className="newsprint-rule" aria-hidden="true" />
+
+        <section className="classifieds-section">
+          <div className="classifieds-header">
+            <h3 className="classifieds-title">
+              {t.newspaper.realEstateHeading}
+            </h3>
+            <p className="classifieds-sub">{t.newspaper.realEstateSub}</p>
+          </div>
+
+          <div className="classifieds-grid">
+            {RESIDENCE_REGISTRY.map((res) => {
+              const isCurrent = currentResidenceId === res.id;
+              const canAfford = piasters >= res.moveInDepositPiasters;
+              return (
+                <div
+                  key={res.id}
+                  className={`classified-card ${
+                    isCurrent ? 'classified-active' : ''
+                  }`}
+                >
+                  <div className="classified-card-top">
+                    <span className="classified-district">
+                      {res.district[language]}
+                    </span>
+                  </div>
+                  <h4 className="classified-job-title">{res.name[language]}</h4>
+                  <p className="classified-summary">
+                    {res.description[language]}
+                  </p>
+                  <p className="classified-meta tabular-nums">
+                    <span>
+                      {t.newspaper.weeklyRentLabel}{' '}
+                      {formatPiasters(res.weeklyRentPiasters, language)}
+                    </span>
+                    {res.moveInDepositPiasters > 0 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {t.newspaper.depositLabel}{' '}
+                          {formatPiasters(res.moveInDepositPiasters, language)}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                  <div className="classified-action-row">
+                    {isCurrent ? (
+                      <span className="hired-stamp">
+                        {t.newspaper.currentResidenceStamp}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="paper-btn-primary"
+                        disabled={!canAfford}
+                        onClick={() => moveToResidence(res.id)}
+                      >
+                        {t.actions.moveResidence}
                       </button>
                     )}
                   </div>

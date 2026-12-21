@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import ammHassanRaw from '../../content/dialogue/pools/amm_hassan.json';
 import madameAminaRaw from '../../content/dialogue/pools/madame_amina.json';
+import moallemAbdoRaw from '../../content/dialogue/pools/moallem_abdo.json';
 import nadiaRaw from '../../content/dialogue/pools/nadia.json';
+import ummIbrahimRaw from '../../content/dialogue/pools/umm_ibrahim.json';
 import storyletsRaw from '../../content/dialogue/storylets/neighborhood_storylets.json';
 import strings from '../../content/i18n/strings.json';
 import furnitureShopRaw from '../../content/items/furniture_shop.json';
@@ -33,16 +35,22 @@ import {
   payWeeklyRent,
   RENT_CYCLE_DAYS,
   STARTING_PIASTERS,
-  WEEKLY_RENT_PIASTERS,
 } from '../sim/economy';
 import {
   evaluateInteractionGate,
   isWorldInputLocked,
+  RETURN_TO_HARA_FROM_ROOM_POSITION,
   RETURN_TO_STAIRCASE_FROM_APT_POSITION,
   RETURN_TO_STREET_POSITION,
   SPAWN_POSITIONS,
 } from '../sim/interactions';
 import { applyNarrativeEffects, recordWorldEvent } from '../sim/ledgers';
+import {
+  applyResidenceFlags,
+  DEFAULT_STARTING_RESIDENCE_ID,
+  evaluateResidenceMove,
+  getResidenceById,
+} from '../sim/residences';
 import type {
   ActiveDialogue,
   CharacterBelief,
@@ -59,6 +67,7 @@ import type {
   OfficeShiftSummary,
   Point2D,
   RelationshipRecord,
+  ResidenceTierId,
   SimulationState,
   StatusNotice,
   TimeSlot,
@@ -66,11 +75,15 @@ import type {
   WorldEvent,
 } from '../sim/types';
 
+export const moallemAbdoPool = DialoguePoolSchema.parse(moallemAbdoRaw);
+export const ummIbrahimPool = DialoguePoolSchema.parse(ummIbrahimRaw);
 export const ammHassanPool = DialoguePoolSchema.parse(ammHassanRaw);
 export const madameAminaPool = DialoguePoolSchema.parse(madameAminaRaw);
 export const nadiaPool = DialoguePoolSchema.parse(nadiaRaw);
 
 export const npcDialoguePools: Record<NpcId, DialoguePool> = {
+  moallem_abdo: moallemAbdoPool,
+  umm_ibrahim: ummIbrahimPool,
   amm_hassan: ammHassanPool,
   madame_amina: madameAminaPool,
   nadia: nadiaPool,
@@ -108,6 +121,7 @@ function extractSimulationState(state: GameStoreState): SimulationState {
     seenLineIds: [...state.seenLineIds],
     dialogueSeed: state.dialogueSeed,
     lastReadPaperDay: state.lastReadPaperDay,
+    currentResidenceId: state.currentResidenceId,
     location: state.location,
     furniture: state.furniture.map((item) => ({ ...item })),
     language: state.language,
@@ -131,6 +145,7 @@ function extractSimulationState(state: GameStoreState): SimulationState {
 interface GameStoreState {
   language: Language;
   visualMode: VisualMode;
+  currentResidenceId: ResidenceTierId;
   location: LocationId;
   playerPosition: Point2D;
   nearbyInteractableId: InteractableId | null;
@@ -178,6 +193,7 @@ interface GameStoreState {
     channel?: InteractionChannel
   ) => boolean;
   setLocation: (loc: LocationId) => void;
+  moveToResidence: (targetId: ResidenceTierId) => boolean;
   advanceTime: () => void;
   openNewspaper: () => void;
   closeNewspaper: () => void;
@@ -207,6 +223,8 @@ interface GameStoreState {
   getSimulationSnapshot: () => SimulationState;
   restoreSimulationState: (snapshot: SimulationState) => void;
 }
+
+const STARTING_RESIDENCE = getResidenceById(DEFAULT_STARTING_RESIDENCE_ID);
 
 export const useGameStore = create<GameStoreState>((set, get) => {
   const maybeEnhanceWithByok = (
@@ -249,21 +267,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   return {
     language: 'ar',
     visualMode: 'monochrome',
-    location: 'street',
-    playerPosition: { ...SPAWN_POSITIONS.street },
+    currentResidenceId: STARTING_RESIDENCE.id,
+    location: STARTING_RESIDENCE.exteriorLocation,
+    playerPosition: { ...SPAWN_POSITIONS[STARTING_RESIDENCE.exteriorLocation] },
     nearbyInteractableId: null,
     day: 1,
     timeSlot: 'morning',
     energy: 100,
     piasters: STARTING_PIASTERS,
-    rentAmountPiasters: WEEKLY_RENT_PIASTERS,
+    rentAmountPiasters: STARTING_RESIDENCE.weeklyRentPiasters,
     nextRentDay: RENT_CYCLE_DAYS,
     rentOverdue: false,
     activeJobId: null,
     jobHiredDay: null,
     workedDay: 0,
     shiftsCompleted: 0,
-    flags: ['unemployed'],
+    flags: ['unemployed', 'countryside_newcomer', STARTING_RESIDENCE.districtFlag],
     seenLineIds: [],
     dialogueSeed: 47,
     lastReadPaperDay: 0,
@@ -339,6 +358,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const t = strings[state.language];
 
       switch (id) {
+        case 'hara_room_door':
+          get().setLocation('hara_room');
+          return true;
+
+        case 'hara_exit_door':
+          get().setLocation('hara_alley');
+          return true;
+
+        case 'hara_tram_gate':
+          get().setLocation('street');
+          return true;
+
+        case 'street_to_hara_gate':
+          get().setLocation('hara_alley');
+          return true;
+
         case 'building_door':
           get().setLocation('staircase');
           return true;
@@ -355,14 +390,31 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           get().setLocation('staircase');
           return true;
 
+        case 'villa_street_gate':
+          get().setLocation('street');
+          return true;
+
+        case 'villa_salon_door':
+          get().setLocation('villa_salon');
+          return true;
+
+        case 'villa_exit_door':
+          get().setLocation('villa_garden');
+          return true;
+
+        case 'moallem_abdo':
+        case 'umm_ibrahim':
         case 'amm_hassan':
         case 'madame_amina':
         case 'nadia':
           get().talkToNpc(id);
           return true;
 
+        case 'hara_news_board':
+        case 'hara_newspaper_crate':
         case 'newspaper_stand':
         case 'apt_newspaper_table':
+        case 'villa_newspaper_desk':
           get().openNewspaper();
           return true;
 
@@ -404,7 +456,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           get().openOffice();
           return true;
 
+        case 'hara_bed':
         case 'apt_bed':
+        case 'villa_bed':
           get().advanceTime();
           return true;
 
@@ -427,6 +481,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           nextPos = { ...RETURN_TO_STREET_POSITION };
         } else if (loc === 'staircase' && state.location === 'apartment') {
           nextPos = { ...RETURN_TO_STAIRCASE_FROM_APT_POSITION };
+        } else if (loc === 'hara_alley' && state.location === 'hara_room') {
+          nextPos = { ...RETURN_TO_HARA_FROM_ROOM_POSITION };
         }
 
         return {
@@ -439,6 +495,65 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           selectedFurnitureId: null,
         };
       });
+    },
+
+    moveToResidence: (targetId) => {
+      const state = get();
+      const t = strings[state.language];
+      const check = evaluateResidenceMove({
+        currentResidenceId: state.currentResidenceId,
+        targetResidenceId: targetId,
+        piasters: state.piasters,
+      });
+      if (!check.allowed) {
+        if (check.reason === 'insufficient_funds') {
+          set({
+            statusNotice: {
+              id: noticeSeq++,
+              text: t.notices.insufficientFunds,
+              tone: 'warning',
+            },
+          });
+        }
+        return false;
+      }
+
+      const nextFlags = applyResidenceFlags(state.flags, check.residence.id);
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_move_${check.residence.id}_${eventSeq++}`,
+        type: 'residence_moved',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: check.residence.exteriorLocation,
+        actors: ['player'],
+        witnesses: ['player'],
+        tags: ['residence', check.residence.id],
+      });
+
+      activeInkRunner = null;
+      activeStorylet = null;
+
+      set({
+        currentResidenceId: check.residence.id,
+        location: check.residence.exteriorLocation,
+        playerPosition: {
+          ...SPAWN_POSITIONS[check.residence.exteriorLocation],
+        },
+        nearbyInteractableId: null,
+        piasters: state.piasters - check.deposit,
+        rentAmountPiasters: check.residence.weeklyRentPiasters,
+        rentOverdue: false,
+        flags: nextFlags,
+        events: nextEvents,
+        newspaperOpen: false,
+        activeDialogue: null,
+        statusNotice: {
+          id: noticeSeq++,
+          text: `${t.notices.movedResidencePrefix} ${check.residence.name[state.language]}`,
+          tone: 'success',
+        },
+      });
+      return true;
     },
 
     advanceTime: () => {
@@ -861,7 +976,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return;
       }
 
-      // Layer C: Utility-Scored Local Pool (+ optional BYOK realization)
       const picked = resolution.entry;
       const updatedSeen = state.seenLineIds.includes(picked.id)
         ? [picked.id]
@@ -1084,7 +1198,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     toggleFurnishMode: () =>
       set((state) => {
-        if (state.location !== 'apartment' || isWorldInputLocked(state)) {
+        if (
+          (state.location !== 'apartment' && state.location !== 'villa_salon') ||
+          isWorldInputLocked(state)
+        ) {
           return state;
         }
         return {
@@ -1115,6 +1232,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({
         language: snapshot.language,
         visualMode: snapshot.visualMode,
+        currentResidenceId: snapshot.currentResidenceId ?? 'effendiya_apt',
         location: snapshot.location,
         playerPosition: { ...SPAWN_POSITIONS[snapshot.location] },
         nearbyInteractableId: null,

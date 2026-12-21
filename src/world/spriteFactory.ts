@@ -8,7 +8,13 @@ import {
   TransformNode,
 } from '@babylonjs/core';
 
-export type CharacterSpriteVariant = 'player' | 'bawab' | 'amina' | 'nadia';
+export type CharacterSpriteVariant =
+  | 'player'
+  | 'bawab'
+  | 'amina'
+  | 'nadia'
+  | 'abdo'
+  | 'umm_ibrahim';
 
 export interface Character2DRig {
   root: TransformNode;
@@ -107,6 +113,77 @@ function drawCharacterTexture(
     ctx.fill();
     ctx.fillStyle = '#8b1e24';
     ctx.fillRect(114, 46, 28, 10);
+  } else if (variant === 'abdo') {
+    // Moallem Abdo — 1947 Hara Sha'biya ahwa proprietor with striped galabeya & apron
+    ctx.fillStyle = '#5c4d3c';
+    ctx.beginPath();
+    ctx.moveTo(82, 124);
+    ctx.lineTo(174, 124);
+    ctx.lineTo(186, 356);
+    ctx.lineTo(70, 356);
+    ctx.closePath();
+    ctx.fill();
+
+    // White café apron
+    ctx.fillStyle = '#ece4d4';
+    ctx.fillRect(96, 178, 64, 134);
+
+    // Brass tea tray on right hand
+    ctx.fillStyle = '#c79a43';
+    ctx.beginPath();
+    ctx.ellipse(180, 194, 28, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#c9936a';
+    ctx.beginPath();
+    ctx.arc(128, 92, 29, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Thick friendly mustache & eyes
+    ctx.fillStyle = '#261e1a';
+    ctx.fillRect(116, 86, 6, 5);
+    ctx.fillRect(134, 86, 6, 5);
+    ctx.fillRect(108, 101, 40, 7);
+
+    // Traditional taqiyah cap
+    ctx.fillStyle = '#f3ece0';
+    ctx.beginPath();
+    ctx.arc(128, 66, 26, Math.PI, Math.PI * 2);
+    ctx.fill();
+  } else if (variant === 'umm_ibrahim') {
+    // Umm Ibrahim — warm Hara Sha'biya neighbor in traditional 1940s melaya wrap
+    ctx.fillStyle = '#282524';
+    ctx.beginPath();
+    ctx.moveTo(80, 120);
+    ctx.lineTo(176, 120);
+    ctx.lineTo(188, 356);
+    ctx.lineTo(68, 356);
+    ctx.closePath();
+    ctx.fill();
+
+    // Patterned scarf beneath wrap
+    ctx.fillStyle = '#8b3a2e';
+    ctx.fillRect(102, 122, 52, 86);
+
+    // Headscarf & face
+    ctx.fillStyle = '#332d2a';
+    ctx.beginPath();
+    ctx.arc(128, 88, 32, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#d7aa84';
+    ctx.beginPath();
+    ctx.arc(128, 94, 23, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#241c18';
+    ctx.fillRect(118, 90, 5, 5);
+    ctx.fillRect(134, 90, 5, 5);
+    ctx.strokeStyle = '#7a3b34';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(128, 102, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
   } else if (variant === 'amina') {
     // Madame Amina — warm 1940s Cairo matriarch with burgundy shawl & cream dress
     ctx.fillStyle = '#dfd3be';
@@ -118,7 +195,6 @@ function drawCharacterTexture(
     ctx.closePath();
     ctx.fill();
 
-    // Burgundy embroidered shawl
     ctx.fillStyle = '#73292d';
     ctx.beginPath();
     ctx.moveTo(80, 126);
@@ -128,19 +204,16 @@ function drawCharacterTexture(
     ctx.closePath();
     ctx.fill();
 
-    // Silver-streaked coiffed hair
     ctx.fillStyle = '#5e5650';
     ctx.beginPath();
     ctx.arc(128, 86, 33, 0, Math.PI * 2);
     ctx.fill();
 
-    // Face
     ctx.fillStyle = '#ddb38f';
     ctx.beginPath();
     ctx.arc(128, 94, 26, 0, Math.PI * 2);
     ctx.fill();
 
-    // Eyes & warm smile
     ctx.fillStyle = '#28201b';
     ctx.fillRect(117, 90, 5, 5);
     ctx.fillRect(134, 90, 5, 5);
@@ -150,7 +223,6 @@ function drawCharacterTexture(
     ctx.arc(128, 102, 9, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
 
-    // Shoes
     ctx.fillStyle = '#261d18';
     ctx.beginPath();
     ctx.ellipse(110, 358, 15, 8, 0, 0, Math.PI * 2);
@@ -167,7 +239,6 @@ function drawCharacterTexture(
     ctx.closePath();
     ctx.fill();
 
-    // Cream collar & belt
     ctx.fillStyle = '#f2eadb';
     ctx.beginPath();
     ctx.moveTo(106, 128);
@@ -178,7 +249,6 @@ function drawCharacterTexture(
     ctx.fillStyle = '#1b2c32';
     ctx.fillRect(92, 206, 72, 10);
 
-    // Legs & heels
     ctx.fillStyle = '#cfa37e';
     ctx.fillRect(108, 322, 14, 34);
     ctx.fillRect(134, 322, 14, 34);
@@ -188,18 +258,15 @@ function drawCharacterTexture(
     ctx.ellipse(141, 358, 14, 7, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Small leather book under arm
     ctx.fillStyle = '#7e2f2b';
     ctx.fillRect(148, 198, 22, 32);
 
-    // Wavy 1940s dark bob hair
     ctx.fillStyle = '#231b17';
     ctx.beginPath();
     ctx.arc(128, 86, 32, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillRect(96, 86, 64, 34);
 
-    // Face
     ctx.fillStyle = '#e5be9b';
     ctx.beginPath();
     ctx.arc(128, 94, 24, 0, Math.PI * 2);

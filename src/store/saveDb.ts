@@ -1,6 +1,10 @@
 import Dexie, { type Table } from 'dexie';
 import { z } from 'zod';
-import { LocationSchema, TimeSlotSchema } from '../narrative/schema';
+import {
+  LocationSchema,
+  ResidenceTierSchema,
+  TimeSlotSchema,
+} from '../narrative/schema';
 import type { SaveSlotId, SimulationState } from '../sim/types';
 
 export const SAVE_SCHEMA_VERSION = 1;
@@ -68,6 +72,7 @@ export const SimulationSnapshotSchema = z.object({
     seenLineIds: z.array(z.string()),
     dialogueSeed: z.number().int(),
     lastReadPaperDay: z.number().int().nonnegative(),
+    currentResidenceId: ResidenceTierSchema.default('effendiya_apt'),
     location: LocationSchema,
     furniture: z.array(FurnitureItemSchema).min(1),
     language: z.enum(['ar', 'en']),
@@ -134,6 +139,7 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       seenLineIds: [...state.seenLineIds],
       dialogueSeed: state.dialogueSeed,
       lastReadPaperDay: state.lastReadPaperDay,
+      currentResidenceId: state.currentResidenceId ?? 'hara_room',
       location: state.location,
       furniture: state.furniture.map((f) => ({ ...f })),
       language: state.language,
