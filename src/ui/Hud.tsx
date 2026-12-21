@@ -10,6 +10,7 @@ import {
   Moon,
   Newspaper,
   Save,
+  Settings,
   ShoppingBag,
   SunMoon,
 } from 'lucide-react';
@@ -47,12 +48,14 @@ export function Hud({ controller }: HudProps) {
     officeOpen,
     shopOpen,
     savesOpen,
+    settingsOpen,
     furnishMode,
     selectedFurnitureId,
     furniture,
     toggleLanguage,
     toggleVisualMode,
     openSaves,
+    openSettings,
     toggleFurnishMode,
     selectFurniture,
   } = useGameStore();
@@ -68,6 +71,7 @@ export function Hud({ controller }: HudProps) {
     officeOpen,
     shopOpen,
     savesOpen,
+    settingsOpen,
   });
 
   const activeJob = activeJobId
@@ -210,6 +214,11 @@ export function Hud({ controller }: HudProps) {
           <button type="button" className="btn-chip" onClick={openSaves}>
             <Save size={14} />
             <span>{t.actions.openSaves}</span>
+          </button>
+
+          <button type="button" className="btn-chip" onClick={openSettings}>
+            <Settings size={14} />
+            <span>{t.actions.openSettings}</span>
           </button>
 
           <button type="button" className="btn-chip" onClick={toggleVisualMode}>

@@ -110,6 +110,7 @@ export interface WorldLockInput {
   officeOpen: boolean;
   shopOpen: boolean;
   savesOpen: boolean;
+  settingsOpen?: boolean;
 }
 
 /**
@@ -122,7 +123,8 @@ export function isWorldInputLocked(state: WorldLockInput): boolean {
       state.newspaperOpen ||
       state.officeOpen ||
       state.shopOpen ||
-      state.savesOpen
+      state.savesOpen ||
+      state.settingsOpen
   );
 }
 

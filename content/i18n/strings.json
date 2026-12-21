@@ -38,6 +38,7 @@
       "sleepNextDay": "نم ليوم جديد",
       "openNewspaper": "الجورنال",
       "openSaves": "الحفظ",
+      "openSettings": "الإعدادات",
       "close": "إغلاق",
       "applyJob": "قدّم على الوظيفة",
       "appliedJob": "وظيفتك الحالية",
@@ -125,6 +126,20 @@
       "loadedOk": "تم استرجاع اللعبة من الخانة",
       "deletedOk": "تم مسح الخانة"
     },
+    "settings": {
+      "title": "إعدادات الصياغة الذكية (BYOK اختياري)",
+      "subtitle": "اللعبة تعمل 100% بدون إنترنت · يمكنك تفعيل مفتاحك الخاص لإعادة صياغة الحوارات بقيود حقبة ١٩٤٧",
+      "enableByok": "تفعيل الصياغة الذكية الاختيارية (BYOK)",
+      "providerLabel": "مزوّد الخدمة",
+      "apiKeyLabel": "مفتاح API الخاص بك",
+      "apiKeyPlaceholder": "أدخل مفتاحك هنا...",
+      "modelLabel": "اسم النموذج (Model)",
+      "endpointLabel": "رابط Endpoint مخصص (اختياري)",
+      "endpointPlaceholder": "اتركه فارغاً للرابط الافتراضي",
+      "privacyNote": "يُحفظ المفتاح محلياً في متصفحك فقط، وأي خطأ أو مخالفة لحقبة ١٩٤٧ يرجع فوراً للحوار المحلي.",
+      "clearKey": "مسح المفتاح",
+      "saveSettings": "حفظ الإعدادات"
+    },
     "notices": {
       "hiredPrefix": "تم تعيينك في:",
       "newDayPrefix": "صباح جديد — اليوم",
@@ -203,6 +218,7 @@
       "sleepNextDay": "Sleep",
       "openNewspaper": "Newspaper",
       "openSaves": "Saves",
+      "openSettings": "Settings",
       "close": "Close",
       "applyJob": "Apply",
       "appliedJob": "Current Post",
@@ -289,6 +305,20 @@
       "savedOk": "Progress saved to Slot",
       "loadedOk": "Loaded save from Slot",
       "deletedOk": "Cleared Slot"
+    },
+    "settings": {
+      "title": "Optional BYOK Dialogue Settings",
+      "subtitle": "100% playable offline · Optionally add your own API key for 1947-era governed rephrasing",
+      "enableByok": "Enable optional BYOK dialogue phrasing",
+      "providerLabel": "Provider",
+      "apiKeyLabel": "Your API Key",
+      "apiKeyPlaceholder": "Paste your key here...",
+      "modelLabel": "Model",
+      "endpointLabel": "Custom Endpoint URL (optional)",
+      "endpointPlaceholder": "Leave blank for default endpoint",
+      "privacyNote": "Stored locally in your browser only. Any network error or 1947 era-lock violation falls back instantly to local dialogue.",
+      "clearKey": "Clear Key",
+      "saveSettings": "Save Settings"
     },
     "notices": {
       "hiredPrefix": "Hired as:",

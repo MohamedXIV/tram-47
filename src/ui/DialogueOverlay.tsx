@@ -39,7 +39,17 @@ export function DialogueOverlay() {
         </div>
 
         <div className="dialogue-body">
-          <div className="dialogue-speaker">{speakerName}</div>
+          <div className="dialogue-speaker">
+            <span>{speakerName}</span>
+            {activeDialogue.realizedByByok && (
+              <span
+                className="expression-pill"
+                style={{ marginInlineStart: '0.5rem', fontSize: '0.7rem' }}
+              >
+                BYOK 1947
+              </span>
+            )}
+          </div>
           <p className="dialogue-text">{activeDialogue.text[language]}</p>
 
           {hasChoices ? (

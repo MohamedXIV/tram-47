@@ -7,6 +7,7 @@ import { Hud } from './ui/Hud';
 import { NewspaperOverlay } from './ui/NewspaperOverlay';
 import { OfficeDeskOverlay } from './ui/OfficeDeskOverlay';
 import { SaveSlotsModal } from './ui/SaveSlotsModal';
+import { SettingsModal } from './ui/SettingsModal';
 import { StatusNoticeBar } from './ui/StatusNoticeBar';
 import type { WorldController } from './world/worldController';
 
@@ -33,6 +34,7 @@ export function App() {
       <OfficeDeskOverlay />
       <FurnitureShopModal />
       <SaveSlotsModal />
+      <SettingsModal />
     </main>
   );
 }

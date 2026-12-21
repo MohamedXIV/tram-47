@@ -155,6 +155,7 @@ export interface ActiveDialogue {
   sceneId?: string;
   choices?: DialogueChoiceView[];
   canContinue?: boolean;
+  realizedByByok?: boolean;
 }
 
 export interface StatusNotice {
