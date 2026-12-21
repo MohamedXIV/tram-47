@@ -186,6 +186,60 @@ button:focus-visible {
   gap: 12px;
 }
 
+.interact-prompt-wrap {
+  pointer-events: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.interact-prompt {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: rgba(18, 16, 14, 0.94);
+  color: #faf3e4;
+  font-family: inherit;
+  font-size: 0.96rem;
+  font-weight: 700;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  animation: cardRise 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.interact-prompt:hover {
+  background: rgba(42, 36, 30, 0.96);
+  transform: translateY(-1px);
+}
+
+.interact-prompt-highlight {
+  background: var(--accent);
+  color: #16130f;
+  border-color: #f2ddb5;
+}
+
+.interact-prompt-highlight:hover {
+  background: #e4cb9c;
+}
+
+.interact-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  opacity: 0.9;
+}
+
 .mobile-pad {
   pointer-events: auto;
   display: flex;
@@ -1128,6 +1182,11 @@ html[lang='ar'] .masthead-title {
 
   .hud-hint {
     display: none;
+  }
+
+  .interact-prompt {
+    padding: 9px 14px;
+    font-size: 0.88rem;
   }
 
   .dialogue-card {

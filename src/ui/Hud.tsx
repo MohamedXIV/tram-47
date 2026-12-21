@@ -1,5 +1,6 @@
 import {
   Armchair,
+  BedDouble,
   Briefcase,
   Building2,
   Clock,
@@ -18,6 +19,8 @@ import {
   formatShortDate,
   toArabicDigits,
 } from '../sim/clock';
+import { isWorldInputLocked } from '../sim/interactions';
+import type { InteractableId } from '../sim/types';
 import { starterJobsCatalog, useGameStore } from '../store/gameStore';
 import type { WorldController } from '../world/worldController';
 
@@ -30,6 +33,7 @@ export function Hud({ controller }: HudProps) {
     language,
     visualMode,
     location,
+    nearbyInteractableId,
     day,
     timeSlot,
     energy,
@@ -38,18 +42,17 @@ export function Hud({ controller }: HudProps) {
     activeJobId,
     workedDay,
     lastReadPaperDay,
+    activeDialogue,
+    newspaperOpen,
+    officeOpen,
+    shopOpen,
+    savesOpen,
     furnishMode,
     selectedFurnitureId,
     furniture,
     toggleLanguage,
     toggleVisualMode,
-    setLocation,
-    advanceTime,
-    openNewspaper,
-    openOffice,
-    openShop,
     openSaves,
-    talkToAmmHassan,
     toggleFurnishMode,
     selectFurniture,
   } = useGameStore();
@@ -59,6 +62,13 @@ export function Hud({ controller }: HudProps) {
   const isNight = timeSlot === 'night';
   const hasUnreadPaper = lastReadPaperDay < day;
   const canGoToWork = Boolean(activeJobId) && workedDay !== day && !isNight;
+  const worldLocked = isWorldInputLocked({
+    activeDialogue,
+    newspaperOpen,
+    officeOpen,
+    shopOpen,
+    savesOpen,
+  });
 
   const activeJob = activeJobId
     ? starterJobsCatalog.find((j) => j.id === activeJobId)
@@ -66,6 +76,70 @@ export function Hud({ controller }: HudProps) {
 
   const dayText = isAr ? toArabicDigits(day) : String(day);
   const energyText = isAr ? toArabicDigits(energy) : String(energy);
+
+  const renderInteractablePrompt = (id: InteractableId) => {
+    let label = '';
+    let icon = <MessageCircle size={16} />;
+    let highlight = false;
+
+    switch (id) {
+      case 'tram_stop':
+        label = canGoToWork
+          ? t.interactables.tram_stop_work
+          : t.interactables.tram_stop;
+        icon = <Briefcase size={16} />;
+        highlight = canGoToWork;
+        break;
+      case 'building_door':
+        label = t.interactables.building_door;
+        icon = <Building2 size={16} />;
+        break;
+      case 'amm_hassan':
+        label = t.interactables.amm_hassan;
+        icon = <MessageCircle size={16} />;
+        break;
+      case 'newspaper_stand':
+        label = t.interactables.newspaper_stand;
+        icon = <Newspaper size={16} />;
+        highlight = hasUnreadPaper;
+        break;
+      case 'zamalek_shop':
+        label = t.interactables.zamalek_shop;
+        icon = <ShoppingBag size={16} />;
+        break;
+      case 'apt_exit_door':
+        label = t.interactables.apt_exit_door;
+        icon = <Footprints size={16} />;
+        break;
+      case 'apt_bed':
+        label = isNight ? t.interactables.apt_bed_sleep : t.interactables.apt_bed_rest;
+        icon = isNight ? <Moon size={16} /> : <BedDouble size={16} />;
+        highlight = isNight;
+        break;
+      case 'apt_newspaper_table':
+        label = t.interactables.apt_newspaper_table;
+        icon = <Newspaper size={16} />;
+        highlight = hasUnreadPaper;
+        break;
+      default:
+        icon = <Clock size={16} />;
+        break;
+    }
+
+    return (
+      <button
+        type="button"
+        className={`interact-prompt ${highlight ? 'interact-prompt-highlight' : ''}`}
+        onClick={() => controller?.triggerInteract()}
+      >
+        <span className="interact-keycap" aria-hidden="true">
+          E
+        </span>
+        {icon}
+        <span>{label}</span>
+      </button>
+    );
+  };
 
   return (
     <div className="hud-layer">
@@ -81,6 +155,8 @@ export function Hud({ controller }: HudProps) {
             </span>
           </div>
           <div className="brand-meta tabular-nums">
+            <span>{t.locations[location]}</span>
+            <span aria-hidden="true"> · </span>
             <span>{t.timeSlots[timeSlot]}</span>
             <span aria-hidden="true"> · </span>
             <span>{formatPiasters(piasters, language)}</span>
@@ -102,77 +178,17 @@ export function Hud({ controller }: HudProps) {
         </div>
 
         <nav className="hud-controls" aria-label="Game controls">
-          <button
-            type="button"
-            className={`btn-chip ${hasUnreadPaper ? 'btn-unread' : ''}`}
-            onClick={openNewspaper}
-          >
-            <Newspaper size={14} />
-            <span>{t.actions.openNewspaper}</span>
-          </button>
-
-          {canGoToWork && (
+          {location === 'apartment' && !worldLocked && (
             <button
               type="button"
-              className="btn-chip btn-unread"
-              onClick={openOffice}
+              className={`btn-chip ${furnishMode ? 'btn-active' : ''}`}
+              onClick={toggleFurnishMode}
             >
-              <Briefcase size={14} />
-              <span>{t.actions.goToWork}</span>
+              <Armchair size={14} />
+              <span>
+                {furnishMode ? t.actions.exitFurnish : t.actions.furnishMode}
+              </span>
             </button>
-          )}
-
-          <button type="button" className="btn-chip" onClick={advanceTime}>
-            {isNight ? <Moon size={14} /> : <Clock size={14} />}
-            <span>
-              {isNight ? t.actions.sleepNextDay : t.actions.advanceTime}
-            </span>
-          </button>
-
-          {location === 'street' ? (
-            <>
-              <button
-                type="button"
-                className="btn-chip"
-                onClick={talkToAmmHassan}
-              >
-                <MessageCircle size={14} />
-                <span>{t.actions.talkToNpc}</span>
-              </button>
-              <button
-                type="button"
-                className="btn-chip"
-                onClick={() => setLocation('apartment')}
-              >
-                <Building2 size={14} />
-                <span>{t.actions.enterApartment}</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                className={`btn-chip ${furnishMode ? 'btn-active' : ''}`}
-                onClick={toggleFurnishMode}
-              >
-                <Armchair size={14} />
-                <span>
-                  {furnishMode ? t.actions.exitFurnish : t.actions.furnishMode}
-                </span>
-              </button>
-              <button type="button" className="btn-chip" onClick={openShop}>
-                <ShoppingBag size={14} />
-                <span>{t.actions.openShop}</span>
-              </button>
-              <button
-                type="button"
-                className="btn-chip"
-                onClick={() => setLocation('street')}
-              >
-                <Footprints size={14} />
-                <span>{t.actions.exitToStreet}</span>
-              </button>
-            </>
           )}
 
           <button type="button" className="btn-chip" onClick={openSaves}>
@@ -196,7 +212,7 @@ export function Hud({ controller }: HudProps) {
         </nav>
       </header>
 
-      {location === 'apartment' && furnishMode && (
+      {location === 'apartment' && furnishMode && !worldLocked && (
         <div className="furnish-bar">
           {furniture.map((item) => (
             <button
@@ -214,38 +230,50 @@ export function Hud({ controller }: HudProps) {
       )}
 
       <footer className="hud-bottom">
-        <div className="mobile-pad">
-          <button
-            type="button"
-            className="btn-pad"
-            onPointerDown={() => controller?.setMobileDirection(-1)}
-            onPointerUp={() => controller?.setMobileDirection(0)}
-            onPointerLeave={() => controller?.setMobileDirection(0)}
-            onPointerCancel={() => controller?.setMobileDirection(0)}
-            aria-label="Move Left"
-          >
-            ◀
-          </button>
-          <button
-            type="button"
-            className="btn-pad"
-            onPointerDown={() => controller?.setMobileDirection(1)}
-            onPointerUp={() => controller?.setMobileDirection(0)}
-            onPointerLeave={() => controller?.setMobileDirection(0)}
-            onPointerCancel={() => controller?.setMobileDirection(0)}
-            aria-label="Move Right"
-          >
-            ▶
-          </button>
-        </div>
+        {!worldLocked ? (
+          <div className="mobile-pad">
+            <button
+              type="button"
+              className="btn-pad"
+              onPointerDown={() => controller?.setMobileDirection(-1)}
+              onPointerUp={() => controller?.setMobileDirection(0)}
+              onPointerLeave={() => controller?.setMobileDirection(0)}
+              onPointerCancel={() => controller?.setMobileDirection(0)}
+              aria-label="Move Left"
+            >
+              ◀
+            </button>
+            <button
+              type="button"
+              className="btn-pad"
+              onPointerDown={() => controller?.setMobileDirection(1)}
+              onPointerUp={() => controller?.setMobileDirection(0)}
+              onPointerLeave={() => controller?.setMobileDirection(0)}
+              onPointerCancel={() => controller?.setMobileDirection(0)}
+              aria-label="Move Right"
+            >
+              ▶
+            </button>
+          </div>
+        ) : (
+          <div />
+        )}
 
-        <p className="hud-hint">
-          {location === 'street'
-            ? t.hints.street
-            : furnishMode
-              ? t.hints.furnish
-              : t.hints.apartment}
-        </p>
+        {!worldLocked && !furnishMode && nearbyInteractableId && (
+          <div className="interact-prompt-wrap">
+            {renderInteractablePrompt(nearbyInteractableId)}
+          </div>
+        )}
+
+        {!worldLocked && (
+          <p className="hud-hint">
+            {location === 'street'
+              ? t.hints.street
+              : furnishMode
+                ? t.hints.furnish
+                : t.hints.apartment}
+          </p>
+        )}
       </footer>
     </div>
   );

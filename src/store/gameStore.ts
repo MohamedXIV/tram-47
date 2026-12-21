@@ -21,15 +21,24 @@ import {
   STARTING_PIASTERS,
   WEEKLY_RENT_PIASTERS,
 } from '../sim/economy';
+import {
+  evaluateInteractionGate,
+  isWorldInputLocked,
+  RETURN_TO_STREET_POSITION,
+  SPAWN_POSITIONS,
+} from '../sim/interactions';
 import type {
   ActiveDialogue,
   FurnitureId,
   FurnitureItem,
   FurnitureShopItem,
+  InteractableId,
+  InteractionChannel,
   JobDefinition,
   Language,
   LocationId,
   OfficeShiftSummary,
+  Point2D,
   SimulationState,
   StatusNotice,
   TimeSlot,
@@ -74,6 +83,8 @@ interface GameStoreState {
   language: Language;
   visualMode: VisualMode;
   location: LocationId;
+  playerPosition: Point2D;
+  nearbyInteractableId: InteractableId | null;
   day: number;
   timeSlot: TimeSlot;
   energy: number;
@@ -101,6 +112,15 @@ interface GameStoreState {
 
   toggleLanguage: () => void;
   toggleVisualMode: () => void;
+  setNearbyInteractable: (
+    id: InteractableId | null,
+    position: Point2D
+  ) => void;
+  interactWith: (
+    id: InteractableId,
+    position: Point2D,
+    channel?: InteractionChannel
+  ) => boolean;
   setLocation: (loc: LocationId) => void;
   advanceTime: () => void;
   openNewspaper: () => void;
@@ -116,6 +136,7 @@ interface GameStoreState {
   applyForJob: (jobId: string) => void;
   payRent: () => boolean;
   talkToAmmHassan: () => void;
+  continueDialogue: () => void;
   closeDialogue: () => void;
   toggleFurnishMode: () => void;
   selectFurniture: (id: FurnitureId | null) => void;
@@ -130,6 +151,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   language: 'ar',
   visualMode: 'monochrome',
   location: 'street',
+  playerPosition: { ...SPAWN_POSITIONS.street },
+  nearbyInteractableId: null,
   day: 1,
   timeSlot: 'morning',
   energy: 100,
@@ -167,14 +190,123 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       visualMode: state.visualMode === 'monochrome' ? 'color' : 'monochrome',
     })),
 
+  setNearbyInteractable: (id, position) =>
+    set((state) => {
+      if (state.nearbyInteractableId === id) return state;
+      return {
+        nearbyInteractableId: id,
+        playerPosition: { ...position },
+      };
+    }),
+
+  interactWith: (id, position, channel = 'in_person') => {
+    const state = get();
+    const locked = isWorldInputLocked(state);
+    const gate = evaluateInteractionGate({
+      interactableId: id,
+      playerLocation: state.location,
+      playerPosition: position,
+      channel,
+      locked,
+      furniture: state.furniture,
+    });
+
+    if (!gate.allowed) {
+      if (gate.reason === 'out_of_range' || gate.reason === 'wrong_location') {
+        const t = strings[state.language];
+        set({
+          statusNotice: {
+            id: noticeSeq++,
+            text: t.notices.outOfRange,
+            tone: 'info',
+          },
+        });
+      }
+      return false;
+    }
+
+    set({ playerPosition: { ...position } });
+    const t = strings[state.language];
+
+    switch (id) {
+      case 'building_door':
+        get().setLocation('apartment');
+        return true;
+
+      case 'apt_exit_door':
+        get().setLocation('street');
+        return true;
+
+      case 'amm_hassan':
+        get().talkToAmmHassan();
+        return true;
+
+      case 'newspaper_stand':
+      case 'apt_newspaper_table':
+        get().openNewspaper();
+        return true;
+
+      case 'zamalek_shop':
+        get().openShop();
+        return true;
+
+      case 'tram_stop':
+        if (!state.activeJobId) {
+          set({
+            statusNotice: {
+              id: noticeSeq++,
+              text: t.notices.tramNeedJob,
+              tone: 'warning',
+            },
+          });
+          return false;
+        }
+        if (state.timeSlot === 'night') {
+          set({
+            statusNotice: {
+              id: noticeSeq++,
+              text: t.notices.tramClosedNight,
+              tone: 'info',
+            },
+          });
+          return false;
+        }
+        if (state.workedDay === state.day) {
+          set({
+            statusNotice: {
+              id: noticeSeq++,
+              text: t.notices.alreadyWorked,
+              tone: 'info',
+            },
+          });
+          return false;
+        }
+        get().openOffice();
+        return true;
+
+      case 'apt_bed':
+        get().advanceTime();
+        return true;
+
+      default:
+        return false;
+    }
+  },
+
   setLocation: (loc) =>
     set((state) => {
       const nextFlags =
         loc === 'apartment' && !state.flags.includes('visited_apartment')
           ? [...state.flags, 'visited_apartment']
           : state.flags;
+      const nextPos =
+        loc === 'street' && state.location === 'apartment'
+          ? { ...RETURN_TO_STREET_POSITION }
+          : { ...SPAWN_POSITIONS[loc] };
       return {
         location: loc,
+        playerPosition: nextPos,
+        nearbyInteractableId: null,
         flags: nextFlags,
         activeDialogue: null,
         furnishMode: false,
@@ -239,6 +371,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       shopOpen: false,
       savesOpen: false,
       activeDialogue: null,
+      furnishMode: false,
       lastReadPaperDay: Math.max(state.lastReadPaperDay, state.day),
     })),
 
@@ -249,10 +382,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const t = strings[state.language];
     if (!state.activeJobId) {
       set({
-        newspaperOpen: true,
         statusNotice: {
           id: noticeSeq++,
-          text: t.hud.unemployedLabel,
+          text: t.notices.tramNeedJob,
           tone: 'warning',
         },
       });
@@ -316,6 +448,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   buyFurniture: (itemId) => {
     const state = get();
+    if (!state.shopOpen || state.location !== 'street') return false;
+
     const item = furnitureShopCatalog.find((f) => f.id === itemId);
     const t = strings[state.language];
     if (!item) return false;
@@ -360,6 +494,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       officeOpen: false,
       shopOpen: false,
       activeDialogue: null,
+      furnishMode: false,
     }),
 
   closeSaves: () => set({ savesOpen: false }),
@@ -451,13 +586,26 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     });
   },
 
+  continueDialogue: () => {
+    const state = get();
+    if (!state.activeDialogue) return;
+    if (state.activeDialogue.speakerId === 'amm_hassan') {
+      get().talkToAmmHassan();
+    }
+  },
+
   closeDialogue: () => set({ activeDialogue: null }),
 
   toggleFurnishMode: () =>
-    set((state) => ({
-      furnishMode: !state.furnishMode,
-      selectedFurnitureId: !state.furnishMode ? 'armchair' : null,
-    })),
+    set((state) => {
+      if (state.location !== 'apartment' || isWorldInputLocked(state)) {
+        return state;
+      }
+      return {
+        furnishMode: !state.furnishMode,
+        selectedFurnitureId: !state.furnishMode ? 'armchair' : null,
+      };
+    }),
 
   selectFurniture: (id) => set({ selectedFurnitureId: id }),
 
@@ -480,6 +628,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       language: snapshot.language,
       visualMode: snapshot.visualMode,
       location: snapshot.location,
+      playerPosition: { ...SPAWN_POSITIONS[snapshot.location] },
+      nearbyInteractableId: null,
       day: snapshot.day,
       timeSlot: snapshot.timeSlot,
       energy: snapshot.energy,

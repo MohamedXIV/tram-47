@@ -26,7 +26,17 @@
 7. **Strict React / Babylon.js Separation:**
    - **Babylon.js** owns the 3D render loop, cameras, lighting, shaders, post-processing, 2D-in-3D sprites, and spatial interaction raycasts.
    - **React** owns HUD, newspaper, job desk UI, dialogue overlays, 2D portrait rendering, inventory/shop menus, and settings.
-   - Never drive per-frame 3D updates through React state. Communicate across a clean typed Event Bus / Store boundary (`Zustand`).
+   - Never drive per-frame 3D updates through React state. Communicate across a clean typed Event Bus / Store boundary (`Zustand`) using discrete state transitions only.
+
+### Systems & Spatial Integrity Laws (Lessons Applied)
+
+8. **Place-Gated Spatial Affordances (No Magic HUD Teleports):** Every gameplay action must be performed from its proper diegetic place in the world (e.g., commute/work from the Tram 47 stop, buy furniture at Zamalek Furnishings on the street, read the newspaper at the newsstand or apartment table, rest/sleep at the apartment bed, enter/exit through doors). Keep the top HUD strictly for status and system controls (Saves, Monochrome/Color, Language, and Room Arrange inside the apartment).
+9. **Proximity & Channel Gating:** Conversations and world interactions require either physical proximity (`in_person` within the target's `interactionRadius` in the same location) or an explicitly supported remote channel (such as `phone` once telephones are introduced). Tapping a distant landmark walks the player into range first and triggers interaction only on arrival.
+10. **Strict Session Input Lock:** Whenever a conversation (`activeDialogue`) or modal session (`newspaperOpen`, `officeOpen`, `shopOpen`, `savesOpen`) is active, all world movement (keyboard, pointer tap, and mobile pad) and unrelated world interactions are strictly locked via `isWorldInputLocked(...)` until the player closes/finishes the session.
+11. **Single Writer, Store Truth / Derive Semantics, No Legacy Facades:**
+    - Keep one canonical pure-TypeScript owner per domain (`src/sim/clock.ts`, `src/sim/economy.ts`, `src/sim/office.ts`, `src/sim/interactions.ts`) — never build inheritance chains, duplicate state stores, or legacy facade wrappers.
+    - Store canonical truth (coordinates, items, flags) and derive presentation/interaction semantics deterministically (e.g., deriving the apartment newspaper's interaction position from the `radio_table` furniture coordinates rather than duplicating stale booleans or coordinates).
+    - Separate **WHERE** (spatial containment/position), **WHAT/WHY** (simulation affordance & state), and **HOW IT IS SHOWN** (Babylon/React presentation). Renderers and UI must never bypass simulation guards.
 
 ## 2. Canonical Documentation Routing
 
@@ -51,7 +61,7 @@ tram-47/
 │   ├── en/
 │   └── ar/
 ├── src/
-│   ├── sim/               # Pure TypeScript simulation (clock, economy, CNE, beliefs)
+│   ├── sim/               # Pure TypeScript simulation (clock, economy, interactions, CNE, beliefs)
 │   ├── narrative/         # Ink runtime, storylet director, utility pool, BYOK adapter
 │   ├── world/             # Babylon.js scenes, cameras, LUT post-process, 2D sprites
 │   ├── ui/                # React HUD, RTL-aware dialogue, newspaper, desk view
@@ -64,4 +74,4 @@ tram-47/
 - Keep every milestone vertical and playable: prove feel, camera, lighting, and loop before scaling content volume.
 - Validate all authored JSON content and all BYOK LLM outputs with **Zod**.
 - Keep builds clean (`tsc --noEmit`, `vite build`, unit tests) and ensure zero broken RTL layouts.
-- Never hardcode character names, room IDs, or story branches into core simulation engines; drive them from `content/`.
+- Never hardcode character names, room IDs, or story branches into core simulation engines; drive them from `content/` and canonical definitions.

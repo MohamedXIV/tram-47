@@ -14,6 +14,40 @@ export const TIME_SLOTS: readonly TimeSlot[] = [
 
 export type ExpressionId = 'smile_warm' | 'curious' | 'knowing' | 'encouraging';
 
+export type InteractionChannel = 'in_person' | 'phone';
+
+export type InteractableId =
+  | 'tram_stop'
+  | 'building_door'
+  | 'amm_hassan'
+  | 'newspaper_stand'
+  | 'zamalek_shop'
+  | 'apt_exit_door'
+  | 'apt_bed'
+  | 'apt_newspaper_table';
+
+export type InteractableKind =
+  | 'door'
+  | 'npc'
+  | 'transit'
+  | 'shop'
+  | 'object'
+  | 'bed';
+
+export interface Point2D {
+  x: number;
+  z: number;
+}
+
+export interface InteractableDefinition {
+  id: InteractableId;
+  location: LocationId;
+  kind: InteractableKind;
+  position: Point2D;
+  interactionRadius: number;
+  supportedChannels: readonly InteractionChannel[];
+}
+
 export type FurnitureId =
   | 'radio_table'
   | 'armchair'

@@ -13,7 +13,17 @@ import {
   TransformNode,
   Vector3,
 } from '@babylonjs/core';
-import type { FurnitureItem, TimeSlot } from '../../sim/types';
+import {
+  findNearestInteractable,
+  getInteractableById,
+  isWithinInteractionRange,
+} from '../../sim/interactions';
+import type {
+  FurnitureItem,
+  InteractableId,
+  Point2D,
+  TimeSlot,
+} from '../../sim/types';
 import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
@@ -23,7 +33,8 @@ import { createGrounded2DCharacter } from '../spriteFactory';
 import type { ManagedScene } from './streetScene';
 
 export interface ApartmentCallbacks {
-  onExitToStreet: () => void;
+  onInteract: (id: InteractableId, position: Point2D) => void;
+  onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
   isOverlayOpen: () => boolean;
   getFurnishState: () => {
     furnishMode: boolean;
@@ -32,6 +43,18 @@ export interface ApartmentCallbacks {
   };
   onSelectFurniture: (id: FurnitureItem['id']) => void;
   onMoveFurniture: (id: FurnitureItem['id'], x: number, z: number) => void;
+}
+
+const APT_MIN_X = -2.9;
+const APT_MAX_X = 1.6;
+const APT_MIN_Z = -1.9;
+const APT_MAX_Z = 1.8;
+
+function clampAptPosition(pos: Point2D): Point2D {
+  return {
+    x: Math.max(APT_MIN_X, Math.min(APT_MAX_X, pos.x)),
+    z: Math.max(APT_MIN_Z, Math.min(APT_MAX_Z, pos.z)),
+  };
 }
 
 function createCairoTileTexture(scene: Scene): DynamicTexture {
@@ -56,6 +79,7 @@ export function createApartmentScene(
   engine: Engine,
   initialMonochrome: boolean,
   initialTimeSlot: TimeSlot,
+  initialPosition: Point2D,
   callbacks: ApartmentCallbacks
 ): ManagedScene {
   let targetSlot: TimeSlot = initialTimeSlot;
@@ -176,12 +200,25 @@ export function createApartmentScene(
   radioMat.diffuseColor = new Color3(0.45, 0.28, 0.15);
   const radioBox = MeshBuilder.CreateBox(
     'furniture_radio_table_box',
-    { width: 0.56, height: 0.4, depth: 0.34 },
+    { width: 0.44, height: 0.38, depth: 0.32 },
     scene
   );
-  radioBox.position.y = 0.92;
+  radioBox.position = new Vector3(-0.18, 0.91, 0);
   radioBox.parent = radioRoot;
   radioBox.material = radioMat;
+
+  // Folded 1947 morning newspaper resting on the radio table (tracks table position)
+  const paperMat = new StandardMaterial('aptPaperMat', scene);
+  paperMat.diffuseColor = new Color3(0.93, 0.88, 0.77);
+  const paperMesh = MeshBuilder.CreateBox(
+    'apt_newspaper_mesh',
+    { width: 0.32, height: 0.04, depth: 0.42 },
+    scene
+  );
+  paperMesh.position = new Vector3(0.24, 0.74, 0.02);
+  paperMesh.rotation.y = 0.18;
+  paperMesh.parent = radioRoot;
+  paperMesh.material = paperMat;
   furnitureNodes.set('radio_table', radioRoot);
 
   const chairRoot = new TransformNode('furniture_armchair', scene);
@@ -341,15 +378,26 @@ export function createApartmentScene(
     }
   }
 
+  const startPos = clampAptPosition(initialPosition);
   const player = createGrounded2DCharacter(scene, 'apt_player', 'player');
-  player.root.position = new Vector3(-1.4, 0, -0.6);
+  player.root.position = new Vector3(startPos.x, 0, startPos.z);
 
   let mobileDir = 0;
+  let targetPos: Point2D | null = null;
+  let pendingInteractableId: InteractableId | null = null;
+  let lastReportedNearbyId: InteractableId | null = null;
+  let walkPhase = 0;
+
+  const getPlayerPos = (): Point2D => ({
+    x: player.root.position.x,
+    z: player.root.position.z,
+  });
+
   const keys = new Set<string>();
   const onKeyDown = (e: KeyboardEvent) => {
     if (callbacks.isOverlayOpen()) return;
     keys.add(e.key.toLowerCase());
-    if (e.key.toLowerCase() === 'e') {
+    if (e.key.toLowerCase() === 'e' || e.key === 'Enter') {
       triggerInteract();
     }
   };
@@ -359,8 +407,29 @@ export function createApartmentScene(
 
   function triggerInteract() {
     if (callbacks.isOverlayOpen()) return;
-    if (Vector3.Distance(player.root.position, exitDoor.position) < 2.2) {
-      callbacks.onExitToStreet();
+    const { furnishMode, furniture } = callbacks.getFurnishState();
+    if (furnishMode) return;
+    const pos = getPlayerPos();
+    const nearest = findNearestInteractable('apartment', pos, furniture);
+    if (nearest) {
+      pendingInteractableId = null;
+      targetPos = null;
+      callbacks.onInteract(nearest.id, pos);
+    }
+  }
+
+  function requestWalkOrInteract(id: InteractableId) {
+    const { furniture } = callbacks.getFurnishState();
+    const target = getInteractableById(id, furniture);
+    if (!target) return;
+    const pos = getPlayerPos();
+    if (isWithinInteractionRange(pos, target)) {
+      pendingInteractableId = null;
+      targetPos = null;
+      callbacks.onInteract(id, pos);
+    } else {
+      pendingInteractableId = id;
+      targetPos = clampAptPosition(target.position);
     }
   }
 
@@ -371,43 +440,60 @@ export function createApartmentScene(
     if (!pick?.hit || !pick.pickedMesh) return;
     const mesh: Mesh = pick.pickedMesh as Mesh;
 
-    if (mesh.name === 'exitDoor') {
-      callbacks.onExitToStreet();
-      return;
-    }
-
     const { furnishMode, selectedFurnitureId } = callbacks.getFurnishState();
-    if (!furnishMode) return;
 
-    if (mesh.name.startsWith('furniture_radio_table')) {
-      callbacks.onSelectFurniture('radio_table');
-      return;
-    }
-    if (mesh.name.startsWith('furniture_armchair')) {
-      callbacks.onSelectFurniture('armchair');
-      return;
-    }
-    if (mesh.name.startsWith('furniture_rug')) {
-      callbacks.onSelectFurniture('rug');
-      return;
-    }
-    if (mesh.name.startsWith('furniture_brass_lamp')) {
-      callbacks.onSelectFurniture('brass_lamp');
-      return;
-    }
-    if (mesh.name.startsWith('furniture_bookshelf')) {
-      callbacks.onSelectFurniture('bookshelf');
-      return;
-    }
-    if (mesh.name.startsWith('furniture_gramophone')) {
-      callbacks.onSelectFurniture('gramophone');
+    if (furnishMode) {
+      if (mesh.name.startsWith('furniture_radio_table') || mesh.name === 'apt_newspaper_mesh') {
+        callbacks.onSelectFurniture('radio_table');
+        return;
+      }
+      if (mesh.name.startsWith('furniture_armchair')) {
+        callbacks.onSelectFurniture('armchair');
+        return;
+      }
+      if (mesh.name.startsWith('furniture_rug')) {
+        callbacks.onSelectFurniture('rug');
+        return;
+      }
+      if (mesh.name.startsWith('furniture_brass_lamp')) {
+        callbacks.onSelectFurniture('brass_lamp');
+        return;
+      }
+      if (mesh.name.startsWith('furniture_bookshelf')) {
+        callbacks.onSelectFurniture('bookshelf');
+        return;
+      }
+      if (mesh.name.startsWith('furniture_gramophone')) {
+        callbacks.onSelectFurniture('gramophone');
+        return;
+      }
+      if (mesh.name === 'aptFloor' && pick.pickedPoint && selectedFurnitureId) {
+        const snappedX = Math.max(-2.6, Math.min(1.6, Math.round(pick.pickedPoint.x / 0.4) * 0.4));
+        const snappedZ = Math.max(-1.6, Math.min(1.8, Math.round(pick.pickedPoint.z / 0.4) * 0.4));
+        callbacks.onMoveFurniture(selectedFurnitureId, snappedX, snappedZ);
+      }
       return;
     }
 
-    if (mesh.name === 'aptFloor' && pick.pickedPoint && selectedFurnitureId) {
-      const snappedX = Math.max(-2.6, Math.min(1.6, Math.round(pick.pickedPoint.x / 0.4) * 0.4));
-      const snappedZ = Math.max(-1.6, Math.min(1.8, Math.round(pick.pickedPoint.z / 0.4) * 0.4));
-      callbacks.onMoveFurniture(selectedFurnitureId, snappedX, snappedZ);
+    // Standard exploration mode: walk-to-interact with door, bed, or newspaper table
+    if (mesh.name === 'exitDoor') {
+      requestWalkOrInteract('apt_exit_door');
+      return;
+    }
+    if (mesh.name === 'bedFrame' || mesh.name === 'mattress') {
+      requestWalkOrInteract('apt_bed');
+      return;
+    }
+    if (mesh.name === 'apt_newspaper_mesh' || mesh.name.startsWith('furniture_radio_table')) {
+      requestWalkOrInteract('apt_newspaper_table');
+      return;
+    }
+    if (mesh.name === 'aptFloor' && pick.pickedPoint) {
+      pendingInteractableId = null;
+      targetPos = clampAptPosition({
+        x: pick.pickedPoint.x,
+        z: pick.pickedPoint.z,
+      });
     }
   });
 
@@ -426,7 +512,7 @@ export function createApartmentScene(
     Color3.LerpToRef(roomLamp.diffuse, p.roomLampDiffuse, lf, roomLamp.diffuse);
     Color3.LerpToRef(winMat.emissiveColor, p.windowEmissive, lf, winMat.emissiveColor);
 
-    const { furniture } = callbacks.getFurnishState();
+    const { furnishMode, furniture } = callbacks.getFurnishState();
     const ownedSet = new Set(furniture.map((f) => f.id));
     furnitureNodes.forEach((node, id) => {
       node.setEnabled(ownedSet.has(id));
@@ -449,18 +535,69 @@ export function createApartmentScene(
       if (keys.has('s') || keys.has('arrowdown')) dz -= 1;
     } else {
       keys.clear();
+      mobileDir = 0;
+      targetPos = null;
+      pendingInteractableId = null;
     }
 
+    let moved = false;
+
     if (dx !== 0 || dz !== 0) {
+      targetPos = null;
+      pendingInteractableId = null;
       player.root.position.x = Math.max(
-        -2.9,
-        Math.min(1.6, player.root.position.x + dx * 3.0 * dt)
+        APT_MIN_X,
+        Math.min(APT_MAX_X, player.root.position.x + dx * 3.0 * dt)
       );
       player.root.position.z = Math.max(
-        -1.9,
-        Math.min(1.8, player.root.position.z + dz * 3.0 * dt)
+        APT_MIN_Z,
+        Math.min(APT_MAX_Z, player.root.position.z + dz * 3.0 * dt)
       );
       if (dx !== 0) player.billboard.scaling.x = dx < 0 ? -1 : 1;
+      moved = true;
+    } else if (!blocked && !furnishMode && targetPos !== null) {
+      const diffX = targetPos.x - player.root.position.x;
+      const diffZ = targetPos.z - player.root.position.z;
+      const dist = Math.hypot(diffX, diffZ);
+      if (dist > 0.12) {
+        const step = Math.min(dist, 3.0 * dt);
+        player.root.position.x += (diffX / dist) * step;
+        player.root.position.z += (diffZ / dist) * step;
+        if (Math.abs(diffX) > 0.05) {
+          player.billboard.scaling.x = diffX < 0 ? -1 : 1;
+        }
+        moved = true;
+      } else {
+        targetPos = null;
+      }
+    }
+
+    if (moved) {
+      walkPhase += dt * 11;
+      player.billboard.position.y = 0.86 + Math.abs(Math.sin(walkPhase)) * 0.05;
+    } else {
+      player.billboard.position.y = 0.86;
+    }
+
+    const currentPos = getPlayerPos();
+
+    if (!blocked && !furnishMode && pendingInteractableId) {
+      const pendingTarget = getInteractableById(pendingInteractableId, furniture);
+      if (pendingTarget && isWithinInteractionRange(currentPos, pendingTarget)) {
+        const idToTrigger = pendingInteractableId;
+        pendingInteractableId = null;
+        targetPos = null;
+        callbacks.onInteract(idToTrigger, currentPos);
+      }
+    }
+
+    const nearestId =
+      blocked || furnishMode
+        ? null
+        : (findNearestInteractable('apartment', currentPos, furniture)?.id ?? null);
+    if (nearestId !== lastReportedNearbyId) {
+      lastReportedNearbyId = nearestId;
+      callbacks.onNearbyChange(nearestId, currentPos);
     }
   });
 
@@ -471,7 +608,7 @@ export function createApartmentScene(
       targetSlot = slot;
     },
     setInputDirection: (dir) => {
-      mobileDir = dir;
+      mobileDir = callbacks.isOverlayOpen() ? 0 : dir;
     },
     triggerInteract,
     dispose: () => {

@@ -12,7 +12,12 @@ import {
   StandardMaterial,
   Vector3,
 } from '@babylonjs/core';
-import type { TimeSlot } from '../../sim/types';
+import {
+  findNearestInteractable,
+  getInteractableById,
+  isWithinInteractionRange,
+} from '../../sim/interactions';
+import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
@@ -21,8 +26,8 @@ import {
 import { createGrounded2DCharacter } from '../spriteFactory';
 
 export interface StreetSceneCallbacks {
-  onEnterApartment: () => void;
-  onTalkAmmHassan: () => void;
+  onInteract: (id: InteractableId, position: Point2D) => void;
+  onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
   isOverlayOpen: () => boolean;
 }
 
@@ -35,10 +40,30 @@ export interface ManagedScene {
   dispose: () => void;
 }
 
+const STREET_MIN_X = -8.5;
+const STREET_MAX_X = 10.5;
+const SIDEWALK_Z = 0.4;
+
+function resolveStreetInteractableFromMesh(meshName: string): InteractableId | null {
+  if (meshName.startsWith('amm_hassan')) return 'amm_hassan';
+  if (meshName === 'buildingDoor') return 'building_door';
+  if (meshName.startsWith('tram_stop')) return 'tram_stop';
+  if (meshName.startsWith('newspaper_stand')) return 'newspaper_stand';
+  if (
+    meshName.startsWith('zamalek_shop') ||
+    meshName === 'shopAwning' ||
+    meshName === 'shopWindow'
+  ) {
+    return 'zamalek_shop';
+  }
+  return null;
+}
+
 export function createStreetScene(
   engine: Engine,
   initialMonochrome: boolean,
   initialTimeSlot: TimeSlot,
+  initialPosition: Point2D,
   callbacks: StreetSceneCallbacks
 ): ManagedScene {
   let targetSlot: TimeSlot = initialTimeSlot;
@@ -78,6 +103,15 @@ export function createStreetScene(
 
   const darkTrimMat = new StandardMaterial('darkTrim', scene);
   darkTrimMat.diffuseColor = new Color3(0.24, 0.19, 0.16);
+
+  const brassMat = new StandardMaterial('streetBrassMat', scene);
+  brassMat.diffuseColor = new Color3(0.82, 0.67, 0.34);
+
+  const tramSignMat = new StandardMaterial('tramSignMat', scene);
+  tramSignMat.diffuseColor = new Color3(0.16, 0.36, 0.28);
+
+  const newsprintMat = new StandardMaterial('streetNewsprintMat', scene);
+  newsprintMat.diffuseColor = new Color3(0.92, 0.87, 0.76);
 
   const windowGlowMat = new StandardMaterial('windowGlow', scene);
   windowGlowMat.diffuseColor = new Color3(1.0, 0.88, 0.62);
@@ -139,6 +173,42 @@ export function createStreetScene(
   tramWin.parent = tramBody;
   tramWin.material = windowGlowMat;
 
+  // Diegetic Landmark 1: Tram 47 Stop Sign & Wooden Bench (x = -6.2)
+  const tramStopDef = getInteractableById('tram_stop')!;
+  const tramStopX = tramStopDef.position.x;
+
+  const tramStopPole = MeshBuilder.CreateCylinder(
+    'tram_stop_pole',
+    { diameter: 0.1, height: 2.9 },
+    scene
+  );
+  tramStopPole.position = new Vector3(tramStopX - 0.75, 1.45, -0.85);
+  tramStopPole.material = darkTrimMat;
+
+  const tramStopSign = MeshBuilder.CreateBox(
+    'tram_stop_sign',
+    { width: 0.9, height: 0.52, depth: 0.08 },
+    scene
+  );
+  tramStopSign.position = new Vector3(tramStopX - 0.75, 2.75, -0.85);
+  tramStopSign.material = tramSignMat;
+
+  const tramStopPlaque = MeshBuilder.CreateBox(
+    'tram_stop_plaque',
+    { width: 0.72, height: 0.34, depth: 0.1 },
+    scene
+  );
+  tramStopPlaque.position = new Vector3(tramStopX - 0.75, 2.75, -0.85);
+  tramStopPlaque.material = brassMat;
+
+  const tramStopBench = MeshBuilder.CreateBox(
+    'tram_stop_bench',
+    { width: 1.85, height: 0.48, depth: 0.55 },
+    scene
+  );
+  tramStopBench.position = new Vector3(tramStopX + 0.45, 0.24, 1.35);
+  tramStopBench.material = darkTrimMat;
+
   // Near-Side Modular 1947 Cairo Buildings
   const mainBuilding = MeshBuilder.CreateBox(
     'mainBuilding',
@@ -148,6 +218,7 @@ export function createStreetScene(
   mainBuilding.position = new Vector3(-1.5, 3.75, 3.6);
   mainBuilding.material = warmPlasterMat;
 
+  // Diegetic Landmark 2: Apartment Building Entrance (x = -1.5)
   const buildingDoor = MeshBuilder.CreateBox(
     'buildingDoor',
     { width: 1.65, height: 2.6, depth: 0.3 },
@@ -179,7 +250,49 @@ export function createStreetScene(
     balcony.material = darkTrimMat;
   });
 
-  // Adjacent Café / Pharmacy Storefront
+  // Diegetic Landmark 3: 1947 Street Newsstand (x = 3.4)
+  const newsstandDef = getInteractableById('newspaper_stand')!;
+  const newsstandX = newsstandDef.position.x;
+
+  const newsBase = MeshBuilder.CreateBox(
+    'newspaper_stand_base',
+    { width: 1.45, height: 1.05, depth: 0.78 },
+    scene
+  );
+  newsBase.position = new Vector3(newsstandX, 0.525, 1.55);
+  newsBase.material = darkTrimMat;
+
+  const newsStack = MeshBuilder.CreateBox(
+    'newspaper_stand_stack',
+    { width: 1.12, height: 0.18, depth: 0.56 },
+    scene
+  );
+  newsStack.position = new Vector3(newsstandX, 1.14, 1.5);
+  newsStack.material = newsprintMat;
+
+  const awningMat = new StandardMaterial('awningMat', scene);
+  awningMat.diffuseColor = new Color3(0.55, 0.2, 0.22);
+
+  const newsRoof = MeshBuilder.CreateBox(
+    'newspaper_stand_roof',
+    { width: 1.68, height: 0.16, depth: 0.96 },
+    scene
+  );
+  newsRoof.position = new Vector3(newsstandX, 2.15, 1.48);
+  newsRoof.rotation.x = 0.16;
+  newsRoof.material = awningMat;
+
+  [-0.65, 0.65].forEach((offset, idx) => {
+    const post = MeshBuilder.CreateCylinder(
+      `newspaper_stand_post_${idx}`,
+      { diameter: 0.07, height: 1.15 },
+      scene
+    );
+    post.position = new Vector3(newsstandX + offset, 1.58, 1.25);
+    post.material = darkTrimMat;
+  });
+
+  // Diegetic Landmark 4: Zamalek Furnishings Storefront (x = 7.2)
   const shopBuilding = MeshBuilder.CreateBox(
     'shopBuilding',
     { width: 8.5, height: 6.4, depth: 3.0 },
@@ -188,8 +301,6 @@ export function createStreetScene(
   shopBuilding.position = new Vector3(7.6, 3.2, 3.6);
   shopBuilding.material = stoneMat;
 
-  const awningMat = new StandardMaterial('awningMat', scene);
-  awningMat.diffuseColor = new Color3(0.55, 0.2, 0.22);
   const awning = MeshBuilder.CreateBox(
     'shopAwning',
     { width: 5.2, height: 0.32, depth: 1.2 },
@@ -201,11 +312,27 @@ export function createStreetScene(
 
   const shopWin = MeshBuilder.CreateBox(
     'shopWindow',
-    { width: 4.4, height: 1.9, depth: 0.16 },
+    { width: 3.1, height: 1.9, depth: 0.16 },
     scene
   );
-  shopWin.position = new Vector3(7.2, 1.4, 2.08);
+  shopWin.position = new Vector3(8.1, 1.4, 2.08);
   shopWin.material = windowGlowMat;
+
+  const shopDoor = MeshBuilder.CreateBox(
+    'zamalek_shop_door',
+    { width: 1.35, height: 2.35, depth: 0.24 },
+    scene
+  );
+  shopDoor.position = new Vector3(5.85, 1.18, 2.05);
+  shopDoor.material = darkTrimMat;
+
+  const shopSign = MeshBuilder.CreateBox(
+    'zamalek_shop_sign',
+    { width: 3.4, height: 0.36, depth: 0.14 },
+    scene
+  );
+  shopSign.position = new Vector3(7.2, 3.15, 2.05);
+  shopSign.material = brassMat;
 
   const streetLamps: PointLight[] = [];
   [-6.0, 3.2, 11.0].forEach((x, idx) => {
@@ -244,15 +371,31 @@ export function createStreetScene(
 
   // Grounded 2D Characters in 3D World
   const player = createGrounded2DCharacter(scene, 'player', 'player');
-  player.root.position = new Vector3(-4.2, 0, 0.4);
+  player.root.position = new Vector3(
+    Math.max(STREET_MIN_X, Math.min(STREET_MAX_X, initialPosition.x)),
+    0,
+    SIDEWALK_Z
+  );
 
+  const ammHassanDef = getInteractableById('amm_hassan')!;
   const ammHassan = createGrounded2DCharacter(scene, 'amm_hassan', 'bawab');
-  ammHassan.root.position = new Vector3(0.4, 0, 0.9);
+  ammHassan.root.position = new Vector3(
+    ammHassanDef.position.x,
+    0,
+    ammHassanDef.position.z
+  );
 
   let keyboardDir = 0;
   let mobileDir = 0;
   let targetX: number | null = null;
+  let pendingInteractableId: InteractableId | null = null;
+  let lastReportedNearbyId: InteractableId | null = null;
   let walkPhase = 0;
+
+  const getPlayerPos = (): Point2D => ({
+    x: player.root.position.x,
+    z: player.root.position.z,
+  });
 
   const keys = new Set<string>();
   const onKeyDown = (e: KeyboardEvent) => {
@@ -270,11 +413,12 @@ export function createStreetScene(
 
   function triggerInteract() {
     if (callbacks.isOverlayOpen()) return;
-    const px = player.root.position.x;
-    if (Math.abs(px - ammHassan.root.position.x) < 2.2) {
-      callbacks.onTalkAmmHassan();
-    } else if (Math.abs(px - buildingDoor.position.x) < 2.2) {
-      callbacks.onEnterApartment();
+    const pos = getPlayerPos();
+    const nearest = findNearestInteractable('street', pos);
+    if (nearest) {
+      pendingInteractableId = null;
+      targetX = null;
+      callbacks.onInteract(nearest.id, pos);
     }
   }
 
@@ -285,16 +429,26 @@ export function createStreetScene(
     if (!pick?.hit || !pick.pickedMesh) return;
 
     const picked: Mesh = pick.pickedMesh as Mesh;
-    if (picked.name.startsWith('amm_hassan')) {
-      callbacks.onTalkAmmHassan();
+    const interactableId = resolveStreetInteractableFromMesh(picked.name);
+    if (interactableId) {
+      const target = getInteractableById(interactableId);
+      if (!target) return;
+      const pos = getPlayerPos();
+      if (isWithinInteractionRange(pos, target)) {
+        pendingInteractableId = null;
+        targetX = null;
+        callbacks.onInteract(interactableId, pos);
+      } else {
+        // Walk-to-interact: walk smoothly into range, then trigger on arrival
+        pendingInteractableId = interactableId;
+        targetX = Math.max(STREET_MIN_X, Math.min(STREET_MAX_X, target.position.x));
+      }
       return;
     }
-    if (picked.name === 'buildingDoor') {
-      callbacks.onEnterApartment();
-      return;
-    }
+
     if (picked.name === 'sidewalk' && pick.pickedPoint) {
-      targetX = Math.max(-8.5, Math.min(10.5, pick.pickedPoint.x));
+      pendingInteractableId = null;
+      targetX = Math.max(STREET_MIN_X, Math.min(STREET_MAX_X, pick.pickedPoint.x));
     }
   });
 
@@ -330,6 +484,9 @@ export function createStreetScene(
       if (keys.has('d') || keys.has('arrowright')) keyboardDir += 1;
     } else {
       keys.clear();
+      mobileDir = 0;
+      targetX = null;
+      pendingInteractableId = null;
     }
 
     const activeDir = blocked ? 0 : keyboardDir !== 0 ? keyboardDir : mobileDir;
@@ -337,9 +494,10 @@ export function createStreetScene(
 
     if (activeDir !== 0) {
       targetX = null;
+      pendingInteractableId = null;
       player.root.position.x = Math.max(
-        -8.5,
-        Math.min(10.5, player.root.position.x + activeDir * 3.8 * dt)
+        STREET_MIN_X,
+        Math.min(STREET_MAX_X, player.root.position.x + activeDir * 3.8 * dt)
       );
       player.billboard.scaling.x = activeDir < 0 ? -1 : 1;
       moved = true;
@@ -362,6 +520,28 @@ export function createStreetScene(
       player.billboard.position.y = 0.86;
     }
 
+    const currentPos = getPlayerPos();
+
+    // Complete pending walk-to-interact once inside the interactable's radius
+    if (!blocked && pendingInteractableId) {
+      const pendingTarget = getInteractableById(pendingInteractableId);
+      if (pendingTarget && isWithinInteractionRange(currentPos, pendingTarget)) {
+        const idToTrigger = pendingInteractableId;
+        pendingInteractableId = null;
+        targetX = null;
+        callbacks.onInteract(idToTrigger, currentPos);
+      }
+    }
+
+    // Report discrete nearby interactable changes without spamming React per frame
+    const nearestId = blocked
+      ? null
+      : (findNearestInteractable('street', currentPos)?.id ?? null);
+    if (nearestId !== lastReportedNearbyId) {
+      lastReportedNearbyId = nearestId;
+      callbacks.onNearbyChange(nearestId, currentPos);
+    }
+
     const desiredCamX = Math.max(-4.5, Math.min(6.5, player.root.position.x));
     camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 4.5);
     camera.setTarget(new Vector3(camera.position.x, 1.85, 0));
@@ -379,7 +559,7 @@ export function createStreetScene(
       targetSlot = slot;
     },
     setInputDirection: (dir) => {
-      mobileDir = dir;
+      mobileDir = callbacks.isOverlayOpen() ? 0 : dir;
     },
     triggerInteract,
     dispose: () => {

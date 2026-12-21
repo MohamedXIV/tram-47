@@ -1,0 +1,239 @@
+import type {
+  ActiveDialogue,
+  FurnitureItem,
+  InteractableDefinition,
+  InteractableId,
+  InteractionChannel,
+  LocationId,
+  Point2D,
+} from './types';
+
+export const SPAWN_POSITIONS: Record<LocationId, Point2D> = {
+  street: { x: -4.2, z: 0.4 },
+  apartment: { x: -1.4, z: -0.6 },
+};
+
+export const RETURN_TO_STREET_POSITION: Point2D = { x: -1.5, z: 0.4 };
+
+const BASE_INTERACTABLES: readonly InteractableDefinition[] = [
+  // Street — 1947 Cairo Sidewalk Landmarks
+  {
+    id: 'tram_stop',
+    location: 'street',
+    kind: 'transit',
+    position: { x: -6.2, z: 0.4 },
+    interactionRadius: 2.1,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'building_door',
+    location: 'street',
+    kind: 'door',
+    position: { x: -1.5, z: 0.4 },
+    interactionRadius: 1.8,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'amm_hassan',
+    location: 'street',
+    kind: 'npc',
+    position: { x: 0.4, z: 0.9 },
+    interactionRadius: 2.0,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'newspaper_stand',
+    location: 'street',
+    kind: 'object',
+    position: { x: 3.4, z: 0.9 },
+    interactionRadius: 2.0,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'zamalek_shop',
+    location: 'street',
+    kind: 'shop',
+    position: { x: 7.2, z: 0.9 },
+    interactionRadius: 2.3,
+    supportedChannels: ['in_person'],
+  },
+  // Apartment — Second-Floor Flat Landmarks
+  {
+    id: 'apt_exit_door',
+    location: 'apartment',
+    kind: 'door',
+    position: { x: -2.9, z: -0.8 },
+    interactionRadius: 1.65,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'apt_bed',
+    location: 'apartment',
+    kind: 'bed',
+    position: { x: 1.6, z: 1.2 },
+    interactionRadius: 1.75,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'apt_newspaper_table',
+    location: 'apartment',
+    kind: 'object',
+    position: { x: -2.2, z: 1.6 },
+    interactionRadius: 1.75,
+    supportedChannels: ['in_person'],
+  },
+] as const;
+
+export interface WorldLockInput {
+  activeDialogue: ActiveDialogue | null;
+  newspaperOpen: boolean;
+  officeOpen: boolean;
+  shopOpen: boolean;
+  savesOpen: boolean;
+}
+
+/**
+ * Single canonical truth for whether world movement and new spatial interactions
+ * are locked by an active conversation or modal session.
+ */
+export function isWorldInputLocked(state: WorldLockInput): boolean {
+  return Boolean(
+    state.activeDialogue ||
+      state.newspaperOpen ||
+      state.officeOpen ||
+      state.shopOpen ||
+      state.savesOpen
+  );
+}
+
+export function distance2D(a: Point2D, b: Point2D): number {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+/**
+ * Store Truth; Derive Semantics:
+ * Resolves live interactables for a location, deriving the apartment newspaper
+ * stand point directly from the radio table's current canonical coordinates.
+ */
+export function getInteractablesForLocation(
+  location: LocationId,
+  furniture?: readonly FurnitureItem[]
+): InteractableDefinition[] {
+  return BASE_INTERACTABLES.filter((item) => item.location === location).map(
+    (item) => {
+      if (item.id === 'apt_newspaper_table' && furniture) {
+        const radioTable = furniture.find((f) => f.id === 'radio_table');
+        if (radioTable) {
+          return {
+            ...item,
+            position: { x: radioTable.x, z: radioTable.z },
+          };
+        }
+      }
+      return item;
+    }
+  );
+}
+
+export function getInteractableById(
+  id: InteractableId,
+  furniture?: readonly FurnitureItem[]
+): InteractableDefinition | undefined {
+  const base = BASE_INTERACTABLES.find((item) => item.id === id);
+  if (!base) return undefined;
+  if (base.id === 'apt_newspaper_table' && furniture) {
+    const radioTable = furniture.find((f) => f.id === 'radio_table');
+    if (radioTable) {
+      return {
+        ...base,
+        position: { x: radioTable.x, z: radioTable.z },
+      };
+    }
+  }
+  return base;
+}
+
+export function isWithinInteractionRange(
+  playerPosition: Point2D,
+  target: InteractableDefinition
+): boolean {
+  return distance2D(playerPosition, target.position) <= target.interactionRadius;
+}
+
+export function findNearestInteractable(
+  location: LocationId,
+  playerPosition: Point2D,
+  furniture?: readonly FurnitureItem[]
+): InteractableDefinition | null {
+  const candidates = getInteractablesForLocation(location, furniture);
+  let nearest: InteractableDefinition | null = null;
+  let nearestDist = Number.POSITIVE_INFINITY;
+
+  for (const item of candidates) {
+    const dist = distance2D(playerPosition, item.position);
+    if (dist <= item.interactionRadius && dist < nearestDist) {
+      nearest = item;
+      nearestDist = dist;
+    }
+  }
+
+  return nearest;
+}
+
+export type InteractionDenialReason =
+  | 'unknown_interactable'
+  | 'session_locked'
+  | 'wrong_location'
+  | 'out_of_range'
+  | 'channel_unsupported';
+
+export type InteractionGateResult =
+  | { allowed: true; interactable: InteractableDefinition }
+  | { allowed: false; reason: InteractionDenialReason };
+
+export interface EvaluateInteractionGateParams {
+  interactableId: InteractableId;
+  playerLocation: LocationId;
+  playerPosition: Point2D;
+  channel?: InteractionChannel;
+  locked: boolean;
+  allowActiveDialogueContinuation?: boolean;
+  activeDialogueSpeakerId?: string | null;
+  furniture?: readonly FurnitureItem[];
+}
+
+export function evaluateInteractionGate(
+  params: EvaluateInteractionGateParams
+): InteractionGateResult {
+  const interactable = getInteractableById(
+    params.interactableId,
+    params.furniture
+  );
+  if (!interactable) {
+    return { allowed: false, reason: 'unknown_interactable' };
+  }
+
+  const continuingSameSpeaker =
+    Boolean(params.allowActiveDialogueContinuation) &&
+    params.activeDialogueSpeakerId === params.interactableId;
+
+  if (params.locked && !continuingSameSpeaker) {
+    return { allowed: false, reason: 'session_locked' };
+  }
+
+  const channel: InteractionChannel = params.channel ?? 'in_person';
+  if (!interactable.supportedChannels.includes(channel)) {
+    return { allowed: false, reason: 'channel_unsupported' };
+  }
+
+  if (channel === 'in_person') {
+    if (interactable.location !== params.playerLocation) {
+      return { allowed: false, reason: 'wrong_location' };
+    }
+    if (!isWithinInteractionRange(params.playerPosition, interactable)) {
+      return { allowed: false, reason: 'out_of_range' };
+    }
+  }
+
+  return { allowed: true, interactable };
+}

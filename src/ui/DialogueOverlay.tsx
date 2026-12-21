@@ -2,7 +2,7 @@ import strings from '../../content/i18n/strings.json';
 import { useGameStore } from '../store/gameStore';
 
 export function DialogueOverlay() {
-  const { language, activeDialogue, closeDialogue, talkToAmmHassan } =
+  const { language, activeDialogue, closeDialogue, continueDialogue } =
     useGameStore();
 
   if (!activeDialogue) return null;
@@ -36,7 +36,7 @@ export function DialogueOverlay() {
           <div className="dialogue-speaker">{speakerName}</div>
           <p className="dialogue-text">{activeDialogue.text[language]}</p>
           <div className="dialogue-actions">
-            <button type="button" className="btn-secondary" onClick={talkToAmmHassan}>
+            <button type="button" className="btn-secondary" onClick={continueDialogue}>
               {t.actions.anotherLine}
             </button>
             <button type="button" className="btn-primary" onClick={closeDialogue}>

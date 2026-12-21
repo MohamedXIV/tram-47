@@ -32,7 +32,7 @@
       "talkToNpc": "كلم عم حسن",
       "furnishMode": "ترتيب الأثاث",
       "exitFurnish": "إنهاء الترتيب",
-      "closeDialogue": "متابعة",
+      "closeDialogue": "إنهاء الحديث",
       "anotherLine": "كلام تاني",
       "advanceTime": "الوقت التالي",
       "sleepNextDay": "نم ليوم جديد",
@@ -54,9 +54,21 @@
       "openShop": "معرض الأثاث",
       "buyItem": "شراء للشقة"
     },
+    "interactables": {
+      "tram_stop": "محطة ترام ٤٧",
+      "tram_stop_work": "اركب ترام ٤٧ للعمل",
+      "building_door": "ادخل العمارة",
+      "amm_hassan": "كلم عم حسن",
+      "newspaper_stand": "اقرأ الجورنال من الكشك",
+      "zamalek_shop": "ادخل معرض الزمالك",
+      "apt_exit_door": "انزل الشارع",
+      "apt_bed_sleep": "نم ليوم جديد",
+      "apt_bed_rest": "استرح للفترة التالية",
+      "apt_newspaper_table": "اقرأ الجورنال"
+    },
     "hints": {
-      "street": "تحرك بالأسهم أو A/D أو اضغط على الرصيف · اضغط على عم حسن أو باب العمارة",
-      "apartment": "تحرك داخل الشقة · فعّل «ترتيب الأثاث» لنقل القطع على البلاط",
+      "street": "تحرك بالأسهم أو A/D أو اضغط على أي مكان (محطة الترام، الباب، عم حسن، كشك الجرائد، معرض الزمالك) وتفاعل بزر E",
+      "apartment": "تحرك داخل شقتك نحو الباب أو السرير أو الجورنال على الترابيزة · أو فعّل «ترتيب الأثاث»",
       "furnish": "اختر قطعة أثاث ثم اضغط على أي مكان بالأرضية لنقلها"
     },
     "speakers": {
@@ -115,7 +127,10 @@
       "shiftPaidPrefix": "تم صرف أجر اليوم:",
       "boughtFurniturePrefix": "أُضيفت للشقة:",
       "insufficientFunds": "الرصيد لا يكفي لهذه القطعة حالياً.",
-      "alreadyWorked": "أنجزت دوام اليوم بالفعل، نلقاك غداً بالترام."
+      "alreadyWorked": "أنجزت دوام اليوم بالفعل، نلقاك غداً بالترام.",
+      "tramNeedJob": "ابحث عن وظيفة أولاً في باب «وظائف خالية» بالجورنال.",
+      "tramClosedNight": "توقف ترام ٤٧ عن رحلات العمل في هذا الوقت المتأخر. استرح في شقتك حتى الصباح.",
+      "outOfRange": "اقترب أولاً من المكان أو الشخص للتفاعل معه."
     },
     "office": {
       "title": "مكتب العمل الصباحي",
@@ -175,7 +190,7 @@
       "talkToNpc": "Talk to Amm Hassan",
       "furnishMode": "Arrange Room",
       "exitFurnish": "Done Arranging",
-      "closeDialogue": "Continue",
+      "closeDialogue": "End Conversation",
       "anotherLine": "Chat More",
       "advanceTime": "Next Slot",
       "sleepNextDay": "Sleep",
@@ -197,9 +212,21 @@
       "openShop": "Furniture Shop",
       "buyItem": "Buy for Room"
     },
+    "interactables": {
+      "tram_stop": "Tram 47 Stop",
+      "tram_stop_work": "Board Tram 47 to Work",
+      "building_door": "Enter Building",
+      "amm_hassan": "Talk to Amm Hassan",
+      "newspaper_stand": "Read Newspaper at Stand",
+      "zamalek_shop": "Enter Zamalek Furnishings",
+      "apt_exit_door": "Go Down to Street",
+      "apt_bed_sleep": "Sleep Until Morning",
+      "apt_bed_rest": "Rest Until Next Period",
+      "apt_newspaper_table": "Read Newspaper"
+    },
     "hints": {
-      "street": "Move with A/D, Arrows, or tap the sidewalk · Click Amm Hassan or the door",
-      "apartment": "Walk around your room · Toggle Arrange Room to move furniture on the grid",
+      "street": "Move with A/D, Arrows, or tap any landmark (Tram Stop, Door, Amm Hassan, Newsstand, Zamalek Shop) · Press E to interact",
+      "apartment": "Walk to the door, bed, or newspaper on the radio table · Press E to interact, or toggle Arrange Room",
       "furnish": "Select a piece of furniture, then click any floor spot to place it"
     },
     "speakers": {
@@ -258,7 +285,10 @@
       "shiftPaidPrefix": "Shift wages collected:",
       "boughtFurniturePrefix": "Delivered to your room:",
       "insufficientFunds": "Insufficient savings for this piece right now.",
-      "alreadyWorked": "Today's shift is already complete—see you tomorrow."
+      "alreadyWorked": "Today's shift is already complete—see you tomorrow.",
+      "tramNeedJob": "Check the Classifieds in the newspaper to apply for a job first.",
+      "tramClosedNight": "Tram 47 office service has ended for the night. Head home to rest.",
+      "outOfRange": "Walk closer to interact with this place or person."
     },
     "office": {
       "title": "Morning Office Desk",
