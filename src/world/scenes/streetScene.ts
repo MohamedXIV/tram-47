@@ -18,7 +18,7 @@ import {
   isWithinInteractionRange,
 } from '../../sim/interactions';
 import { getNpcPresenceAtTime } from '../../sim/schedules';
-import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
+import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
@@ -53,6 +53,7 @@ function resolveStreetInteractableFromMesh(meshName: string): InteractableId | n
   if (meshName.startsWith('madame_amina')) return 'madame_amina';
   if (meshName.startsWith('nadia')) return 'nadia';
   if (meshName === 'buildingDoor') return 'building_door';
+  if (meshName.startsWith('street_to_hara_gate')) return 'street_to_hara_gate';
   if (meshName.startsWith('tram_stop')) return 'tram_stop';
   if (meshName.startsWith('newspaper_stand')) return 'newspaper_stand';
   if (
@@ -178,6 +179,15 @@ export function createStreetScene(
   tramWin.position.y = 0.32;
   tramWin.parent = tramBody;
   tramWin.material = windowGlowMat;
+
+  // Side-Alley Portal Archway back to Hara Sha'biya (x = -8.2)
+  const haraArch = MeshBuilder.CreateBox(
+    'street_to_hara_gate',
+    { width: 1.4, height: 2.8, depth: 0.4 },
+    scene
+  );
+  haraArch.position = new Vector3(-8.2, 1.4, 1.9);
+  haraArch.material = stoneMat;
 
   // Diegetic Landmark 1: Tram 47 Stop Sign & Wooden Bench (x = -6.2)
   const tramStopDef = getInteractableById('tram_stop')!;
@@ -384,14 +394,16 @@ export function createStreetScene(
   );
 
   // Schedule-driven Street Cast
-  const npcRigs: Record<NpcId, Character2DRig> = {
+  const streetNpcIds = ['amm_hassan', 'madame_amina', 'nadia'] as const;
+  type StreetNpcId = (typeof streetNpcIds)[number];
+  const npcRigs: Record<StreetNpcId, Character2DRig> = {
     amm_hassan: createGrounded2DCharacter(scene, 'amm_hassan', 'bawab'),
     madame_amina: createGrounded2DCharacter(scene, 'madame_amina', 'amina'),
     nadia: createGrounded2DCharacter(scene, 'nadia', 'nadia'),
   };
 
   function syncScheduledNpcs(slot: TimeSlot) {
-    (Object.keys(npcRigs) as NpcId[]).forEach((npcId) => {
+    streetNpcIds.forEach((npcId) => {
       const rig = npcRigs[npcId];
       const placement = getNpcPresenceAtTime(npcId, slot);
       if (placement && placement.location === 'street') {
