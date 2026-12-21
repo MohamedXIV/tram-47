@@ -20,7 +20,7 @@ function drawCharacterTexture(
   variant: 'player' | 'bawab'
 ): DynamicTexture {
   const tex = new DynamicTexture(name, { width: 256, height: 384 }, scene, true);
-  const ctx = tex.getContext();
+  const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, 256, 384);
 
   if (variant === 'player') {
