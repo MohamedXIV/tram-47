@@ -3,6 +3,7 @@ import { isWorldInputLocked } from '../sim/interactions';
 import type { LocationId, TimeSlot, VisualMode } from '../sim/types';
 import { useGameStore } from '../store/gameStore';
 import { createApartmentScene } from './scenes/apartmentScene';
+import { createStaircaseScene } from './scenes/staircaseScene';
 import { createStreetScene, type ManagedScene } from './scenes/streetScene';
 
 export class WorldController {
@@ -63,6 +64,20 @@ export class WorldController {
 
     if (location === 'street') {
       this.activeScene = createStreetScene(
+        this.engine,
+        mono,
+        timeSlot,
+        initialPos,
+        {
+          onInteract: (id, pos) =>
+            useGameStore.getState().interactWith(id, pos),
+          onNearbyChange: (id, pos) =>
+            useGameStore.getState().setNearbyInteractable(id, pos),
+          isOverlayOpen: () => this.isOverlayOpen(),
+        }
+      );
+    } else if (location === 'staircase') {
+      this.activeScene = createStaircaseScene(
         this.engine,
         mono,
         timeSlot,

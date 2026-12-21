@@ -1,0 +1,71 @@
+{
+  "speakerId": "nadia",
+  "entries": [
+    {
+      "id": "nadia_tram_morning_01",
+      "speaker": "nadia",
+      "act": "greet",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute"]
+      },
+      "weights": { "base": 10, "moodBonus": { "warm": 4 } },
+      "cooldownDays": 1,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "صباح الخير! شايف النور في الشارع الصبح عامل إزاي؟ القاهرة في الساعة دي شبه مشهد من فيلم قديم.",
+        "en": "Good morning! Look at the morning light down the avenue—Cairo at this hour feels straight out of a classic film."
+      }
+    },
+    {
+      "id": "nadia_tram_work_02",
+      "speaker": "nadia",
+      "act": "ask_work",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute"],
+        "requiresFlags": ["employed"]
+      },
+      "weights": { "base": 12, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 1,
+      "expression": "encouraging",
+      "text": {
+        "ar": "سمعت إنك استلمت شغلك الجديد! يلا شد حيلك، لو لحقنا ترام ٤٧ دلوقتي هنوصل قبل زحمة وسط البلد.",
+        "en": "I heard you landed your new post! Come on, if we catch Tram 47 now we will beat the downtown rush."
+      }
+    },
+    {
+      "id": "nadia_stair_evening_03",
+      "speaker": "nadia",
+      "act": "smalltalk",
+      "conditions": {
+        "locations": ["staircase"],
+        "timeSlots": ["evening"]
+      },
+      "weights": { "base": 11, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 1,
+      "expression": "curious",
+      "text": {
+        "ar": "مساء الخير! مشوار الرجوع بالترام كان هادي النهارده... وأحلى حاجة في العمارة دي إنك دايماً بتلاقي وشوش لطيفة على السلم.",
+        "en": "Good evening! The tram ride back was peaceful today—the best part of this building is always seeing friendly faces on the landing."
+      }
+    },
+    {
+      "id": "nadia_stair_music_04",
+      "speaker": "nadia",
+      "act": "comment_room",
+      "conditions": {
+        "locations": ["staircase"],
+        "timeSlots": ["evening"],
+        "requiresFlags": ["owns_gramophone"]
+      },
+      "weights": { "base": 14, "moodBonus": { "warm": 6 } },
+      "cooldownDays": 2,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "على فكرة، سمعت صوت جرامافون هادي جاي من الدور التاني... ذوقك في المزيكا راقي جداً يا أفندي!",
+        "en": "By the way, I heard soft gramophone music drifting from the second floor—you have wonderful taste in music, Effendi!"
+      }
+    }
+  ]
+}

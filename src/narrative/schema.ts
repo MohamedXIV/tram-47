@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+export const LocationSchema = z.enum(['street', 'staircase', 'apartment']);
+
 export const TimeSlotSchema = z.enum([
   'morning',
   'commute',
@@ -21,7 +23,7 @@ export const BilingualTextSchema = z.object({
 });
 
 export const DialogueConditionSchema = z.object({
-  locations: z.array(z.enum(['street', 'apartment'])).min(1),
+  locations: z.array(LocationSchema).min(1),
   timeSlots: z.array(TimeSlotSchema).min(1),
   requiresFlags: z.array(z.string()).optional(),
   excludesFlags: z.array(z.string()).optional(),
@@ -102,7 +104,7 @@ export const StoryletSchema = z.object({
   once: z.boolean().default(true),
   expression: ExpressionSchema,
   conditions: z.object({
-    locations: z.array(z.enum(['street', 'apartment'])).min(1),
+    locations: z.array(LocationSchema).min(1),
     timeSlots: z.array(TimeSlotSchema).min(1),
     requiresFlags: z.array(z.string()).optional(),
     requiresAnyFlags: z.array(z.string()).optional(),

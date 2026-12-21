@@ -205,6 +205,140 @@
           ]
         }
       ]
+    },
+    {
+      "id": "storylet_amina_welcome_tea",
+      "speaker": "madame_amina",
+      "priority": 95,
+      "once": true,
+      "expression": "smile_warm",
+      "conditions": {
+        "locations": ["staircase"],
+        "timeSlots": ["morning", "evening"]
+      },
+      "opening": {
+        "ar": "أهلاً يا ابني! أنت جارنا الجديد في الدور التاني؟ أنا الست أمينة جارتك في الدور الأول، عاملة شاي بالنعناع ريحته جايبة آخر السلم... تاخد كوباية؟",
+        "en": "Welcome, my dear! Are you our new neighbor on the second floor? I am Madame Amina from the first floor—I just brewed fresh mint tea. Would you like a glass?"
+      },
+      "choices": [
+        {
+          "id": "accept_mint_tea",
+          "label": {
+            "ar": "بكل سرور يا ست أمينة، كتر ألف خيرك!",
+            "en": "Gladly, Madame Amina—how very kind of you!"
+          },
+          "reply": {
+            "ar": "بالهنا والشفا يا ابني! البيت هنا كله أهل، ولو عم حسن نسي يجيبلك الجورنال الصبح هتلاقي نسختي على الترابيزة.",
+            "en": "To your health, dear! This whole building is like family—and if you ever miss the morning paper, you are always welcome to mine."
+          },
+          "replyExpression": "encouraging",
+          "effects": [
+            {
+              "type": "add_flag",
+              "flag": "met_madame_amina"
+            },
+            {
+              "type": "record_belief",
+              "observerId": "madame_amina",
+              "proposition": "knows_player_polite_neighbor",
+              "value": true,
+              "source": "witnessed",
+              "confidence": 1
+            },
+            {
+              "type": "adjust_relationship",
+              "fromId": "madame_amina",
+              "toId": "player",
+              "familiarityDelta": 12,
+              "affectionDelta": 10
+            },
+            {
+              "type": "adjust_energy",
+              "delta": 8
+            }
+          ]
+        },
+        {
+          "id": "polite_raincheck",
+          "label": {
+            "ar": "تشرفت بحضرتك يا ست أمينة، أخليها المرة الجاية عشان مش عايز أعطلك.",
+            "en": "Honored to meet you, Madame Amina—perhaps next time so I do not keep you."
+          },
+          "reply": {
+            "ar": "عطل إيه بس يا ابني! بابي مفتوح في أي وقت، والعمارة نورت بوجودك.",
+            "en": "Nonsense, dear! My door is always open, and the building is brighter with you here."
+          },
+          "replyExpression": "smile_warm",
+          "effects": [
+            {
+              "type": "add_flag",
+              "flag": "met_madame_amina"
+            },
+            {
+              "type": "record_belief",
+              "observerId": "madame_amina",
+              "proposition": "knows_player_new_tenant",
+              "value": true,
+              "source": "told",
+              "confidence": 1
+            },
+            {
+              "type": "adjust_relationship",
+              "fromId": "madame_amina",
+              "toId": "player",
+              "familiarityDelta": 8,
+              "respectDelta": 6
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "storylet_nadia_evening_staircase",
+      "speaker": "nadia",
+      "priority": 88,
+      "once": true,
+      "expression": "smile_warm",
+      "conditions": {
+        "locations": ["staircase"],
+        "timeSlots": ["evening"],
+        "requiresFlags": ["met_nadia"]
+      },
+      "opening": {
+        "ar": "يا صدفة لطيفة! نتقابل عند ترام ٤٧ الصبح وعلى السلم بالليل... باين إن جدولنا في القاهرة متظبط على نفس الساعة.",
+        "en": "What a charming coincidence! We meet at the Tram 47 stop in the morning and on the staircase at dusk—it seems our Cairo clocks run in sync."
+      },
+      "choices": [
+        {
+          "id": "smile_back_nadia",
+          "label": {
+            "ar": "دي أحلى صدفة في اليوم كله يا آنسة نادية.",
+            "en": "That is easily the finest coincidence of the whole day, Miss Nadia."
+          },
+          "reply": {
+            "ar": "ذوقك راقي جداً يا أفندي... تصبح على خير، ونتقابل عند المحطة الصبح لو ما سبقتكش للترام!",
+            "en": "Such charming manners, Effendi... Good evening, and I will see you at the stop tomorrow—unless I beat you to the tram!"
+          },
+          "replyExpression": "knowing",
+          "effects": [
+            {
+              "type": "record_belief",
+              "observerId": "nadia",
+              "proposition": "knows_player_enjoys_company",
+              "value": true,
+              "source": "witnessed",
+              "confidence": 0.95
+            },
+            {
+              "type": "adjust_relationship",
+              "fromId": "nadia",
+              "toId": "player",
+              "familiarityDelta": 10,
+              "affectionDelta": 12
+            }
+          ]
+        }
+      ]
     }
   ]
 }

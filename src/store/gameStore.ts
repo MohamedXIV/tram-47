@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import ammHassanRaw from '../../content/dialogue/pools/amm_hassan.json';
+import madameAminaRaw from '../../content/dialogue/pools/madame_amina.json';
+import nadiaRaw from '../../content/dialogue/pools/nadia.json';
 import storyletsRaw from '../../content/dialogue/storylets/neighborhood_storylets.json';
 import strings from '../../content/i18n/strings.json';
 import furnitureShopRaw from '../../content/items/furniture_shop.json';
@@ -8,6 +10,7 @@ import starterJobsRaw from '../../content/jobs/starter_jobs.json';
 import newspaperRaw from '../../content/newspaper/editions.json';
 import type { InkSceneRunner } from '../narrative/inkRunner';
 import {
+  type DialoguePool,
   DialoguePoolSchema,
   FurnitureShopCatalogSchema,
   JobCatalogSchema,
@@ -29,6 +32,7 @@ import {
 import {
   evaluateInteractionGate,
   isWorldInputLocked,
+  RETURN_TO_STAIRCASE_FROM_APT_POSITION,
   RETURN_TO_STREET_POSITION,
   SPAWN_POSITIONS,
 } from '../sim/interactions';
@@ -44,6 +48,7 @@ import type {
   JobDefinition,
   Language,
   LocationId,
+  NpcId,
   OfficeShiftSummary,
   Point2D,
   RelationshipRecord,
@@ -55,6 +60,15 @@ import type {
 } from '../sim/types';
 
 export const ammHassanPool = DialoguePoolSchema.parse(ammHassanRaw);
+export const madameAminaPool = DialoguePoolSchema.parse(madameAminaRaw);
+export const nadiaPool = DialoguePoolSchema.parse(nadiaRaw);
+
+export const npcDialoguePools: Record<NpcId, DialoguePool> = {
+  amm_hassan: ammHassanPool,
+  madame_amina: madameAminaPool,
+  nadia: nadiaPool,
+};
+
 export const neighborhoodStorylets = StoryletCatalogSchema.parse(storyletsRaw);
 export const starterJobsCatalog: JobDefinition[] =
   JobCatalogSchema.parse(starterJobsRaw).jobs;
@@ -168,6 +182,7 @@ interface GameStoreState {
   closeSaves: () => void;
   applyForJob: (jobId: string) => void;
   payRent: () => boolean;
+  talkToNpc: (speakerId: NpcId) => void;
   talkToAmmHassan: () => void;
   selectDialogueChoice: (choiceIndex: number) => void;
   continueDialogue: () => void;
@@ -245,6 +260,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       interactableId: id,
       playerLocation: state.location,
       playerPosition: position,
+      timeSlot: state.timeSlot,
       channel,
       locked,
       furniture: state.furniture,
@@ -269,15 +285,25 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
     switch (id) {
       case 'building_door':
+        get().setLocation('staircase');
+        return true;
+
+      case 'staircase_street_door':
+        get().setLocation('street');
+        return true;
+
+      case 'staircase_apt_door':
         get().setLocation('apartment');
         return true;
 
       case 'apt_exit_door':
-        get().setLocation('street');
+        get().setLocation('staircase');
         return true;
 
       case 'amm_hassan':
-        get().talkToAmmHassan();
+      case 'madame_amina':
+      case 'nadia':
+        get().talkToNpc(id);
         return true;
 
       case 'newspaper_stand':
@@ -340,10 +366,14 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         loc === 'apartment' && !state.flags.includes('visited_apartment')
           ? [...state.flags, 'visited_apartment']
           : state.flags;
-      const nextPos =
-        loc === 'street' && state.location === 'apartment'
-          ? { ...RETURN_TO_STREET_POSITION }
-          : { ...SPAWN_POSITIONS[loc] };
+
+      let nextPos = { ...SPAWN_POSITIONS[loc] };
+      if (loc === 'street' && state.location !== 'street') {
+        nextPos = { ...RETURN_TO_STREET_POSITION };
+      } else if (loc === 'staircase' && state.location === 'apartment') {
+        nextPos = { ...RETURN_TO_STAIRCASE_FROM_APT_POSITION };
+      }
+
       return {
         location: loc,
         playerPosition: nextPos,
@@ -635,14 +665,21 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
 
   talkToAmmHassan: () => {
+    get().talkToNpc('amm_hassan');
+  },
+
+  talkToNpc: (speakerId) => {
     const state = get();
+    const pool = npcDialoguePools[speakerId];
+    if (!pool) return;
+
     activeInkRunner = null;
     activeStorylet = null;
 
     const resolution = resolveConversationLayer({
-      speakerId: 'amm_hassan',
+      speakerId,
       language: state.language,
-      location: 'street',
+      location: state.location,
       timeSlot: state.timeSlot,
       day: state.day,
       mood: 'warm',
@@ -653,7 +690,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       completedStoryletIds: state.completedStoryletIds,
       seed: state.dialogueSeed,
       storyletCatalog: neighborhoodStorylets,
-      pool: ammHassanPool,
+      pool,
     });
 
     if (!resolution) return;
@@ -896,34 +933,36 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       return;
     }
 
-    if (state.activeDialogue.speakerId === 'amm_hassan') {
-      const picked = selectDialogueLine(ammHassanPool, {
-        location: 'street',
-        timeSlot: state.timeSlot,
-        day: state.day,
-        mood: 'warm',
-        flags: state.flags,
-        seenLineIds: state.seenLineIds,
-        seed: state.dialogueSeed,
-      });
-      if (!picked) return;
+    const speaker = state.activeDialogue.speakerId as NpcId;
+    const pool = npcDialoguePools[speaker];
+    if (!pool) return;
 
-      const updatedSeen = state.seenLineIds.includes(picked.id)
-        ? [picked.id]
-        : [...state.seenLineIds, picked.id];
+    const picked = selectDialogueLine(pool, {
+      location: state.location,
+      timeSlot: state.timeSlot,
+      day: state.day,
+      mood: 'warm',
+      flags: state.flags,
+      seenLineIds: state.seenLineIds,
+      seed: state.dialogueSeed,
+    });
+    if (!picked) return;
 
-      set({
-        dialogueSeed: state.dialogueSeed + 1,
-        seenLineIds: updatedSeen,
-        activeDialogue: {
-          lineId: picked.id,
-          speakerId: picked.speaker,
-          expression: picked.expression,
-          text: picked.text,
-          layer: 'pool',
-        },
-      });
-    }
+    const updatedSeen = state.seenLineIds.includes(picked.id)
+      ? [picked.id]
+      : [...state.seenLineIds, picked.id];
+
+    set({
+      dialogueSeed: state.dialogueSeed + 1,
+      seenLineIds: updatedSeen,
+      activeDialogue: {
+        lineId: picked.id,
+        speakerId: picked.speaker,
+        expression: picked.expression,
+        text: picked.text,
+        layer: 'pool',
+      },
+    });
   },
 
   closeDialogue: () => {

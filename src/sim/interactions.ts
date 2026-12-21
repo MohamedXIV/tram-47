@@ -1,3 +1,4 @@
+import { getNpcPresenceAtTime, getNpcsInLocation } from './schedules';
 import type {
   ActiveDialogue,
   FurnitureItem,
@@ -5,17 +6,21 @@ import type {
   InteractableId,
   InteractionChannel,
   LocationId,
+  NpcId,
   Point2D,
+  TimeSlot,
 } from './types';
 
 export const SPAWN_POSITIONS: Record<LocationId, Point2D> = {
   street: { x: -4.2, z: 0.4 },
+  staircase: { x: -2.4, z: 0.35 },
   apartment: { x: -1.4, z: -0.6 },
 };
 
 export const RETURN_TO_STREET_POSITION: Point2D = { x: -1.5, z: 0.4 };
+export const RETURN_TO_STAIRCASE_FROM_APT_POSITION: Point2D = { x: 2.3, z: 0.35 };
 
-const BASE_INTERACTABLES: readonly InteractableDefinition[] = [
+const STATIC_INTERACTABLES: readonly InteractableDefinition[] = [
   // Street — 1947 Cairo Sidewalk Landmarks
   {
     id: 'tram_stop',
@@ -34,14 +39,6 @@ const BASE_INTERACTABLES: readonly InteractableDefinition[] = [
     supportedChannels: ['in_person'],
   },
   {
-    id: 'amm_hassan',
-    location: 'street',
-    kind: 'npc',
-    position: { x: 0.4, z: 0.9 },
-    interactionRadius: 2.0,
-    supportedChannels: ['in_person'],
-  },
-  {
     id: 'newspaper_stand',
     location: 'street',
     kind: 'object',
@@ -55,6 +52,23 @@ const BASE_INTERACTABLES: readonly InteractableDefinition[] = [
     kind: 'shop',
     position: { x: 7.2, z: 0.9 },
     interactionRadius: 2.3,
+    supportedChannels: ['in_person'],
+  },
+  // Staircase — 1947 Building Landing Hub
+  {
+    id: 'staircase_street_door',
+    location: 'staircase',
+    kind: 'door',
+    position: { x: -3.2, z: 0.35 },
+    interactionRadius: 1.75,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'staircase_apt_door',
+    location: 'staircase',
+    kind: 'door',
+    position: { x: 3.1, z: 0.35 },
+    interactionRadius: 1.85,
     supportedChannels: ['in_person'],
   },
   // Apartment — Second-Floor Flat Landmarks
@@ -84,6 +98,12 @@ const BASE_INTERACTABLES: readonly InteractableDefinition[] = [
   },
 ] as const;
 
+const NPC_INTERACTABLE_IDS = new Set<string>([
+  'amm_hassan',
+  'madame_amina',
+  'nadia',
+]);
+
 export interface WorldLockInput {
   activeDialogue: ActiveDialogue | null;
   newspaperOpen: boolean;
@@ -112,34 +132,63 @@ export function distance2D(a: Point2D, b: Point2D): number {
 
 /**
  * Store Truth; Derive Semantics:
- * Resolves live interactables for a location, deriving the apartment newspaper
- * stand point directly from the radio table's current canonical coordinates.
+ * Resolves live interactables for a location, deriving NPC presence from daily
+ * schedules and the apartment newspaper position from radio_table coordinates.
  */
 export function getInteractablesForLocation(
   location: LocationId,
-  furniture?: readonly FurnitureItem[]
+  furniture?: readonly FurnitureItem[],
+  timeSlot: TimeSlot = 'morning'
 ): InteractableDefinition[] {
-  return BASE_INTERACTABLES.filter((item) => item.location === location).map(
-    (item) => {
-      if (item.id === 'apt_newspaper_table' && furniture) {
-        const radioTable = furniture.find((f) => f.id === 'radio_table');
-        if (radioTable) {
-          return {
-            ...item,
-            position: { x: radioTable.x, z: radioTable.z },
-          };
-        }
+  const statics = STATIC_INTERACTABLES.filter(
+    (item) => item.location === location
+  ).map((item) => {
+    if (item.id === 'apt_newspaper_table' && furniture) {
+      const radioTable = furniture.find((f) => f.id === 'radio_table');
+      if (radioTable) {
+        return {
+          ...item,
+          position: { x: radioTable.x, z: radioTable.z },
+        };
       }
-      return item;
     }
-  );
+    return item;
+  });
+
+  const npcs: InteractableDefinition[] = getNpcsInLocation(
+    location,
+    timeSlot
+  ).map((placement) => ({
+    id: placement.npcId,
+    location: placement.location,
+    kind: 'npc',
+    position: placement.position,
+    interactionRadius: placement.interactionRadius,
+    supportedChannels: ['in_person'],
+  }));
+
+  return [...statics, ...npcs];
 }
 
 export function getInteractableById(
   id: InteractableId,
-  furniture?: readonly FurnitureItem[]
+  furniture?: readonly FurnitureItem[],
+  timeSlot: TimeSlot = 'morning'
 ): InteractableDefinition | undefined {
-  const base = BASE_INTERACTABLES.find((item) => item.id === id);
+  if (NPC_INTERACTABLE_IDS.has(id)) {
+    const placement = getNpcPresenceAtTime(id as NpcId, timeSlot);
+    if (!placement) return undefined;
+    return {
+      id,
+      location: placement.location,
+      kind: 'npc',
+      position: placement.position,
+      interactionRadius: placement.interactionRadius,
+      supportedChannels: ['in_person'],
+    };
+  }
+
+  const base = STATIC_INTERACTABLES.find((item) => item.id === id);
   if (!base) return undefined;
   if (base.id === 'apt_newspaper_table' && furniture) {
     const radioTable = furniture.find((f) => f.id === 'radio_table');
@@ -163,9 +212,10 @@ export function isWithinInteractionRange(
 export function findNearestInteractable(
   location: LocationId,
   playerPosition: Point2D,
-  furniture?: readonly FurnitureItem[]
+  furniture?: readonly FurnitureItem[],
+  timeSlot: TimeSlot = 'morning'
 ): InteractableDefinition | null {
-  const candidates = getInteractablesForLocation(location, furniture);
+  const candidates = getInteractablesForLocation(location, furniture, timeSlot);
   let nearest: InteractableDefinition | null = null;
   let nearestDist = Number.POSITIVE_INFINITY;
 
@@ -182,6 +232,7 @@ export function findNearestInteractable(
 
 export type InteractionDenialReason =
   | 'unknown_interactable'
+  | 'not_present'
   | 'session_locked'
   | 'wrong_location'
   | 'out_of_range'
@@ -195,6 +246,7 @@ export interface EvaluateInteractionGateParams {
   interactableId: InteractableId;
   playerLocation: LocationId;
   playerPosition: Point2D;
+  timeSlot?: TimeSlot;
   channel?: InteractionChannel;
   locked: boolean;
   allowActiveDialogueContinuation?: boolean;
@@ -205,11 +257,17 @@ export interface EvaluateInteractionGateParams {
 export function evaluateInteractionGate(
   params: EvaluateInteractionGateParams
 ): InteractionGateResult {
+  const slot: TimeSlot = params.timeSlot ?? 'morning';
   const interactable = getInteractableById(
     params.interactableId,
-    params.furniture
+    params.furniture,
+    slot
   );
+
   if (!interactable) {
+    if (NPC_INTERACTABLE_IDS.has(params.interactableId)) {
+      return { allowed: false, reason: 'not_present' };
+    }
     return { allowed: false, reason: 'unknown_interactable' };
   }
 

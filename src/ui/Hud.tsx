@@ -98,6 +98,14 @@ export function Hud({ controller }: HudProps) {
         label = t.interactables.amm_hassan;
         icon = <MessageCircle size={16} />;
         break;
+      case 'madame_amina':
+        label = t.interactables.madame_amina;
+        icon = <MessageCircle size={16} />;
+        break;
+      case 'nadia':
+        label = t.interactables.nadia;
+        icon = <MessageCircle size={16} />;
+        break;
       case 'newspaper_stand':
         label = t.interactables.newspaper_stand;
         icon = <Newspaper size={16} />;
@@ -106,6 +114,14 @@ export function Hud({ controller }: HudProps) {
       case 'zamalek_shop':
         label = t.interactables.zamalek_shop;
         icon = <ShoppingBag size={16} />;
+        break;
+      case 'staircase_street_door':
+        label = t.interactables.staircase_street_door;
+        icon = <Footprints size={16} />;
+        break;
+      case 'staircase_apt_door':
+        label = t.interactables.staircase_apt_door;
+        icon = <Building2 size={16} />;
         break;
       case 'apt_exit_door':
         label = t.interactables.apt_exit_door;
@@ -269,9 +285,11 @@ export function Hud({ controller }: HudProps) {
           <p className="hud-hint">
             {location === 'street'
               ? t.hints.street
-              : furnishMode
-                ? t.hints.furnish
-                : t.hints.apartment}
+              : location === 'staircase'
+                ? t.hints.staircase
+                : furnishMode
+                  ? t.hints.furnish
+                  : t.hints.apartment}
           </p>
         )}
       </footer>

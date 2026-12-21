@@ -17,13 +17,17 @@ import {
   getInteractableById,
   isWithinInteractionRange,
 } from '../../sim/interactions';
-import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
+import { getNpcPresenceAtTime } from '../../sim/schedules';
+import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
   type MonochromeController,
 } from '../monochromePostProcess';
-import { createGrounded2DCharacter } from '../spriteFactory';
+import {
+  type Character2DRig,
+  createGrounded2DCharacter,
+} from '../spriteFactory';
 
 export interface StreetSceneCallbacks {
   onInteract: (id: InteractableId, position: Point2D) => void;
@@ -46,6 +50,8 @@ const SIDEWALK_Z = 0.4;
 
 function resolveStreetInteractableFromMesh(meshName: string): InteractableId | null {
   if (meshName.startsWith('amm_hassan')) return 'amm_hassan';
+  if (meshName.startsWith('madame_amina')) return 'madame_amina';
+  if (meshName.startsWith('nadia')) return 'nadia';
   if (meshName === 'buildingDoor') return 'building_door';
   if (meshName.startsWith('tram_stop')) return 'tram_stop';
   if (meshName.startsWith('newspaper_stand')) return 'newspaper_stand';
@@ -377,13 +383,31 @@ export function createStreetScene(
     SIDEWALK_Z
   );
 
-  const ammHassanDef = getInteractableById('amm_hassan')!;
-  const ammHassan = createGrounded2DCharacter(scene, 'amm_hassan', 'bawab');
-  ammHassan.root.position = new Vector3(
-    ammHassanDef.position.x,
-    0,
-    ammHassanDef.position.z
-  );
+  // Schedule-driven Street Cast
+  const npcRigs: Record<NpcId, Character2DRig> = {
+    amm_hassan: createGrounded2DCharacter(scene, 'amm_hassan', 'bawab'),
+    madame_amina: createGrounded2DCharacter(scene, 'madame_amina', 'amina'),
+    nadia: createGrounded2DCharacter(scene, 'nadia', 'nadia'),
+  };
+
+  function syncScheduledNpcs(slot: TimeSlot) {
+    (Object.keys(npcRigs) as NpcId[]).forEach((npcId) => {
+      const rig = npcRigs[npcId];
+      const placement = getNpcPresenceAtTime(npcId, slot);
+      if (placement && placement.location === 'street') {
+        rig.root.setEnabled(true);
+        rig.root.position = new Vector3(
+          placement.position.x,
+          0,
+          placement.position.z
+        );
+      } else {
+        rig.root.setEnabled(false);
+      }
+    });
+  }
+
+  syncScheduledNpcs(initialTimeSlot);
 
   let keyboardDir = 0;
   let mobileDir = 0;
@@ -414,7 +438,7 @@ export function createStreetScene(
   function triggerInteract() {
     if (callbacks.isOverlayOpen()) return;
     const pos = getPlayerPos();
-    const nearest = findNearestInteractable('street', pos);
+    const nearest = findNearestInteractable('street', pos, undefined, targetSlot);
     if (nearest) {
       pendingInteractableId = null;
       targetX = null;
@@ -431,8 +455,8 @@ export function createStreetScene(
     const picked: Mesh = pick.pickedMesh as Mesh;
     const interactableId = resolveStreetInteractableFromMesh(picked.name);
     if (interactableId) {
-      const target = getInteractableById(interactableId);
-      if (!target) return;
+      const target = getInteractableById(interactableId, undefined, targetSlot);
+      if (!target || target.location !== 'street') return;
       const pos = getPlayerPos();
       if (isWithinInteractionRange(pos, target)) {
         pendingInteractableId = null;
@@ -524,8 +548,16 @@ export function createStreetScene(
 
     // Complete pending walk-to-interact once inside the interactable's radius
     if (!blocked && pendingInteractableId) {
-      const pendingTarget = getInteractableById(pendingInteractableId);
-      if (pendingTarget && isWithinInteractionRange(currentPos, pendingTarget)) {
+      const pendingTarget = getInteractableById(
+        pendingInteractableId,
+        undefined,
+        targetSlot
+      );
+      if (
+        pendingTarget &&
+        pendingTarget.location === 'street' &&
+        isWithinInteractionRange(currentPos, pendingTarget)
+      ) {
         const idToTrigger = pendingInteractableId;
         pendingInteractableId = null;
         targetX = null;
@@ -536,7 +568,8 @@ export function createStreetScene(
     // Report discrete nearby interactable changes without spamming React per frame
     const nearestId = blocked
       ? null
-      : (findNearestInteractable('street', currentPos)?.id ?? null);
+      : (findNearestInteractable('street', currentPos, undefined, targetSlot)
+          ?.id ?? null);
     if (nearestId !== lastReportedNearbyId) {
       lastReportedNearbyId = nearestId;
       callbacks.onNearbyChange(nearestId, currentPos);
@@ -557,6 +590,7 @@ export function createStreetScene(
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
     setTimeSlot: (slot) => {
       targetSlot = slot;
+      syncScheduledNpcs(slot);
     },
     setInputDirection: (dir) => {
       mobileDir = callbacks.isOverlayOpen() ? 0 : dir;

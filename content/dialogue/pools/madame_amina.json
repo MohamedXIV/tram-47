@@ -1,0 +1,70 @@
+{
+  "speakerId": "madame_amina",
+  "entries": [
+    {
+      "id": "amina_stair_morning_01",
+      "speaker": "madame_amina",
+      "act": "greet",
+      "conditions": {
+        "locations": ["staircase"],
+        "timeSlots": ["morning"]
+      },
+      "weights": { "base": 10, "moodBonus": { "warm": 4 } },
+      "cooldownDays": 1,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "صباح الورد يا ابني! بسقي زرع السلم بدري قبل الشمس ما تحمى... لو احتجت أي حاجة في شقتك خبط على باب الدور الأول على طول.",
+        "en": "Good morning, dear! I am watering the landing plants before the sun gets warm—knock on the first-floor door anytime you need a hand."
+      }
+    },
+    {
+      "id": "amina_stair_evening_02",
+      "speaker": "madame_amina",
+      "act": "smalltalk",
+      "conditions": {
+        "locations": ["staircase"],
+        "timeSlots": ["evening"]
+      },
+      "weights": { "base": 11, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 1,
+      "expression": "knowing",
+      "text": {
+        "ar": "مساء النور يا أفندي! السلم بالليل بيبقى هادي وريحته ياسمين ونعناع... طمني، أخبار الشغل إيه النهارده؟",
+        "en": "Good evening, Effendi! The landing smells of jasmine and mint tea at dusk—tell me, how did your day treat you?"
+      }
+    },
+    {
+      "id": "amina_street_errands_03",
+      "speaker": "madame_amina",
+      "act": "smalltalk",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["commute", "work"]
+      },
+      "weights": { "base": 10, "moodBonus": { "warm": 3 } },
+      "cooldownDays": 1,
+      "expression": "encouraging",
+      "text": {
+        "ar": "نازلة أشتري شوية طلبات للبيت وببص على فاترينة معرض الزمالك... عندهم أباجورة نحاس تجنن، تليق أوي على شقتك!",
+        "en": "I popped out for household errands and could not resist admiring Zamalek Furnishings—their brass lamp would look lovely in your room!"
+      }
+    },
+    {
+      "id": "amina_nadia_hint_04",
+      "speaker": "madame_amina",
+      "act": "gossip",
+      "conditions": {
+        "locations": ["staircase", "street"],
+        "timeSlots": ["morning", "commute", "work", "evening"],
+        "requiresFlags": ["met_nadia"]
+      },
+      "weights": { "base": 13, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 2,
+      "expression": "knowing",
+      "text": {
+        "ar": "الآنسة نادية بنت مهذبة ومثقفة جداً... بس دايماً مستعجلة على ترام الصبح، كويس إنكم اتعرفتوا على بعض!",
+        "en": "Miss Nadia is such a thoughtful, cultured young lady—always dashing for the morning tram. I am so glad the two of you met!"
+      }
+    }
+  ]
+}

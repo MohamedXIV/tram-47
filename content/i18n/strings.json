@@ -4,8 +4,8 @@
     "subtitle": "القاهرة ١٩٤٧",
     "locations": {
       "street": "شارع الحي",
-      "apartment": "شقتك",
-      "staircase": "المدخل"
+      "staircase": "سلم العمارة",
+      "apartment": "شقتك"
     },
     "timeSlots": {
       "morning": "الصباح",
@@ -57,22 +57,29 @@
     "interactables": {
       "tram_stop": "محطة ترام ٤٧",
       "tram_stop_work": "اركب ترام ٤٧ للعمل",
-      "building_door": "ادخل العمارة",
+      "building_door": "ادخل سلم العمارة",
       "amm_hassan": "كلم عم حسن",
+      "madame_amina": "كلم الست أمينة",
+      "nadia": "كلم الآنسة نادية",
       "newspaper_stand": "اقرأ الجورنال من الكشك",
       "zamalek_shop": "ادخل معرض الزمالك",
-      "apt_exit_door": "انزل الشارع",
+      "staircase_street_door": "انزل إلى الشارع",
+      "staircase_apt_door": "ادخل شقتك (الدور التاني)",
+      "apt_exit_door": "اخرج إلى السلم",
       "apt_bed_sleep": "نم ليوم جديد",
       "apt_bed_rest": "استرح للفترة التالية",
       "apt_newspaper_table": "اقرأ الجورنال"
     },
     "hints": {
-      "street": "تحرك بالأسهم أو A/D أو اضغط على أي مكان (محطة الترام، الباب، عم حسن، كشك الجرائد، معرض الزمالك) وتفاعل بزر E",
+      "street": "تحرك بالأسهم أو A/D أو اضغط على أي معلم أو شخصية (محطة الترام، الباب، الجيران، الكشك، معرض الزمالك) وتفاعل بزر E",
+      "staircase": "أنت في سلم العمارة · تفاعل مع الجيران أو اصعد لشقتك على اليمين أو انزل للشارع على الشمال",
       "apartment": "تحرك داخل شقتك نحو الباب أو السرير أو الجورنال على الترابيزة · أو فعّل «ترتيب الأثاث»",
       "furnish": "اختر قطعة أثاث ثم اضغط على أي مكان بالأرضية لنقلها"
     },
     "speakers": {
-      "amm_hassan": "عم حسن — البواب"
+      "amm_hassan": "عم حسن — البواب",
+      "madame_amina": "الست أمينة — جارة الدور الأول",
+      "nadia": "الآنسة نادية — رفيقة ترام ٤٧"
     },
     "expressions": {
       "smile_warm": "مبتسم بود",
@@ -162,8 +169,8 @@
     "subtitle": "Cairo 1947",
     "locations": {
       "street": "Neighborhood Street",
-      "apartment": "Your Apartment",
-      "staircase": "Staircase"
+      "staircase": "Building Staircase",
+      "apartment": "Your Apartment"
     },
     "timeSlots": {
       "morning": "Morning",
@@ -215,22 +222,29 @@
     "interactables": {
       "tram_stop": "Tram 47 Stop",
       "tram_stop_work": "Board Tram 47 to Work",
-      "building_door": "Enter Building",
+      "building_door": "Enter Building Staircase",
       "amm_hassan": "Talk to Amm Hassan",
+      "madame_amina": "Talk to Madame Amina",
+      "nadia": "Talk to Miss Nadia",
       "newspaper_stand": "Read Newspaper at Stand",
       "zamalek_shop": "Enter Zamalek Furnishings",
-      "apt_exit_door": "Go Down to Street",
+      "staircase_street_door": "Step Out to Street",
+      "staircase_apt_door": "Enter Your Flat (2nd Floor)",
+      "apt_exit_door": "Step Out to Staircase",
       "apt_bed_sleep": "Sleep Until Morning",
       "apt_bed_rest": "Rest Until Next Period",
       "apt_newspaper_table": "Read Newspaper"
     },
     "hints": {
-      "street": "Move with A/D, Arrows, or tap any landmark (Tram Stop, Door, Amm Hassan, Newsstand, Zamalek Shop) · Press E to interact",
+      "street": "Move with A/D, Arrows, or tap any landmark or neighbor (Tram Stop, Door, Newsstand, Zamalek Shop) · Press E to interact",
+      "staircase": "Building Staircase · Chat with neighbors, go right to your flat, or left back to the street",
       "apartment": "Walk to the door, bed, or newspaper on the radio table · Press E to interact, or toggle Arrange Room",
       "furnish": "Select a piece of furniture, then click any floor spot to place it"
     },
     "speakers": {
-      "amm_hassan": "Amm Hassan — Doorman"
+      "amm_hassan": "Amm Hassan — Doorman",
+      "madame_amina": "Madame Amina — 1st Floor Neighbor",
+      "nadia": "Miss Nadia — Tram 47 Commuter"
     },
     "expressions": {
       "smile_warm": "Warm Smile",

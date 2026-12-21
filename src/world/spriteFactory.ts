@@ -8,6 +8,8 @@ import {
   TransformNode,
 } from '@babylonjs/core';
 
+export type CharacterSpriteVariant = 'player' | 'bawab' | 'amina' | 'nadia';
+
 export interface Character2DRig {
   root: TransformNode;
   billboard: Mesh;
@@ -17,7 +19,7 @@ export interface Character2DRig {
 function drawCharacterTexture(
   scene: Scene,
   name: string,
-  variant: 'player' | 'bawab'
+  variant: CharacterSpriteVariant
 ): DynamicTexture {
   const tex = new DynamicTexture(name, { width: 256, height: 384 }, scene, true);
   const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
@@ -74,7 +76,7 @@ function drawCharacterTexture(
     ctx.moveTo(148, 40);
     ctx.lineTo(160, 68);
     ctx.stroke();
-  } else {
+  } else if (variant === 'bawab') {
     // Amm Hassan (Doorman) in warm galabeya, dark vest & wrapped turban
     ctx.fillStyle = '#c8b89b';
     ctx.beginPath();
@@ -105,6 +107,112 @@ function drawCharacterTexture(
     ctx.fill();
     ctx.fillStyle = '#8b1e24';
     ctx.fillRect(114, 46, 28, 10);
+  } else if (variant === 'amina') {
+    // Madame Amina — warm 1940s Cairo matriarch with burgundy shawl & cream dress
+    ctx.fillStyle = '#dfd3be';
+    ctx.beginPath();
+    ctx.moveTo(84, 134);
+    ctx.lineTo(172, 134);
+    ctx.lineTo(186, 354);
+    ctx.lineTo(70, 354);
+    ctx.closePath();
+    ctx.fill();
+
+    // Burgundy embroidered shawl
+    ctx.fillStyle = '#73292d';
+    ctx.beginPath();
+    ctx.moveTo(80, 126);
+    ctx.lineTo(176, 126);
+    ctx.lineTo(166, 214);
+    ctx.lineTo(90, 214);
+    ctx.closePath();
+    ctx.fill();
+
+    // Silver-streaked coiffed hair
+    ctx.fillStyle = '#5e5650';
+    ctx.beginPath();
+    ctx.arc(128, 86, 33, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Face
+    ctx.fillStyle = '#ddb38f';
+    ctx.beginPath();
+    ctx.arc(128, 94, 26, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Eyes & warm smile
+    ctx.fillStyle = '#28201b';
+    ctx.fillRect(117, 90, 5, 5);
+    ctx.fillRect(134, 90, 5, 5);
+    ctx.strokeStyle = '#7a3b34';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(128, 102, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+
+    // Shoes
+    ctx.fillStyle = '#261d18';
+    ctx.beginPath();
+    ctx.ellipse(110, 358, 15, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(146, 358, 15, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Nadia — 1947 modern Cairo young woman in tailored teal-navy midi coat & book
+    ctx.fillStyle = '#284952';
+    ctx.beginPath();
+    ctx.moveTo(92, 130);
+    ctx.lineTo(164, 130);
+    ctx.lineTo(178, 322);
+    ctx.lineTo(78, 322);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cream collar & belt
+    ctx.fillStyle = '#f2eadb';
+    ctx.beginPath();
+    ctx.moveTo(106, 128);
+    ctx.lineTo(150, 128);
+    ctx.lineTo(128, 162);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#1b2c32';
+    ctx.fillRect(92, 206, 72, 10);
+
+    // Legs & heels
+    ctx.fillStyle = '#cfa37e';
+    ctx.fillRect(108, 322, 14, 34);
+    ctx.fillRect(134, 322, 14, 34);
+    ctx.fillStyle = '#1f1916';
+    ctx.beginPath();
+    ctx.ellipse(115, 358, 14, 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(141, 358, 14, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Small leather book under arm
+    ctx.fillStyle = '#7e2f2b';
+    ctx.fillRect(148, 198, 22, 32);
+
+    // Wavy 1940s dark bob hair
+    ctx.fillStyle = '#231b17';
+    ctx.beginPath();
+    ctx.arc(128, 86, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(96, 86, 64, 34);
+
+    // Face
+    ctx.fillStyle = '#e5be9b';
+    ctx.beginPath();
+    ctx.arc(128, 94, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#201814';
+    ctx.fillRect(118, 90, 5, 5);
+    ctx.fillRect(133, 90, 5, 5);
+    ctx.strokeStyle = '#8b2f35';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(128, 102, 8, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
   }
 
   tex.hasAlpha = true;
@@ -119,7 +227,7 @@ function drawCharacterTexture(
 export function createGrounded2DCharacter(
   scene: Scene,
   name: string,
-  variant: 'player' | 'bawab'
+  variant: CharacterSpriteVariant
 ): Character2DRig {
   const root = new TransformNode(`${name}_root`, scene);
 

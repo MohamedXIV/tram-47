@@ -1,5 +1,7 @@
 import arrivalArInk from '../../story/ar/arrival_amm_hassan.ink?raw';
+import meetNadiaArInk from '../../story/ar/meet_nadia_tram.ink?raw';
 import arrivalEnInk from '../../story/en/arrival_amm_hassan.ink?raw';
+import meetNadiaEnInk from '../../story/en/meet_nadia_tram.ink?raw';
 import type {
   CharacterBelief,
   Language,
@@ -7,7 +9,12 @@ import type {
   TimeSlot,
 } from '../sim/types';
 import { InkSceneRunner } from './inkRunner';
-import type { DialoguePool, DialoguePoolEntry, Storylet, StoryletCatalog } from './schema';
+import type {
+  DialoguePool,
+  DialoguePoolEntry,
+  Storylet,
+  StoryletCatalog,
+} from './schema';
 import { selectStorylet } from './storylets';
 import { selectDialogueLine } from './utilityPool';
 
@@ -28,6 +35,16 @@ export const AUTHORED_INK_SCENES: readonly InkSceneDescriptor[] = [
     sources: {
       ar: arrivalArInk,
       en: arrivalEnInk,
+    },
+  },
+  {
+    id: 'meet_nadia_tram',
+    speakerId: 'nadia',
+    locations: ['street', 'staircase'],
+    excludesFlags: ['met_nadia'],
+    sources: {
+      ar: meetNadiaArInk,
+      en: meetNadiaEnInk,
     },
   },
 ] as const;

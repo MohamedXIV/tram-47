@@ -1,6 +1,6 @@
 export type Language = 'ar' | 'en';
 export type VisualMode = 'monochrome' | 'color';
-export type LocationId = 'street' | 'apartment';
+export type LocationId = 'street' | 'staircase' | 'apartment';
 export type TimeSlot = 'morning' | 'commute' | 'work' | 'evening' | 'night';
 export type SaveSlotId = 1 | 2 | 3;
 
@@ -12,6 +12,7 @@ export const TIME_SLOTS: readonly TimeSlot[] = [
   'night',
 ] as const;
 
+export type NpcId = 'amm_hassan' | 'madame_amina' | 'nadia';
 export type ExpressionId = 'smile_warm' | 'curious' | 'knowing' | 'encouraging';
 
 export type InteractionChannel = 'in_person' | 'phone';
@@ -20,8 +21,12 @@ export type InteractableId =
   | 'tram_stop'
   | 'building_door'
   | 'amm_hassan'
+  | 'madame_amina'
+  | 'nadia'
   | 'newspaper_stand'
   | 'zamalek_shop'
+  | 'staircase_street_door'
+  | 'staircase_apt_door'
   | 'apt_exit_door'
   | 'apt_bed'
   | 'apt_newspaper_table';

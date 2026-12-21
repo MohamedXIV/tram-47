@@ -1,6 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import { z } from 'zod';
-import { TimeSlotSchema } from '../narrative/schema';
+import { LocationSchema, TimeSlotSchema } from '../narrative/schema';
 import type { SaveSlotId, SimulationState } from '../sim/types';
 
 export const SAVE_SCHEMA_VERSION = 1;
@@ -24,7 +24,7 @@ export const WorldEventSchema = z.object({
   type: z.string().min(1),
   day: z.number().int().positive(),
   timeSlot: TimeSlotSchema,
-  location: z.enum(['street', 'apartment']),
+  location: LocationSchema,
   actors: z.array(z.string()),
   witnesses: z.array(z.string()),
   tags: z.array(z.string()),
@@ -68,7 +68,7 @@ export const SimulationSnapshotSchema = z.object({
     seenLineIds: z.array(z.string()),
     dialogueSeed: z.number().int(),
     lastReadPaperDay: z.number().int().nonnegative(),
-    location: z.enum(['street', 'apartment']),
+    location: LocationSchema,
     furniture: z.array(FurnitureItemSchema).min(1),
     language: z.enum(['ar', 'en']),
     visualMode: z.enum(['monochrome', 'color']),
