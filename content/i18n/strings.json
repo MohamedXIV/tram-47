@@ -1,0 +1,94 @@
+{
+  "ar": {
+    "gameTitle": "ترام ٤٧",
+    "subtitle": "القاهرة — ١٩٤٧",
+    "locations": {
+      "street": "شارع الحي — محطة الترام",
+      "apartment": "شقتك — الدور الثاني"
+    },
+    "timeSlots": {
+      "morning": "الصباح",
+      "afternoon": "العصر",
+      "evening": "المساء"
+    },
+    "visualMode": {
+      "monochrome": "أبيض وأسود",
+      "color": "ملون"
+    },
+    "actions": {
+      "switchLang": "EN",
+      "enterApartment": "ادخل العمارة",
+      "exitToStreet": "انزل الشارع",
+      "talkToNpc": "كلم عم حسن",
+      "furnishMode": "ترتيب الأثاث",
+      "exitFurnish": "إنهاء الترتيب",
+      "closeDialogue": "متابعة",
+      "anotherLine": "كلام تاني"
+    },
+    "hints": {
+      "street": "تحرك بالأسهم أو A/D أو اضغط على الرصيف • اضغط على عم حسن أو باب العمارة",
+      "apartment": "تحرك داخل الشقة • فعّل «ترتيب الأثاث» ثم اختر قطعة واضغط على الأرضية لنقلها",
+      "furnish": "اختر قطعة أثاث (الراديو أو الكرسي أو السجادة) ثم اضغط على أي مكان بالأرضية"
+    },
+    "speakers": {
+      "amm_hassan": "عم حسن — البواب"
+    },
+    "expressions": {
+      "smile_warm": "مبتسم بود",
+      "curious": "متسائل",
+      "knowing": "بابتسامة عارفة",
+      "encouraging": "مشجع"
+    },
+    "furniture": {
+      "radio_table": "ترابيزة الراديو",
+      "armchair": "كرسي فوتيه",
+      "rug": "سجادة الصالون"
+    }
+  },
+  "en": {
+    "gameTitle": "Tram 47",
+    "subtitle": "Cairo — 1947",
+    "locations": {
+      "street": "Neighborhood Street — Tram Stop",
+      "apartment": "Your Apartment — 2nd Floor"
+    },
+    "timeSlots": {
+      "morning": "Morning",
+      "afternoon": "Afternoon",
+      "evening": "Evening"
+    },
+    "visualMode": {
+      "monochrome": "Monochrome",
+      "color": "Full Color"
+    },
+    "actions": {
+      "switchLang": "عربي",
+      "enterApartment": "Enter Building",
+      "exitToStreet": "Go to Street",
+      "talkToNpc": "Talk to Amm Hassan",
+      "furnishMode": "Arrange Room",
+      "exitFurnish": "Done Arranging",
+      "closeDialogue": "Continue",
+      "anotherLine": "Chat More"
+    },
+    "hints": {
+      "street": "Move with A/D, Arrows, or tap the sidewalk • Click Amm Hassan or the building door",
+      "apartment": "Walk around your room • Toggle Arrange Room to select and move furniture on the floor",
+      "furnish": "Select a piece of furniture (Radio, Armchair, or Rug), then click any floor spot to place it"
+    },
+    "speakers": {
+      "amm_hassan": "Amm Hassan — Doorman"
+    },
+    "expressions": {
+      "smile_warm": "Warm Smile",
+      "curious": "Curious",
+      "knowing": "Knowing Look",
+      "encouraging": "Encouraging"
+    },
+    "furniture": {
+      "radio_table": "Radio Table",
+      "armchair": "Armchair",
+      "rug": "Parlor Rug"
+    }
+  }
+}

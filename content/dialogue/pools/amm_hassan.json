@@ -1,0 +1,71 @@
+{
+  "speakerId": "amm_hassan",
+  "entries": [
+    {
+      "id": "bawab_morning_newspaper_01",
+      "speaker": "amm_hassan",
+      "act": "greet",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning"],
+        "requiresFlags": ["unemployed"]
+      },
+      "weights": { "base": 12, "moodBonus": { "warm": 4 } },
+      "cooldownDays": 2,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "صباح الفل يا أفندي! الجورنال لسه واصل طازة من عند بائع الناصية، إن شاء الله تلاقي في باب الوظائف الخالية حاجة تليق بمقامك النهارده.",
+        "en": "Good morning, Effendi! The morning paper just arrived from the corner vendor—here's hoping today's classifieds hold a post worthy of you."
+      }
+    },
+    {
+      "id": "bawab_tram_comment_02",
+      "speaker": "amm_hassan",
+      "act": "smalltalk",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "afternoon", "evening"]
+      },
+      "weights": { "base": 10, "moodBonus": { "warm": 2 } },
+      "cooldownDays": 1,
+      "expression": "knowing",
+      "text": {
+        "ar": "ترام ٤٧ ده يا ابني مواعيده زي الساعة السويسري... بس لو اتأخرت عليه دقيقتين، هتستنى اللي بعده وانت بتشرب كوباية شاي على القهوة.",
+        "en": "Tram 47 runs like a Swiss watch, son—though if you miss it by two minutes, you'll have plenty of time for a glass of tea at the café."
+      }
+    },
+    {
+      "id": "bawab_apartment_welcome_03",
+      "speaker": "amm_hassan",
+      "act": "comfort",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "afternoon", "evening"],
+        "requiresFlags": ["visited_apartment"]
+      },
+      "weights": { "base": 14, "moodBonus": { "warm": 5 } },
+      "cooldownDays": 2,
+      "expression": "encouraging",
+      "text": {
+        "ar": "إيه رأيك في الأوضة فوق؟ لسه فاضية شوية، بس بكرة تفرشها وتجيب راديو يملى العمارة غُنا، وأم كلثوم تسمّع الشارع كله!",
+        "en": "How do you like the room upstairs? A bit bare now, I know, but soon you'll furnish it and get a radio—fill the whole building with music!"
+      }
+    },
+    {
+      "id": "bawab_neighbors_hint_04",
+      "speaker": "amm_hassan",
+      "act": "gossip",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "afternoon", "evening"]
+      },
+      "weights": { "base": 9 },
+      "cooldownDays": 2,
+      "expression": "curious",
+      "text": {
+        "ar": "العمارة دي هادية وأهلها طيبين يا أفندي... الدور الأول فيه الست أمينة، والآنسة نادية بنتها بتركب الترام كل صبحية، هتتعرف على الكل في يومين.",
+        "en": "This building is quiet and full of good folk, Effendi. Madame Amina lives on the first floor, and her daughter Nadia catches the morning tram—you'll know everyone in two days."
+      }
+    }
+  ]
+}
