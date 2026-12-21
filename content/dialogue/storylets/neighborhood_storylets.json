@@ -1,0 +1,210 @@
+{
+  "storylets": [
+    {
+      "id": "storylet_first_job_hired",
+      "speaker": "amm_hassan",
+      "priority": 90,
+      "once": true,
+      "expression": "curious",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute", "work", "evening"],
+        "requiresFlags": ["employed", "met_amm_hassan_intro"],
+        "excludesBeliefs": [
+          {
+            "observerId": "amm_hassan",
+            "proposition": "knows_player_employed"
+          }
+        ]
+      },
+      "opening": {
+        "ar": "شايف البدلة مكوية والطربوش مظبوط النهارده يا أفندي! خير، قبلوك في الوظيفة اللي في الجورنال؟",
+        "en": "Pressed suit and crisp spirits today, Effendi! Good news—did they appoint you to the post from the classifieds?"
+      },
+      "choices": [
+        {
+          "id": "share_good_news",
+          "label": {
+            "ar": "أيوة يا عم حسن، الحمد لله استلمت الشغل خلاص!",
+            "en": "Yes, Amm Hassan—I have officially been appointed!"
+          },
+          "reply": {
+            "ar": "ألف مبروك يا سيدي! خلاص، محطة ترام ٤٧ على الشمال مستنياك كل صبح، وأنا هصحّيلك العمارة بدري عشان ما يفوتكش الترام.",
+            "en": "A thousand congratulations! The Tram 47 stop on the left awaits you every morning—I will make sure you never miss the bell."
+          },
+          "replyExpression": "encouraging",
+          "effects": [
+            {
+              "type": "record_belief",
+              "observerId": "amm_hassan",
+              "proposition": "knows_player_employed",
+              "value": true,
+              "source": "told",
+              "confidence": 1
+            },
+            {
+              "type": "adjust_relationship",
+              "fromId": "amm_hassan",
+              "toId": "player",
+              "familiarityDelta": 8,
+              "trustDelta": 6
+            }
+          ]
+        },
+        {
+          "id": "stay_modest",
+          "label": {
+            "ar": "ادعيلي بس، أول أسبوع دايماً فيه دوشة ورق وموظفين.",
+            "en": "Wish me luck—the first week is always full of dossiers and clerks."
+          },
+          "reply": {
+            "ar": "المصالح الحكومية والشركات كده يا أفندي، الختم أهم من القلم! ربنا يعينك وتفرحنا بأول قبض.",
+            "en": "Cairo offices are always like that, Effendi—the rubber stamp rules all! May you sail through to your first payday."
+          },
+          "replyExpression": "knowing",
+          "effects": [
+            {
+              "type": "record_belief",
+              "observerId": "amm_hassan",
+              "proposition": "knows_player_employed",
+              "value": true,
+              "source": "told",
+              "confidence": 0.95
+            },
+            {
+              "type": "adjust_relationship",
+              "fromId": "amm_hassan",
+              "toId": "player",
+              "familiarityDelta": 6,
+              "respectDelta": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "storylet_first_shift_return",
+      "speaker": "amm_hassan",
+      "priority": 85,
+      "once": true,
+      "expression": "smile_warm",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["evening", "night"],
+        "requiresFlags": ["completed_first_shift", "met_amm_hassan_intro"]
+      },
+      "opening": {
+        "ar": "حمد الله على السلامة يا أفندي! باين على وشك تعب أول يوم شغل... بس تعب شريف. أخبار المكتب إيه؟",
+        "en": "Welcome back, Effendi! You have the honest fatigue of a first office shift. How did the desk treat you?"
+      },
+      "choices": [
+        {
+          "id": "laugh_about_dossiers",
+          "label": {
+            "ar": "الختم شغال طول الصبح، بس الجو لطيف والقبض وصل!",
+            "en": "Stamping dossiers all morning, yet the banter was lively and the wages came through!"
+          },
+          "reply": {
+            "ar": "هي دي أصول القاهرة يا سيدي: شوية ضحك مع كوباية شاي، واليوم يعدي هوا. اطلع ارتاح في شقتك أو بص على معرض الزمالك.",
+            "en": "That is the Cairo way: a bit of laughter over a glass of tea, and the shift flies by. Head upstairs to rest, or window-shop at Zamalek Furnishings."
+          },
+          "replyExpression": "smile_warm",
+          "effects": [
+            {
+              "type": "record_belief",
+              "observerId": "amm_hassan",
+              "proposition": "knows_player_enjoys_work",
+              "value": true,
+              "source": "told",
+              "confidence": 0.9
+            },
+            {
+              "type": "adjust_relationship",
+              "fromId": "amm_hassan",
+              "toId": "player",
+              "familiarityDelta": 8,
+              "affectionDelta": 5
+            },
+            {
+              "type": "adjust_energy",
+              "delta": 4
+            }
+          ]
+        },
+        {
+          "id": "ask_about_neighbors",
+          "label": {
+            "ar": "الشغل ماشي كويس، بس عايز أتعرف على الجيران قريب.",
+            "en": "Work went well, though I would love to get to know the neighbors soon."
+          },
+          "reply": {
+            "ar": "الست أمينة في الدور الأول قلبها أبيض زي الفل، والآنسة نادية بتاخد نفس ترام ٤٧ الصبح... مسيركم تتقابلوا على السلم قريب!",
+            "en": "Madame Amina on the first floor has a heart of gold, and Miss Nadia takes the very same morning Tram 47—you are bound to cross paths on the staircase soon!"
+          },
+          "replyExpression": "knowing",
+          "effects": [
+            {
+              "type": "add_flag",
+              "flag": "heard_about_amina_and_nadia"
+            },
+            {
+              "type": "adjust_relationship",
+              "fromId": "amm_hassan",
+              "toId": "player",
+              "familiarityDelta": 7,
+              "trustDelta": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "storylet_new_furniture_delivery",
+      "speaker": "amm_hassan",
+      "priority": 75,
+      "once": true,
+      "expression": "knowing",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute", "work", "evening", "night"],
+        "requiresAnyFlags": ["owns_brass_lamp", "owns_bookshelf", "owns_gramophone"],
+        "requiresFlags": ["met_amm_hassan_intro"]
+      },
+      "opening": {
+        "ar": "يا سلام يا أفندي! شفت عمال معرض الزمالك طالعين بالقطعة الجديدة على السلم... الشقة في الدور التاني بقت تحفة فنية!",
+        "en": "Splendid taste, Effendi! I saw the Zamalek Furnishings porters carrying your new piece upstairs—your second-floor flat is turning into a proper salon!"
+      },
+      "choices": [
+        {
+          "id": "thank_delivery_help",
+          "label": {
+            "ar": "تسلم يا عم حسن، ذوقك حلو وواحدة واحدة نفرش الشقة كلها.",
+            "en": "Thank you, Amm Hassan—little by little, the flat is starting to feel like home."
+          },
+          "reply": {
+            "ar": "تتهنى بيها يا أفندي! البيت اللي فيه نور وذوق يفتح النفس بعد تعب اليوم.",
+            "en": "May you enjoy it in good health, Effendi! A room with warmth and character restores the spirit after a long day."
+          },
+          "replyExpression": "smile_warm",
+          "effects": [
+            {
+              "type": "record_belief",
+              "observerId": "amm_hassan",
+              "proposition": "knows_player_furnishing_flat",
+              "value": true,
+              "source": "witnessed",
+              "confidence": 1
+            },
+            {
+              "type": "adjust_relationship",
+              "fromId": "amm_hassan",
+              "toId": "player",
+              "familiarityDelta": 6,
+              "respectDelta": 6
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

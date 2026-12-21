@@ -1,17 +1,22 @@
 import { create } from 'zustand';
 import ammHassanRaw from '../../content/dialogue/pools/amm_hassan.json';
+import storyletsRaw from '../../content/dialogue/storylets/neighborhood_storylets.json';
 import strings from '../../content/i18n/strings.json';
 import furnitureShopRaw from '../../content/items/furniture_shop.json';
 import officeContentRaw from '../../content/jobs/office_dossiers.json';
 import starterJobsRaw from '../../content/jobs/starter_jobs.json';
 import newspaperRaw from '../../content/newspaper/editions.json';
+import type { InkSceneRunner } from '../narrative/inkRunner';
 import {
   DialoguePoolSchema,
   FurnitureShopCatalogSchema,
   JobCatalogSchema,
   NewspaperContentSchema,
   OfficeContentSchema,
+  type Storylet,
+  StoryletCatalogSchema,
 } from '../narrative/schema';
+import { resolveConversationLayer } from '../narrative/storyDirector';
 import { selectDialogueLine } from '../narrative/utilityPool';
 import { advanceTimeSlot, formatPiasters, toArabicDigits } from '../sim/clock';
 import {
@@ -27,8 +32,10 @@ import {
   RETURN_TO_STREET_POSITION,
   SPAWN_POSITIONS,
 } from '../sim/interactions';
+import { applyNarrativeEffects, recordWorldEvent } from '../sim/ledgers';
 import type {
   ActiveDialogue,
+  CharacterBelief,
   FurnitureId,
   FurnitureItem,
   FurnitureShopItem,
@@ -39,13 +46,16 @@ import type {
   LocationId,
   OfficeShiftSummary,
   Point2D,
+  RelationshipRecord,
   SimulationState,
   StatusNotice,
   TimeSlot,
   VisualMode,
+  WorldEvent,
 } from '../sim/types';
 
 export const ammHassanPool = DialoguePoolSchema.parse(ammHassanRaw);
+export const neighborhoodStorylets = StoryletCatalogSchema.parse(storyletsRaw);
 export const starterJobsCatalog: JobDefinition[] =
   JobCatalogSchema.parse(starterJobsRaw).jobs;
 export const newspaperContent = NewspaperContentSchema.parse(newspaperRaw);
@@ -54,6 +64,11 @@ export const furnitureShopCatalog: FurnitureShopItem[] =
   FurnitureShopCatalogSchema.parse(furnitureShopRaw).items;
 
 let noticeSeq = 1;
+let eventSeq = 1;
+
+// Active ephemeral runtime handles (never serialized into Dexie saves)
+let activeInkRunner: { sceneId: string; runner: InkSceneRunner } | null = null;
+let activeStorylet: Storylet | null = null;
 
 function extractSimulationState(state: GameStoreState): SimulationState {
   return {
@@ -76,6 +91,19 @@ function extractSimulationState(state: GameStoreState): SimulationState {
     furniture: state.furniture.map((item) => ({ ...item })),
     language: state.language,
     visualMode: state.visualMode,
+    events: state.events.map((e) => ({
+      ...e,
+      actors: [...e.actors],
+      witnesses: [...e.witnesses],
+      tags: [...e.tags],
+    })),
+    beliefs: state.beliefs.map((b) => ({ ...b })),
+    relationships: state.relationships.map((r) => ({
+      ...r,
+      tags: [...r.tags],
+    })),
+    completedInkScenes: [...state.completedInkScenes],
+    completedStoryletIds: [...state.completedStoryletIds],
   };
 }
 
@@ -100,6 +128,11 @@ interface GameStoreState {
   seenLineIds: string[];
   dialogueSeed: number;
   lastReadPaperDay: number;
+  events: WorldEvent[];
+  beliefs: CharacterBelief[];
+  relationships: RelationshipRecord[];
+  completedInkScenes: string[];
+  completedStoryletIds: string[];
   activeDialogue: ActiveDialogue | null;
   newspaperOpen: boolean;
   officeOpen: boolean;
@@ -136,6 +169,7 @@ interface GameStoreState {
   applyForJob: (jobId: string) => void;
   payRent: () => boolean;
   talkToAmmHassan: () => void;
+  selectDialogueChoice: (choiceIndex: number) => void;
   continueDialogue: () => void;
   closeDialogue: () => void;
   toggleFurnishMode: () => void;
@@ -168,6 +202,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   seenLineIds: [],
   dialogueSeed: 47,
   lastReadPaperDay: 0,
+  events: [],
+  beliefs: [],
+  relationships: [],
+  completedInkScenes: [],
+  completedStoryletIds: [],
   activeDialogue: null,
   newspaperOpen: false,
   officeOpen: false,
@@ -293,7 +332,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
   },
 
-  setLocation: (loc) =>
+  setLocation: (loc) => {
+    activeInkRunner = null;
+    activeStorylet = null;
     set((state) => {
       const nextFlags =
         loc === 'apartment' && !state.flags.includes('visited_apartment')
@@ -312,7 +353,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         furnishMode: false,
         selectedFurnitureId: null,
       };
-    }),
+    });
+  },
 
   advanceTime: () => {
     const state = get();
@@ -351,6 +393,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     } else if (result.completedWorkPreview) {
       notice = { id: noticeSeq++, text: t.notices.workPreview, tone: 'success' };
     }
+
+    activeInkRunner = null;
+    activeStorylet = null;
 
     set({
       day: result.day,
@@ -419,6 +464,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       : [...state.flags, 'completed_first_shift'];
     const earnedText = formatPiasters(summary.totalEarnedPiasters, state.language);
 
+    const nextEvents = recordWorldEvent(state.events, {
+      id: `evt_shift_${state.day}_${eventSeq++}`,
+      type: 'office_shift_completed',
+      day: state.day,
+      timeSlot: 'work',
+      location: 'street',
+      actors: ['player'],
+      witnesses: ['player'],
+      tags: ['work', summary.jobId],
+    });
+
     set({
       piasters: state.piasters + summary.totalEarnedPiasters,
       energy: Math.max(10, Math.min(100, state.energy + summary.energyDelta)),
@@ -426,6 +482,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       shiftsCompleted: state.shiftsCompleted + 1,
       timeSlot: 'evening',
       flags: nextFlags,
+      events: nextEvents,
       officeOpen: false,
       statusNotice: {
         id: noticeSeq++,
@@ -470,6 +527,17 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       ? state.flags
       : [...state.flags, `owns_${itemId}`];
 
+    const nextEvents = recordWorldEvent(state.events, {
+      id: `evt_buy_${itemId}_${eventSeq++}`,
+      type: 'furniture_purchased',
+      day: state.day,
+      timeSlot: state.timeSlot,
+      location: 'street',
+      actors: ['player'],
+      witnesses: ['player', 'amm_hassan'],
+      tags: ['shopping', itemId],
+    });
+
     set({
       piasters: state.piasters - item.pricePiasters,
       furniture: [
@@ -478,6 +546,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       ],
       selectedFurnitureId: item.id,
       flags: nextFlags,
+      events: nextEvents,
       statusNotice: {
         id: noticeSeq++,
         text: `${t.notices.boughtFurniturePrefix} ${item.name[state.language]}`,
@@ -507,10 +576,22 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     const nextFlags = applyJobFlags(state.flags, starterJobsCatalog, job);
     const t = strings[state.language];
 
+    const nextEvents = recordWorldEvent(state.events, {
+      id: `evt_job_${job.id}_${eventSeq++}`,
+      type: 'job_hired',
+      day: state.day,
+      timeSlot: state.timeSlot,
+      location: state.location,
+      actors: ['player'],
+      witnesses: ['player'],
+      tags: ['career', job.id],
+    });
+
     set({
       activeJobId: job.id,
       jobHiredDay: state.day,
       flags: nextFlags,
+      events: nextEvents,
       statusNotice: {
         id: noticeSeq++,
         text: `${t.notices.hiredPrefix} ${job.title[state.language]}`,
@@ -555,17 +636,104 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   talkToAmmHassan: () => {
     const state = get();
-    const picked = selectDialogueLine(ammHassanPool, {
+    activeInkRunner = null;
+    activeStorylet = null;
+
+    const resolution = resolveConversationLayer({
+      speakerId: 'amm_hassan',
+      language: state.language,
       location: 'street',
       timeSlot: state.timeSlot,
       day: state.day,
       mood: 'warm',
       flags: state.flags,
+      beliefs: state.beliefs,
       seenLineIds: state.seenLineIds,
+      completedInkScenes: state.completedInkScenes,
+      completedStoryletIds: state.completedStoryletIds,
       seed: state.dialogueSeed,
+      storyletCatalog: neighborhoodStorylets,
+      pool: ammHassanPool,
     });
-    if (!picked) return;
 
+    if (!resolution) return;
+
+    if (resolution.layer === 'ink') {
+      const step = resolution.runner.step();
+      activeInkRunner = step.done
+        ? null
+        : { sceneId: resolution.sceneId, runner: resolution.runner };
+
+      const mutated = applyNarrativeEffects(
+        {
+          day: state.day,
+          energy: state.energy,
+          piasters: state.piasters,
+          flags: state.flags,
+          beliefs: state.beliefs,
+          relationships: state.relationships,
+        },
+        step.effects
+      );
+
+      const nextCompletedInk =
+        step.done && !state.completedInkScenes.includes(resolution.sceneId)
+          ? [...state.completedInkScenes, resolution.sceneId]
+          : state.completedInkScenes;
+
+      set({
+        ...mutated,
+        completedInkScenes: nextCompletedInk,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        savesOpen: false,
+        activeDialogue: {
+          lineId: `${resolution.sceneId}_0`,
+          speakerId: step.speakerId,
+          expression: step.expression,
+          text: { ar: step.text, en: step.text },
+          layer: 'ink',
+          sceneId: resolution.sceneId,
+          choices: step.choices.map((c) => ({
+            id: `ink_choice_${c.index}`,
+            index: c.index,
+            label: { ar: c.text, en: c.text },
+          })),
+          canContinue: step.canContinue,
+        },
+      });
+      return;
+    }
+
+    if (resolution.layer === 'storylet') {
+      const st = resolution.storylet;
+      activeStorylet = st;
+      set({
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        savesOpen: false,
+        activeDialogue: {
+          lineId: st.id,
+          speakerId: st.speaker,
+          expression: st.expression,
+          text: st.opening,
+          layer: 'storylet',
+          sceneId: st.id,
+          choices: st.choices.map((c, idx) => ({
+            id: c.id,
+            index: idx,
+            label: c.label,
+          })),
+          canContinue: false,
+        },
+      });
+      return;
+    }
+
+    // Layer C: Utility-Scored Local Pool
+    const picked = resolution.entry;
     const updatedSeen = state.seenLineIds.includes(picked.id)
       ? [picked.id]
       : [...state.seenLineIds, picked.id];
@@ -582,19 +750,187 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         speakerId: picked.speaker,
         expression: picked.expression,
         text: picked.text,
+        layer: 'pool',
       },
     });
+  },
+
+  selectDialogueChoice: (choiceIndex) => {
+    const state = get();
+    if (!state.activeDialogue) return;
+
+    if (state.activeDialogue.layer === 'ink' && activeInkRunner) {
+      const { sceneId, runner } = activeInkRunner;
+      const step = runner.choose(choiceIndex);
+      const mutated = applyNarrativeEffects(
+        {
+          day: state.day,
+          energy: state.energy,
+          piasters: state.piasters,
+          flags: state.flags,
+          beliefs: state.beliefs,
+          relationships: state.relationships,
+        },
+        step.effects
+      );
+
+      if (step.done) {
+        activeInkRunner = null;
+      }
+
+      const nextCompletedInk =
+        step.done && !state.completedInkScenes.includes(sceneId)
+          ? [...state.completedInkScenes, sceneId]
+          : state.completedInkScenes;
+
+      set({
+        ...mutated,
+        completedInkScenes: nextCompletedInk,
+        activeDialogue: {
+          lineId: `${sceneId}_choice_${choiceIndex}`,
+          speakerId: step.speakerId,
+          expression: step.expression,
+          text: { ar: step.text, en: step.text },
+          layer: 'ink',
+          sceneId,
+          choices: step.choices.map((c) => ({
+            id: `ink_choice_${c.index}`,
+            index: c.index,
+            label: { ar: c.text, en: c.text },
+          })),
+          canContinue: step.canContinue,
+        },
+      });
+      return;
+    }
+
+    if (state.activeDialogue.layer === 'storylet' && activeStorylet) {
+      const st = activeStorylet;
+      const choice = st.choices[choiceIndex];
+      if (!choice) return;
+      activeStorylet = null;
+
+      const mutated = applyNarrativeEffects(
+        {
+          day: state.day,
+          energy: state.energy,
+          piasters: state.piasters,
+          flags: state.flags,
+          beliefs: state.beliefs,
+          relationships: state.relationships,
+        },
+        choice.effects
+      );
+
+      const nextCompletedStorylets = state.completedStoryletIds.includes(st.id)
+        ? state.completedStoryletIds
+        : [...state.completedStoryletIds, st.id];
+
+      set({
+        ...mutated,
+        completedStoryletIds: nextCompletedStorylets,
+        activeDialogue: {
+          lineId: `${st.id}_${choice.id}`,
+          speakerId: st.speaker,
+          expression: choice.replyExpression,
+          text: choice.reply,
+          layer: 'storylet',
+          sceneId: st.id,
+          choices: [],
+          canContinue: false,
+        },
+      });
+    }
   },
 
   continueDialogue: () => {
     const state = get();
     if (!state.activeDialogue) return;
+
+    if (
+      state.activeDialogue.layer === 'ink' &&
+      activeInkRunner &&
+      state.activeDialogue.canContinue
+    ) {
+      const { sceneId, runner } = activeInkRunner;
+      const step = runner.step();
+      const mutated = applyNarrativeEffects(
+        {
+          day: state.day,
+          energy: state.energy,
+          piasters: state.piasters,
+          flags: state.flags,
+          beliefs: state.beliefs,
+          relationships: state.relationships,
+        },
+        step.effects
+      );
+
+      if (step.done) {
+        activeInkRunner = null;
+      }
+
+      const nextCompletedInk =
+        step.done && !state.completedInkScenes.includes(sceneId)
+          ? [...state.completedInkScenes, sceneId]
+          : state.completedInkScenes;
+
+      set({
+        ...mutated,
+        completedInkScenes: nextCompletedInk,
+        activeDialogue: {
+          lineId: `${sceneId}_cont_${state.dialogueSeed}`,
+          speakerId: step.speakerId,
+          expression: step.expression,
+          text: { ar: step.text, en: step.text },
+          layer: 'ink',
+          sceneId,
+          choices: step.choices.map((c) => ({
+            id: `ink_choice_${c.index}`,
+            index: c.index,
+            label: { ar: c.text, en: c.text },
+          })),
+          canContinue: step.canContinue,
+        },
+      });
+      return;
+    }
+
     if (state.activeDialogue.speakerId === 'amm_hassan') {
-      get().talkToAmmHassan();
+      const picked = selectDialogueLine(ammHassanPool, {
+        location: 'street',
+        timeSlot: state.timeSlot,
+        day: state.day,
+        mood: 'warm',
+        flags: state.flags,
+        seenLineIds: state.seenLineIds,
+        seed: state.dialogueSeed,
+      });
+      if (!picked) return;
+
+      const updatedSeen = state.seenLineIds.includes(picked.id)
+        ? [picked.id]
+        : [...state.seenLineIds, picked.id];
+
+      set({
+        dialogueSeed: state.dialogueSeed + 1,
+        seenLineIds: updatedSeen,
+        activeDialogue: {
+          lineId: picked.id,
+          speakerId: picked.speaker,
+          expression: picked.expression,
+          text: picked.text,
+          layer: 'pool',
+        },
+      });
     }
   },
 
-  closeDialogue: () => set({ activeDialogue: null }),
+  closeDialogue: () => {
+    activeInkRunner = null;
+    activeStorylet = null;
+    set({ activeDialogue: null });
+  },
 
   toggleFurnishMode: () =>
     set((state) => {
@@ -623,7 +959,9 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
 
   getSimulationSnapshot: () => extractSimulationState(get()),
 
-  restoreSimulationState: (snapshot) =>
+  restoreSimulationState: (snapshot) => {
+    activeInkRunner = null;
+    activeStorylet = null;
     set({
       language: snapshot.language,
       visualMode: snapshot.visualMode,
@@ -646,6 +984,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       dialogueSeed: snapshot.dialogueSeed,
       lastReadPaperDay: snapshot.lastReadPaperDay,
       furniture: snapshot.furniture.map((item) => ({ ...item })),
+      events: (snapshot.events ?? []).map((e) => ({
+        ...e,
+        actors: [...e.actors],
+        witnesses: [...e.witnesses],
+        tags: [...e.tags],
+      })),
+      beliefs: (snapshot.beliefs ?? []).map((b) => ({ ...b })),
+      relationships: (snapshot.relationships ?? []).map((r) => ({
+        ...r,
+        tags: [...r.tags],
+      })),
+      completedInkScenes: [...(snapshot.completedInkScenes ?? [])],
+      completedStoryletIds: [...(snapshot.completedStoryletIds ?? [])],
       activeDialogue: null,
       newspaperOpen: false,
       officeOpen: false,
@@ -653,5 +1004,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       savesOpen: false,
       furnishMode: false,
       selectedFurnitureId: null,
-    }),
+    });
+  },
 }));

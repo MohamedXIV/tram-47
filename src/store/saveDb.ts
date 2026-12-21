@@ -19,6 +19,36 @@ export const FurnitureItemSchema = z.object({
   z: z.number().finite(),
 });
 
+export const WorldEventSchema = z.object({
+  id: z.string().min(1),
+  type: z.string().min(1),
+  day: z.number().int().positive(),
+  timeSlot: TimeSlotSchema,
+  location: z.enum(['street', 'apartment']),
+  actors: z.array(z.string()),
+  witnesses: z.array(z.string()),
+  tags: z.array(z.string()),
+});
+
+export const CharacterBeliefSchema = z.object({
+  observerId: z.string().min(1),
+  proposition: z.string().min(1),
+  value: z.union([z.string(), z.boolean(), z.number()]),
+  source: z.enum(['witnessed', 'told', 'newspaper', 'rumor']),
+  confidence: z.number().min(0).max(1),
+  observedDay: z.number().int().positive(),
+});
+
+export const RelationshipRecordSchema = z.object({
+  fromId: z.string().min(1),
+  toId: z.string().min(1),
+  familiarity: z.number().min(0).max(100),
+  affection: z.number().min(-100).max(100),
+  trust: z.number().min(-100).max(100),
+  respect: z.number().min(-100).max(100),
+  tags: z.array(z.string()),
+});
+
 export const SimulationSnapshotSchema = z.object({
   schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
   savedAt: z.string().min(1),
@@ -42,6 +72,11 @@ export const SimulationSnapshotSchema = z.object({
     furniture: z.array(FurnitureItemSchema).min(1),
     language: z.enum(['ar', 'en']),
     visualMode: z.enum(['monochrome', 'color']),
+    events: z.array(WorldEventSchema).default([]),
+    beliefs: z.array(CharacterBeliefSchema).default([]),
+    relationships: z.array(RelationshipRecordSchema).default([]),
+    completedInkScenes: z.array(z.string()).default([]),
+    completedStoryletIds: z.array(z.string()).default([]),
   }),
 });
 
@@ -103,6 +138,19 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       furniture: state.furniture.map((f) => ({ ...f })),
       language: state.language,
       visualMode: state.visualMode,
+      events: (state.events ?? []).map((e) => ({
+        ...e,
+        actors: [...e.actors],
+        witnesses: [...e.witnesses],
+        tags: [...e.tags],
+      })),
+      beliefs: (state.beliefs ?? []).map((b) => ({ ...b })),
+      relationships: (state.relationships ?? []).map((r) => ({
+        ...r,
+        tags: [...r.tags],
+      })),
+      completedInkScenes: [...(state.completedInkScenes ?? [])],
+      completedStoryletIds: [...(state.completedStoryletIds ?? [])],
     },
   };
 }

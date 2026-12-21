@@ -2,8 +2,13 @@ import strings from '../../content/i18n/strings.json';
 import { useGameStore } from '../store/gameStore';
 
 export function DialogueOverlay() {
-  const { language, activeDialogue, closeDialogue, continueDialogue } =
-    useGameStore();
+  const {
+    language,
+    activeDialogue,
+    closeDialogue,
+    continueDialogue,
+    selectDialogueChoice,
+  } = useGameStore();
 
   if (!activeDialogue) return null;
 
@@ -14,6 +19,12 @@ export function DialogueOverlay() {
   const expressionLabel =
     t.expressions[activeDialogue.expression as keyof typeof t.expressions] ??
     activeDialogue.expression;
+
+  const choices = activeDialogue.choices ?? [];
+  const hasChoices = choices.length > 0;
+  const canStepInk =
+    activeDialogue.layer === 'ink' && Boolean(activeDialogue.canContinue);
+  const isPool = !activeDialogue.layer || activeDialogue.layer === 'pool';
 
   return (
     <div className="dialogue-backdrop" role="dialog" aria-live="polite">
@@ -35,14 +46,52 @@ export function DialogueOverlay() {
         <div className="dialogue-body">
           <div className="dialogue-speaker">{speakerName}</div>
           <p className="dialogue-text">{activeDialogue.text[language]}</p>
-          <div className="dialogue-actions">
-            <button type="button" className="btn-secondary" onClick={continueDialogue}>
-              {t.actions.anotherLine}
-            </button>
-            <button type="button" className="btn-primary" onClick={closeDialogue}>
-              {t.actions.closeDialogue}
-            </button>
-          </div>
+
+          {hasChoices ? (
+            <div className="banter-choices">
+              {choices.map((choice) => (
+                <button
+                  key={choice.id}
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => selectDialogueChoice(choice.index)}
+                >
+                  {choice.label[language]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="dialogue-actions">
+              {canStepInk ? (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={continueDialogue}
+                >
+                  {t.actions.anotherLine}
+                </button>
+              ) : (
+                <>
+                  {isPool && (
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={continueDialogue}
+                    >
+                      {t.actions.anotherLine}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={closeDialogue}
+                  >
+                    {t.actions.closeDialogue}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

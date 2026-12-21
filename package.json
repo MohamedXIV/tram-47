@@ -13,6 +13,7 @@
   "dependencies": {
     "@babylonjs/core": "^7.46.0",
     "dexie": "^4.4.7",
+    "inkjs": "^2.4.0",
     "lucide-react": "^1.94.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",

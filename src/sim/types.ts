@@ -78,11 +78,78 @@ export interface FurnitureShopItem {
   description: BilingualText;
 }
 
+export type BeliefSource = 'witnessed' | 'told' | 'newspaper' | 'rumor';
+
+export interface WorldEvent {
+  id: string;
+  type: string;
+  day: number;
+  timeSlot: TimeSlot;
+  location: LocationId;
+  actors: string[];
+  witnesses: string[];
+  tags: string[];
+}
+
+export interface CharacterBelief {
+  observerId: string;
+  proposition: string;
+  value: string | boolean | number;
+  source: BeliefSource;
+  confidence: number;
+  observedDay: number;
+}
+
+export interface RelationshipRecord {
+  fromId: string;
+  toId: string;
+  familiarity: number;
+  affection: number;
+  trust: number;
+  respect: number;
+  tags: string[];
+}
+
+export type NarrativeEffect =
+  | { type: 'add_flag'; flag: string }
+  | {
+      type: 'record_belief';
+      observerId: string;
+      proposition: string;
+      value: string | boolean | number;
+      source: BeliefSource;
+      confidence?: number;
+    }
+  | {
+      type: 'adjust_relationship';
+      fromId: string;
+      toId: string;
+      familiarityDelta?: number;
+      affectionDelta?: number;
+      trustDelta?: number;
+      respectDelta?: number;
+      addTag?: string;
+    }
+  | { type: 'adjust_energy'; delta: number }
+  | { type: 'adjust_piasters'; delta: number };
+
+export type NarrativeLayer = 'ink' | 'storylet' | 'pool';
+
+export interface DialogueChoiceView {
+  id: string;
+  index: number;
+  label: BilingualText;
+}
+
 export interface ActiveDialogue {
   lineId: string;
   speakerId: string;
   expression: ExpressionId;
   text: BilingualText;
+  layer?: NarrativeLayer;
+  sceneId?: string;
+  choices?: DialogueChoiceView[];
+  canContinue?: boolean;
 }
 
 export interface StatusNotice {
@@ -163,4 +230,9 @@ export interface SimulationState {
   furniture: FurnitureItem[];
   language: Language;
   visualMode: VisualMode;
+  events?: WorldEvent[];
+  beliefs?: CharacterBelief[];
+  relationships?: RelationshipRecord[];
+  completedInkScenes?: string[];
+  completedStoryletIds?: string[];
 }

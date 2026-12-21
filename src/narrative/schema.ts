@@ -8,6 +8,13 @@ export const TimeSlotSchema = z.enum([
   'night',
 ]);
 
+export const ExpressionSchema = z.enum([
+  'smile_warm',
+  'curious',
+  'knowing',
+  'encouraging',
+]);
+
 export const BilingualTextSchema = z.object({
   ar: z.string().min(1),
   en: z.string().min(1),
@@ -32,13 +39,84 @@ export const DialoguePoolEntrySchema = z.object({
     moodBonus: z.record(z.number()).optional(),
   }),
   cooldownDays: z.number().int().nonnegative(),
-  expression: z.enum(['smile_warm', 'curious', 'knowing', 'encouraging']),
+  expression: ExpressionSchema,
   text: BilingualTextSchema,
 });
 
 export const DialoguePoolSchema = z.object({
   speakerId: z.string().min(1),
   entries: z.array(DialoguePoolEntrySchema).min(1),
+});
+
+export const BeliefConditionSchema = z.object({
+  observerId: z.string().min(1),
+  proposition: z.string().min(1),
+  value: z.union([z.string(), z.boolean(), z.number()]).optional(),
+});
+
+export const NarrativeEffectSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('add_flag'),
+    flag: z.string().min(1),
+  }),
+  z.object({
+    type: z.literal('record_belief'),
+    observerId: z.string().min(1),
+    proposition: z.string().min(1),
+    value: z.union([z.string(), z.boolean(), z.number()]),
+    source: z.enum(['witnessed', 'told', 'newspaper', 'rumor']),
+    confidence: z.number().min(0).max(1).optional(),
+  }),
+  z.object({
+    type: z.literal('adjust_relationship'),
+    fromId: z.string().min(1),
+    toId: z.string().min(1),
+    familiarityDelta: z.number().int().optional(),
+    affectionDelta: z.number().int().optional(),
+    trustDelta: z.number().int().optional(),
+    respectDelta: z.number().int().optional(),
+    addTag: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal('adjust_energy'),
+    delta: z.number().int(),
+  }),
+  z.object({
+    type: z.literal('adjust_piasters'),
+    delta: z.number().int(),
+  }),
+]);
+
+export const StoryletChoiceSchema = z.object({
+  id: z.string().min(1),
+  label: BilingualTextSchema,
+  reply: BilingualTextSchema,
+  replyExpression: ExpressionSchema,
+  effects: z.array(NarrativeEffectSchema).default([]),
+});
+
+export const StoryletSchema = z.object({
+  id: z.string().min(1),
+  speaker: z.string().min(1),
+  priority: z.number(),
+  once: z.boolean().default(true),
+  expression: ExpressionSchema,
+  conditions: z.object({
+    locations: z.array(z.enum(['street', 'apartment'])).min(1),
+    timeSlots: z.array(TimeSlotSchema).min(1),
+    requiresFlags: z.array(z.string()).optional(),
+    requiresAnyFlags: z.array(z.string()).optional(),
+    excludesFlags: z.array(z.string()).optional(),
+    requiresBeliefs: z.array(BeliefConditionSchema).optional(),
+    excludesBeliefs: z.array(BeliefConditionSchema).optional(),
+    minDay: z.number().int().positive().optional(),
+  }),
+  opening: BilingualTextSchema,
+  choices: z.array(StoryletChoiceSchema).min(1),
+});
+
+export const StoryletCatalogSchema = z.object({
+  storylets: z.array(StoryletSchema).min(1),
 });
 
 export const JobDefinitionSchema = z.object({
@@ -108,7 +186,7 @@ export const OfficeDossierSchema = z.object({
 export const OfficeInterruptionSchema = z.object({
   id: z.string().min(1),
   speakerId: z.string().min(1),
-  expression: z.enum(['smile_warm', 'curious', 'knowing', 'encouraging']),
+  expression: ExpressionSchema,
   line: BilingualTextSchema,
   choices: z
     .array(
@@ -151,5 +229,8 @@ export const FurnitureShopCatalogSchema = z.object({
 
 export type DialoguePoolEntry = z.infer<typeof DialoguePoolEntrySchema>;
 export type DialoguePool = z.infer<typeof DialoguePoolSchema>;
+export type Storylet = z.infer<typeof StoryletSchema>;
+export type StoryletChoice = z.infer<typeof StoryletChoiceSchema>;
+export type StoryletCatalog = z.infer<typeof StoryletCatalogSchema>;
 export type NewspaperContent = z.infer<typeof NewspaperContentSchema>;
 export type OfficeContent = z.infer<typeof OfficeContentSchema>;
