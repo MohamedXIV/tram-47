@@ -1,6 +1,14 @@
 export type Language = 'ar' | 'en';
 export type VisualMode = 'monochrome' | 'color';
-export type LocationId = 'street' | 'staircase' | 'apartment';
+export type ResidenceTierId = 'hara_room' | 'effendiya_apt' | 'zamalek_villa';
+export type LocationId =
+  | 'hara_alley'
+  | 'hara_room'
+  | 'street'
+  | 'staircase'
+  | 'apartment'
+  | 'villa_garden'
+  | 'villa_salon';
 export type TimeSlot = 'morning' | 'commute' | 'work' | 'evening' | 'night';
 export type SaveSlotId = 1 | 2 | 3;
 
@@ -12,14 +20,28 @@ export const TIME_SLOTS: readonly TimeSlot[] = [
   'night',
 ] as const;
 
-export type NpcId = 'amm_hassan' | 'madame_amina' | 'nadia';
+export type NpcId =
+  | 'moallem_abdo'
+  | 'umm_ibrahim'
+  | 'amm_hassan'
+  | 'madame_amina'
+  | 'nadia';
 export type ExpressionId = 'smile_warm' | 'curious' | 'knowing' | 'encouraging';
 
 export type InteractionChannel = 'in_person' | 'phone';
 
 export type InteractableId =
+  | 'hara_room_door'
+  | 'hara_tram_gate'
+  | 'hara_news_board'
+  | 'moallem_abdo'
+  | 'umm_ibrahim'
+  | 'hara_exit_door'
+  | 'hara_bed'
+  | 'hara_newspaper_crate'
   | 'tram_stop'
   | 'building_door'
+  | 'street_to_hara_gate'
   | 'amm_hassan'
   | 'madame_amina'
   | 'nadia'
@@ -29,7 +51,12 @@ export type InteractableId =
   | 'staircase_apt_door'
   | 'apt_exit_door'
   | 'apt_bed'
-  | 'apt_newspaper_table';
+  | 'apt_newspaper_table'
+  | 'villa_salon_door'
+  | 'villa_street_gate'
+  | 'villa_exit_door'
+  | 'villa_bed'
+  | 'villa_newspaper_desk';
 
 export type InteractableKind =
   | 'door'
@@ -232,6 +259,7 @@ export interface SimulationState {
   seenLineIds: string[];
   dialogueSeed: number;
   lastReadPaperDay: number;
+  currentResidenceId?: ResidenceTierId;
   location: LocationId;
   furniture: FurnitureItem[];
   language: Language;

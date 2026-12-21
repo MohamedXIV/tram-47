@@ -11,11 +11,57 @@ export interface NpcPlacement {
 type ScheduleMap = Record<NpcId, Partial<Record<TimeSlot, Omit<NpcPlacement, 'npcId'>>>>;
 
 /**
- * Single canonical daily schedule for Cairo 1947 neighborhood cast.
+ * Single canonical daily schedule for Cairo 1947 neighborhood cast across districts.
  * Separates WHERE each NPC is from presentation so both simulation guards
  * and Babylon.js scenes derive live presence from one truth.
  */
 const NPC_SCHEDULES: ScheduleMap = {
+  moallem_abdo: {
+    morning: {
+      location: 'hara_alley',
+      position: { x: 0.6, z: 0.85 },
+      interactionRadius: 2.0,
+      activity: 'brewing_morning_tea',
+    },
+    commute: {
+      location: 'hara_alley',
+      position: { x: 0.6, z: 0.85 },
+      interactionRadius: 2.0,
+      activity: 'serving_ahwa',
+    },
+    work: {
+      location: 'hara_alley',
+      position: { x: 0.6, z: 0.85 },
+      interactionRadius: 2.0,
+      activity: 'backgammon_shade',
+    },
+    evening: {
+      location: 'hara_alley',
+      position: { x: 0.6, z: 0.85 },
+      interactionRadius: 2.0,
+      activity: 'evening_radio_ahwa',
+    },
+    night: {
+      location: 'hara_alley',
+      position: { x: 0.6, z: 0.85 },
+      interactionRadius: 2.0,
+      activity: 'closing_lanterns',
+    },
+  },
+  umm_ibrahim: {
+    morning: {
+      location: 'hara_alley',
+      position: { x: -3.2, z: 0.85 },
+      interactionRadius: 1.95,
+      activity: 'morning_market_basket',
+    },
+    evening: {
+      location: 'hara_alley',
+      position: { x: -3.2, z: 0.85 },
+      interactionRadius: 1.95,
+      activity: 'doorstep_chat',
+    },
+  },
   amm_hassan: {
     morning: {
       location: 'street',
@@ -97,6 +143,8 @@ const NPC_SCHEDULES: ScheduleMap = {
 };
 
 export const ALL_NPC_IDS: readonly NpcId[] = [
+  'moallem_abdo',
+  'umm_ibrahim',
   'amm_hassan',
   'madame_amina',
   'nadia',

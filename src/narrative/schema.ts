@@ -1,6 +1,20 @@
 import { z } from 'zod';
 
-export const LocationSchema = z.enum(['street', 'staircase', 'apartment']);
+export const ResidenceTierSchema = z.enum([
+  'hara_room',
+  'effendiya_apt',
+  'zamalek_villa',
+]);
+
+export const LocationSchema = z.enum([
+  'hara_alley',
+  'hara_room',
+  'street',
+  'staircase',
+  'apartment',
+  'villa_garden',
+  'villa_salon',
+]);
 
 export const TimeSlotSchema = z.enum([
   'morning',

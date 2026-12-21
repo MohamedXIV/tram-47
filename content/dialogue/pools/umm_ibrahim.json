@@ -1,0 +1,37 @@
+{
+  "speakerId": "umm_ibrahim",
+  "entries": [
+    {
+      "id": "umm_ibrahim_morning",
+      "speaker": "umm_ibrahim",
+      "act": "act1",
+      "conditions": {
+        "locations": ["hara_alley"],
+        "timeSlots": ["morning"]
+      },
+      "weights": { "base": 1.2 },
+      "cooldownDays": 1,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "صباح النور يا بني، ريحة الأرياف الطيبة لسة في كلامك. لو احتجت أي حاجة لأوضة السطح خبط على بابي.",
+        "en": "Good morning, dear—you still carry the kind warmth of the countryside. If you need anything for your rooftop room, just knock on my door."
+      }
+    },
+    {
+      "id": "umm_ibrahim_evening",
+      "speaker": "umm_ibrahim",
+      "act": "act1",
+      "conditions": {
+        "locations": ["hara_alley"],
+        "timeSlots": ["evening"]
+      },
+      "weights": { "base": 1.1 },
+      "cooldownDays": 1,
+      "expression": "encouraging",
+      "text": {
+        "ar": "حمدالله على السلامة من مشوارك! الحارة كلها بتدعيلك تكبر وتفتح بيت حلو يا ابني.",
+        "en": "Welcome back from your errands! The whole alley is rooting for you to thrive and build a fine home of your own."
+      }
+    }
+  ]
+}

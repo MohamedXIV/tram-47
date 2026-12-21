@@ -12,16 +12,79 @@ import type {
 } from './types';
 
 export const SPAWN_POSITIONS: Record<LocationId, Point2D> = {
+  hara_alley: { x: -1.4, z: 0.4 },
+  hara_room: { x: -1.2, z: -0.4 },
   street: { x: -4.2, z: 0.4 },
   staircase: { x: -2.4, z: 0.35 },
   apartment: { x: -1.4, z: -0.6 },
+  villa_garden: { x: -3.2, z: 0.4 },
+  villa_salon: { x: -1.4, z: -0.5 },
 };
 
 export const RETURN_TO_STREET_POSITION: Point2D = { x: -1.5, z: 0.4 };
 export const RETURN_TO_STAIRCASE_FROM_APT_POSITION: Point2D = { x: 2.3, z: 0.35 };
+export const RETURN_TO_HARA_FROM_ROOM_POSITION: Point2D = { x: -1.8, z: 0.4 };
 
 const STATIC_INTERACTABLES: readonly InteractableDefinition[] = [
-  // Street — 1947 Cairo Sidewalk Landmarks
+  // Tier 1: Hara Sha'biya — 1947 Old Cairo Alley Landmarks
+  {
+    id: 'hara_room_door',
+    location: 'hara_alley',
+    kind: 'door',
+    position: { x: -1.8, z: 0.4 },
+    interactionRadius: 1.8,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'hara_news_board',
+    location: 'hara_alley',
+    kind: 'object',
+    position: { x: 2.6, z: 0.85 },
+    interactionRadius: 1.9,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'hara_tram_gate',
+    location: 'hara_alley',
+    kind: 'transit',
+    position: { x: 5.8, z: 0.4 },
+    interactionRadius: 2.0,
+    supportedChannels: ['in_person'],
+  },
+  // Tier 1: Hara Rooftop Room Landmarks
+  {
+    id: 'hara_exit_door',
+    location: 'hara_room',
+    kind: 'door',
+    position: { x: -2.6, z: -0.6 },
+    interactionRadius: 1.65,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'hara_bed',
+    location: 'hara_room',
+    kind: 'bed',
+    position: { x: 1.6, z: 1.0 },
+    interactionRadius: 1.75,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'hara_newspaper_crate',
+    location: 'hara_room',
+    kind: 'object',
+    position: { x: -1.6, z: 1.4 },
+    interactionRadius: 1.75,
+    supportedChannels: ['in_person'],
+  },
+  // Tier 2: Effendiya Street — 1947 Cairo Sidewalk Landmarks
+  {
+    id: 'street_to_hara_gate',
+    location: 'street',
+    kind: 'transit',
+    position: { x: -8.2, z: 0.4 },
+    interactionRadius: 2.0,
+    supportedChannels: ['in_person'],
+  },
   {
     id: 'tram_stop',
     location: 'street',
@@ -54,7 +117,7 @@ const STATIC_INTERACTABLES: readonly InteractableDefinition[] = [
     interactionRadius: 2.3,
     supportedChannels: ['in_person'],
   },
-  // Staircase — 1947 Building Landing Hub
+  // Tier 2: Staircase — 1947 Building Landing Hub
   {
     id: 'staircase_street_door',
     location: 'staircase',
@@ -71,7 +134,7 @@ const STATIC_INTERACTABLES: readonly InteractableDefinition[] = [
     interactionRadius: 1.85,
     supportedChannels: ['in_person'],
   },
-  // Apartment — Second-Floor Flat Landmarks
+  // Tier 2: Apartment — Second-Floor Flat Landmarks
   {
     id: 'apt_exit_door',
     location: 'apartment',
@@ -96,9 +159,52 @@ const STATIC_INTERACTABLES: readonly InteractableDefinition[] = [
     interactionRadius: 1.75,
     supportedChannels: ['in_person'],
   },
+  // Tier 3: Garden City / Zamalek Villa Landmarks
+  {
+    id: 'villa_street_gate',
+    location: 'villa_garden',
+    kind: 'transit',
+    position: { x: -5.4, z: 0.4 },
+    interactionRadius: 2.0,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'villa_salon_door',
+    location: 'villa_garden',
+    kind: 'door',
+    position: { x: 2.2, z: 0.4 },
+    interactionRadius: 1.9,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'villa_exit_door',
+    location: 'villa_salon',
+    kind: 'door',
+    position: { x: -2.9, z: -0.8 },
+    interactionRadius: 1.7,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'villa_bed',
+    location: 'villa_salon',
+    kind: 'bed',
+    position: { x: 2.0, z: 1.2 },
+    interactionRadius: 1.8,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'villa_newspaper_desk',
+    location: 'villa_salon',
+    kind: 'object',
+    position: { x: -1.8, z: 1.5 },
+    interactionRadius: 1.8,
+    supportedChannels: ['in_person'],
+  },
 ] as const;
 
 const NPC_INTERACTABLE_IDS = new Set<string>([
+  'moallem_abdo',
+  'umm_ibrahim',
   'amm_hassan',
   'madame_amina',
   'nadia',

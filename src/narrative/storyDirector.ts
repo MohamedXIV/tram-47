@@ -1,6 +1,8 @@
 import arrivalArInk from '../../story/ar/arrival_amm_hassan.ink?raw';
+import arrivalHaraArInk from '../../story/ar/arrival_hara_abdo.ink?raw';
 import meetNadiaArInk from '../../story/ar/meet_nadia_tram.ink?raw';
 import arrivalEnInk from '../../story/en/arrival_amm_hassan.ink?raw';
+import arrivalHaraEnInk from '../../story/en/arrival_hara_abdo.ink?raw';
 import meetNadiaEnInk from '../../story/en/meet_nadia_tram.ink?raw';
 import type {
   CharacterBelief,
@@ -27,6 +29,16 @@ export interface InkSceneDescriptor {
 }
 
 export const AUTHORED_INK_SCENES: readonly InkSceneDescriptor[] = [
+  {
+    id: 'arrival_hara_abdo',
+    speakerId: 'moallem_abdo',
+    locations: ['hara_alley'],
+    excludesFlags: ['met_moallem_abdo'],
+    sources: {
+      ar: arrivalHaraArInk,
+      en: arrivalHaraEnInk,
+    },
+  },
   {
     id: 'arrival_amm_hassan',
     speakerId: 'amm_hassan',
