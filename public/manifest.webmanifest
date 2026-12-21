@@ -1,0 +1,12 @@
+{
+  "name": "Tram 47 — ترام ٤٧",
+  "short_name": "Tram 47",
+  "description": "A cozy, romantic 1947 Royal-era Cairo 2.5D lite life-sim in monochrome cinema style.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#1a1714",
+  "theme_color": "#1a1714",
+  "lang": "ar",
+  "dir": "rtl"
+}

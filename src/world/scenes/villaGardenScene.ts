@@ -1,0 +1,307 @@
+import {
+  Color3,
+  Engine,
+  FreeCamera,
+  HemisphericLight,
+  Mesh,
+  MeshBuilder,
+  PointerEventTypes,
+  PointLight,
+  Scene,
+  StandardMaterial,
+  Vector3,
+} from '@babylonjs/core';
+import {
+  findNearestInteractable,
+  getInteractableById,
+  isWithinInteractionRange,
+} from '../../sim/interactions';
+import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
+import { STREET_LIGHTING } from '../lightingProfiles';
+import {
+  attachMonochromePostProcess,
+  type MonochromeController,
+} from '../monochromePostProcess';
+import { createGrounded2DCharacter } from '../spriteFactory';
+import { createCairoStoneTexture } from '../textureFactory';
+import type { ManagedScene } from './streetScene';
+
+export interface VillaGardenCallbacks {
+  onInteract: (id: InteractableId, position: Point2D) => void;
+  onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
+  isOverlayOpen: () => boolean;
+}
+
+const GARDEN_MIN_X = -5.6;
+const GARDEN_MAX_X = 4.6;
+const GARDEN_Z = 0.4;
+
+function resolveVillaGardenInteractable(meshName: string): InteractableId | null {
+  if (meshName.startsWith('villa_street_gate')) return 'villa_street_gate';
+  if (meshName.startsWith('villa_salon_door')) return 'villa_salon_door';
+  return null;
+}
+
+/**
+ * Tier 3 / Act 3 Exterior: Garden City / Zamalek Classic 1947 Villa Garden.
+ * Features limestone villa facade, classical columns, jasmine hedges, and Nile-side serenity.
+ */
+export function createVillaGardenScene(
+  engine: Engine,
+  initialMonochrome: boolean,
+  initialTimeSlot: TimeSlot,
+  initialPosition: Point2D,
+  callbacks: VillaGardenCallbacks
+): ManagedScene {
+  let targetSlot: TimeSlot = initialTimeSlot;
+  const startProfile = STREET_LIGHTING[initialTimeSlot];
+
+  const scene = new Scene(engine);
+  scene.clearColor = startProfile.clearColor.clone();
+
+  const camera = new FreeCamera('villaGardenCam', new Vector3(0, 2.7, -14.8), scene);
+  camera.fov = 0.42;
+  camera.setTarget(new Vector3(0, 1.6, 0.5));
+
+  const monoCtrl: MonochromeController = attachMonochromePostProcess(
+    camera,
+    initialMonochrome
+  );
+
+  const hemi = new HemisphericLight('villaHemi', new Vector3(0, 1, -0.2), scene);
+  hemi.intensity = startProfile.hemiIntensity;
+  hemi.diffuse = startProfile.hemiDiffuse.clone();
+
+  const porchLight = new PointLight('villaPorchLight', new Vector3(2.2, 3.4, 1.2), scene);
+  porchLight.diffuse = new Color3(1.0, 0.86, 0.6);
+  porchLight.intensity = Math.max(0.6, startProfile.lampIntensity);
+  porchLight.range = 12;
+
+  const lawnMat = new StandardMaterial('villaLawnMat', scene);
+  lawnMat.diffuseColor = new Color3(0.32, 0.48, 0.31);
+
+  const stoneMat = new StandardMaterial('villaStoneMat', scene);
+  stoneMat.diffuseTexture = createCairoStoneTexture(scene, 'villaFacadeStone');
+
+  const ironMat = new StandardMaterial('villaIronMat', scene);
+  ironMat.diffuseColor = new Color3(0.16, 0.17, 0.19);
+
+  const woodMat = new StandardMaterial('villaWoodMat', scene);
+  woodMat.diffuseColor = new Color3(0.34, 0.21, 0.13);
+
+  const ground = MeshBuilder.CreateBox(
+    'villaGround',
+    { width: 16, height: 0.2, depth: 5.4 },
+    scene
+  );
+  ground.position = new Vector3(0, -0.1, 0.6);
+  ground.material = lawnMat;
+
+  // Classical Villa Facade & Columns
+  const villaFacade = MeshBuilder.CreateBox(
+    'villaFacade',
+    { width: 8.4, height: 5.8, depth: 2.2 },
+    scene
+  );
+  villaFacade.position = new Vector3(2.2, 2.9, 2.8);
+  villaFacade.material = stoneMat;
+
+  [-0.6, 0.8, 3.6, 5.0].forEach((x, idx) => {
+    const col = MeshBuilder.CreateCylinder(
+      `villaCol_${idx}`,
+      { diameter: 0.34, height: 4.4 },
+      scene
+    );
+    col.position = new Vector3(x, 2.2, 1.65);
+    col.material = stoneMat;
+  });
+
+  // Wrought-iron gate back to Effendiya Avenue
+  const streetGate = MeshBuilder.CreateBox(
+    'villa_street_gate',
+    { width: 1.5, height: 2.6, depth: 0.22 },
+    scene
+  );
+  streetGate.position = new Vector3(-5.4, 1.3, 1.2);
+  streetGate.material = ironMat;
+
+  // Grand double doors into Villa Salon
+  const salonDoor = MeshBuilder.CreateBox(
+    'villa_salon_door',
+    { width: 1.75, height: 2.75, depth: 0.24 },
+    scene
+  );
+  salonDoor.position = new Vector3(2.2, 1.38, 1.68);
+  salonDoor.material = woodMat;
+
+  const player = createGrounded2DCharacter(scene, 'villa_garden_player', 'player');
+  player.root.position = new Vector3(
+    Math.max(GARDEN_MIN_X, Math.min(GARDEN_MAX_X, initialPosition.x)),
+    0,
+    GARDEN_Z
+  );
+
+  let keyboardDir = 0;
+  let mobileDir = 0;
+  let targetX: number | null = null;
+  let pendingInteractableId: InteractableId | null = null;
+  let lastReportedNearbyId: InteractableId | null = null;
+  let walkPhase = 0;
+
+  const getPlayerPos = (): Point2D => ({
+    x: player.root.position.x,
+    z: player.root.position.z,
+  });
+
+  const keys = new Set<string>();
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (callbacks.isOverlayOpen()) return;
+    keys.add(e.key.toLowerCase());
+    if (e.key.toLowerCase() === 'e' || e.key === 'Enter') {
+      triggerInteract();
+    }
+  };
+  const onKeyUp = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
+  window.addEventListener('keydown', onKeyDown);
+  window.addEventListener('keyup', onKeyUp);
+
+  function triggerInteract() {
+    if (callbacks.isOverlayOpen()) return;
+    const pos = getPlayerPos();
+    const nearest = findNearestInteractable('villa_garden', pos, undefined, targetSlot);
+    if (nearest) {
+      pendingInteractableId = null;
+      targetX = null;
+      callbacks.onInteract(nearest.id, pos);
+    }
+  }
+
+  scene.onPointerObservable.add((pointerInfo) => {
+    if (pointerInfo.type !== PointerEventTypes.POINTERTAP) return;
+    if (callbacks.isOverlayOpen()) return;
+    const pick = pointerInfo.pickInfo;
+    if (!pick?.hit || !pick.pickedMesh) return;
+
+    const picked = pick.pickedMesh as Mesh;
+    const id = resolveVillaGardenInteractable(picked.name);
+    if (id) {
+      const target = getInteractableById(id, undefined, targetSlot);
+      if (!target || target.location !== 'villa_garden') return;
+      const pos = getPlayerPos();
+      if (isWithinInteractionRange(pos, target)) {
+        pendingInteractableId = null;
+        targetX = null;
+        callbacks.onInteract(id, pos);
+      } else {
+        pendingInteractableId = id;
+        targetX = Math.max(GARDEN_MIN_X, Math.min(GARDEN_MAX_X, target.position.x));
+      }
+      return;
+    }
+
+    if (picked.name === 'villaGround' && pick.pickedPoint) {
+      pendingInteractableId = null;
+      targetX = Math.max(GARDEN_MIN_X, Math.min(GARDEN_MAX_X, pick.pickedPoint.x));
+    }
+  });
+
+  scene.onBeforeRenderObservable.add(() => {
+    const dt = Math.min(engine.getDeltaTime() / 1000, 0.05);
+    const p = STREET_LIGHTING[targetSlot];
+    const lf = Math.min(1, dt * 3.0);
+    scene.clearColor.r += (p.clearColor.r - scene.clearColor.r) * lf;
+    scene.clearColor.g += (p.clearColor.g - scene.clearColor.g) * lf;
+    scene.clearColor.b += (p.clearColor.b - scene.clearColor.b) * lf;
+    hemi.intensity += (p.hemiIntensity - hemi.intensity) * lf;
+    Color3.LerpToRef(hemi.diffuse, p.hemiDiffuse, lf, hemi.diffuse);
+    porchLight.intensity += (Math.max(0.6, p.lampIntensity) - porchLight.intensity) * lf;
+
+    const blocked = callbacks.isOverlayOpen();
+    keyboardDir = 0;
+    if (!blocked) {
+      if (keys.has('a') || keys.has('arrowleft')) keyboardDir -= 1;
+      if (keys.has('d') || keys.has('arrowright')) keyboardDir += 1;
+    } else {
+      keys.clear();
+      mobileDir = 0;
+      targetX = null;
+      pendingInteractableId = null;
+    }
+
+    const activeDir = blocked ? 0 : keyboardDir !== 0 ? keyboardDir : mobileDir;
+    let moved = false;
+
+    if (activeDir !== 0) {
+      targetX = null;
+      pendingInteractableId = null;
+      player.root.position.x = Math.max(
+        GARDEN_MIN_X,
+        Math.min(GARDEN_MAX_X, player.root.position.x + activeDir * 3.5 * dt)
+      );
+      player.billboard.scaling.x = activeDir < 0 ? -1 : 1;
+      moved = true;
+    } else if (!blocked && targetX !== null) {
+      const diff = targetX - player.root.position.x;
+      if (Math.abs(diff) > 0.12) {
+        const dir = Math.sign(diff);
+        player.root.position.x += dir * Math.min(Math.abs(diff), 3.5 * dt);
+        player.billboard.scaling.x = dir < 0 ? -1 : 1;
+        moved = true;
+      } else {
+        targetX = null;
+      }
+    }
+
+    if (moved) {
+      walkPhase += dt * 11;
+      player.billboard.position.y = 0.86 + Math.abs(Math.sin(walkPhase)) * 0.05;
+    } else {
+      player.billboard.position.y = 0.86;
+    }
+
+    const currentPos = getPlayerPos();
+    if (!blocked && pendingInteractableId) {
+      const pendingTarget = getInteractableById(
+        pendingInteractableId,
+        undefined,
+        targetSlot
+      );
+      if (
+        pendingTarget &&
+        pendingTarget.location === 'villa_garden' &&
+        isWithinInteractionRange(currentPos, pendingTarget)
+      ) {
+        const idToTrigger = pendingInteractableId;
+        pendingInteractableId = null;
+        targetX = null;
+        callbacks.onInteract(idToTrigger, currentPos);
+      }
+    }
+
+    const nearestId = blocked
+      ? null
+      : (findNearestInteractable('villa_garden', currentPos, undefined, targetSlot)
+          ?.id ?? null);
+    if (nearestId !== lastReportedNearbyId) {
+      lastReportedNearbyId = nearestId;
+      callbacks.onNearbyChange(nearestId, currentPos);
+    }
+  });
+
+  return {
+    scene,
+    setVisualMode: (mono) => monoCtrl.setEnabled(mono),
+    setTimeSlot: (slot) => {
+      targetSlot = slot;
+    },
+    setInputDirection: (dir) => {
+      mobileDir = callbacks.isOverlayOpen() ? 0 : dir;
+    },
+    triggerInteract,
+    dispose: () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      scene.dispose();
+    },
+  };
+}
