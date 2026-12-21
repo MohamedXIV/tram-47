@@ -5,6 +5,7 @@ import {
   ResidenceTierSchema,
   TimeSlotSchema,
 } from '../narrative/schema';
+import { DEFAULT_SHOPFRONT_STATE } from '../sim/shopfront';
 import type { SaveSlotId, SimulationState } from '../sim/types';
 
 export const SAVE_SCHEMA_VERSION = 1;
@@ -53,6 +54,13 @@ export const RelationshipRecordSchema = z.object({
   tags: z.array(z.string()),
 });
 
+export const ShopfrontStateSchema = z.object({
+  owned: z.boolean(),
+  stockUnits: z.number().int().nonnegative(),
+  reputation: z.number().min(0).max(100),
+  lastOperatedDay: z.number().int().nonnegative(),
+});
+
 export const SimulationSnapshotSchema = z.object({
   schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
   savedAt: z.string().min(1),
@@ -82,6 +90,7 @@ export const SimulationSnapshotSchema = z.object({
     relationships: z.array(RelationshipRecordSchema).default([]),
     completedInkScenes: z.array(z.string()).default([]),
     completedStoryletIds: z.array(z.string()).default([]),
+    shopfront: ShopfrontStateSchema.default(DEFAULT_SHOPFRONT_STATE),
   }),
 });
 
@@ -157,6 +166,9 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       })),
       completedInkScenes: [...(state.completedInkScenes ?? [])],
       completedStoryletIds: [...(state.completedStoryletIds ?? [])],
+      shopfront: state.shopfront
+        ? { ...state.shopfront }
+        : { ...DEFAULT_SHOPFRONT_STATE },
     },
   };
 }

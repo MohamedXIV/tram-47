@@ -28,6 +28,7 @@ import {
   type Character2DRig,
   createGrounded2DCharacter,
 } from '../spriteFactory';
+import { createCairoStoneTexture } from '../textureFactory';
 
 export interface StreetSceneCallbacks {
   onInteract: (id: InteractableId, position: Point2D) => void;
@@ -45,7 +46,7 @@ export interface ManagedScene {
 }
 
 const STREET_MIN_X = -8.5;
-const STREET_MAX_X = 10.5;
+const STREET_MAX_X = 11.2;
 const SIDEWALK_Z = 0.4;
 
 function resolveStreetInteractableFromMesh(meshName: string): InteractableId | null {
@@ -56,6 +57,7 @@ function resolveStreetInteractableFromMesh(meshName: string): InteractableId | n
   if (meshName.startsWith('street_to_hara_gate')) return 'street_to_hara_gate';
   if (meshName.startsWith('tram_stop')) return 'tram_stop';
   if (meshName.startsWith('newspaper_stand')) return 'newspaper_stand';
+  if (meshName.startsWith('neighborhood_shopfront')) return 'neighborhood_shopfront';
   if (
     meshName.startsWith('zamalek_shop') ||
     meshName === 'shopAwning' ||
@@ -102,7 +104,7 @@ export function createStreetScene(
   dirLight.diffuse = startProfile.dirDiffuse.clone();
 
   const stoneMat = new StandardMaterial('stoneMat', scene);
-  stoneMat.diffuseColor = new Color3(0.68, 0.62, 0.53);
+  stoneMat.diffuseTexture = createCairoStoneTexture(scene, 'streetCairoStone');
   stoneMat.specularColor = new Color3(0.08, 0.08, 0.08);
 
   const warmPlasterMat = new StandardMaterial('warmPlaster', scene);
@@ -133,19 +135,19 @@ export function createStreetScene(
   // Layer 2: Playable Sidewalk
   const sidewalk = MeshBuilder.CreateBox(
     'sidewalk',
-    { width: 32, height: 0.22, depth: 3.6 },
+    { width: 34, height: 0.22, depth: 3.6 },
     scene
   );
-  sidewalk.position = new Vector3(0, -0.11, 0.5);
+  sidewalk.position = new Vector3(1, -0.11, 0.5);
   sidewalk.material = sidewalkMat;
 
   // Layer 3: Road & Tram Tracks
   const road = MeshBuilder.CreateBox(
     'road',
-    { width: 36, height: 0.1, depth: 6.5 },
+    { width: 38, height: 0.1, depth: 6.5 },
     scene
   );
-  road.position = new Vector3(0, -0.25, -4.4);
+  road.position = new Vector3(1, -0.25, -4.4);
   road.material = roadMat;
 
   const railMat = new StandardMaterial('railMat', scene);
@@ -153,10 +155,10 @@ export function createStreetScene(
   [-3.8, -5.0].forEach((z, idx) => {
     const rail = MeshBuilder.CreateBox(
       `tramRail_${idx}`,
-      { width: 36, height: 0.04, depth: 0.08 },
+      { width: 38, height: 0.04, depth: 0.08 },
       scene
     );
-    rail.position = new Vector3(0, -0.19, z);
+    rail.position = new Vector3(1, -0.19, z);
     rail.material = railMat;
   });
 
@@ -311,44 +313,78 @@ export function createStreetScene(
   // Diegetic Landmark 4: Zamalek Furnishings Storefront (x = 7.2)
   const shopBuilding = MeshBuilder.CreateBox(
     'shopBuilding',
-    { width: 8.5, height: 6.4, depth: 3.0 },
+    { width: 10.5, height: 6.4, depth: 3.0 },
     scene
   );
-  shopBuilding.position = new Vector3(7.6, 3.2, 3.6);
+  shopBuilding.position = new Vector3(8.5, 3.2, 3.6);
   shopBuilding.material = stoneMat;
 
   const awning = MeshBuilder.CreateBox(
     'shopAwning',
-    { width: 5.2, height: 0.32, depth: 1.2 },
+    { width: 3.8, height: 0.32, depth: 1.2 },
     scene
   );
-  awning.position = new Vector3(7.2, 2.75, 1.6);
+  awning.position = new Vector3(6.6, 2.75, 1.6);
   awning.rotation.x = 0.25;
   awning.material = awningMat;
 
   const shopWin = MeshBuilder.CreateBox(
     'shopWindow',
-    { width: 3.1, height: 1.9, depth: 0.16 },
+    { width: 2.1, height: 1.9, depth: 0.16 },
     scene
   );
-  shopWin.position = new Vector3(8.1, 1.4, 2.08);
+  shopWin.position = new Vector3(7.4, 1.4, 2.08);
   shopWin.material = windowGlowMat;
 
   const shopDoor = MeshBuilder.CreateBox(
     'zamalek_shop_door',
-    { width: 1.35, height: 2.35, depth: 0.24 },
+    { width: 1.2, height: 2.35, depth: 0.24 },
     scene
   );
-  shopDoor.position = new Vector3(5.85, 1.18, 2.05);
+  shopDoor.position = new Vector3(5.65, 1.18, 2.05);
   shopDoor.material = darkTrimMat;
 
   const shopSign = MeshBuilder.CreateBox(
     'zamalek_shop_sign',
-    { width: 3.4, height: 0.36, depth: 0.14 },
+    { width: 2.8, height: 0.36, depth: 0.14 },
     scene
   );
-  shopSign.position = new Vector3(7.2, 3.15, 2.05);
+  shopSign.position = new Vector3(6.6, 3.15, 2.05);
   shopSign.material = brassMat;
+
+  // Diegetic Landmark 5: Rentable Neighborhood Shopfront (x = 9.4)
+  const shopfrontAwning = MeshBuilder.CreateBox(
+    'neighborhood_shopfront_awning',
+    { width: 2.8, height: 0.28, depth: 1.1 },
+    scene
+  );
+  shopfrontAwning.position = new Vector3(10.0, 2.72, 1.62);
+  shopfrontAwning.rotation.x = 0.24;
+  shopfrontAwning.material = tramSignMat;
+
+  const shopfrontDoor = MeshBuilder.CreateBox(
+    'neighborhood_shopfront_door',
+    { width: 1.25, height: 2.35, depth: 0.24 },
+    scene
+  );
+  shopfrontDoor.position = new Vector3(9.45, 1.18, 2.05);
+  shopfrontDoor.material = darkTrimMat;
+
+  const shopfrontWin = MeshBuilder.CreateBox(
+    'neighborhood_shopfront_window',
+    { width: 1.35, height: 1.65, depth: 0.16 },
+    scene
+  );
+  shopfrontWin.position = new Vector3(10.85, 1.35, 2.08);
+  shopfrontWin.material = windowGlowMat;
+
+  const shopfrontPlaque = MeshBuilder.CreateBox(
+    'neighborhood_shopfront_sign',
+    { width: 2.4, height: 0.34, depth: 0.14 },
+    scene
+  );
+  shopfrontPlaque.position = new Vector3(10.0, 3.12, 2.05);
+  shopfrontPlaque.material = brassMat;
 
   const streetLamps: PointLight[] = [];
   [-6.0, 3.2, 11.0].forEach((x, idx) => {
@@ -587,7 +623,7 @@ export function createStreetScene(
       callbacks.onNearbyChange(nearestId, currentPos);
     }
 
-    const desiredCamX = Math.max(-4.5, Math.min(6.5, player.root.position.x));
+    const desiredCamX = Math.max(-4.5, Math.min(7.4, player.root.position.x));
     camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 4.5);
     camera.setTarget(new Vector3(camera.position.x, 1.85, 0));
 

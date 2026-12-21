@@ -43,6 +43,8 @@
       "openNewspaper": "الجورنال",
       "openSaves": "الحفظ",
       "openSettings": "الإعدادات",
+      "muteSound": "الصوت",
+      "unmuteSound": "صامت",
       "close": "إغلاق",
       "applyJob": "قدّم على الوظيفة",
       "appliedJob": "وظيفتك الحالية",
@@ -78,6 +80,7 @@
       "nadia": "كلم الآنسة نادية",
       "newspaper_stand": "اقرأ الجورنال من الكشك",
       "zamalek_shop": "ادخل معرض الزمالك",
+      "neighborhood_shopfront": "محل مكتبة وأسطوانات القاهرة",
       "staircase_street_door": "انزل إلى الشارع",
       "staircase_apt_door": "ادخل شقتك (الدور التاني)",
       "apt_exit_door": "اخرج إلى السلم",
@@ -93,11 +96,11 @@
     "hints": {
       "hara_alley": "أنت في الحارة الشعبية · كلم المعلم عبده وأم إبراهيم، اقرأ الجورنال، أو اتجه يميناً لشارع ترام ٤٧",
       "hara_room": "أوضتك البسيطة فوق السطح · استرح على السرير أو اقرأ الجورنال أو انزل للحارة",
-      "street": "تحرك بالأسهم أو A/D أو اضغط على أي معلم أو شخصية (محطة الترام، الباب، الجيران، الكشك، معرض الزمالك) وتفاعل بزر E",
+      "street": "تحرك بالأسهم أو A/D أو اضغط على أي معلم (محطة الترام، الباب، الجيران، الكشك، معرض الزمالك، المحل التجاري) وتفاعل بزر E",
       "staircase": "أنت في سلم العمارة · تفاعل مع الجيران أو اصعد لشقتك على اليمين أو انزل للشارع على الشمال",
       "apartment": "تحرك داخل شقتك نحو الباب أو السرير أو الجورنال على الترابيزة · أو فعّل «ترتيب الأثاث»",
       "villa_garden": "حديقة فيلا جاردن سيتي / الزمالك · ادخل الصالون أو اخرج لشارع الحي",
-      "villa_salon": "صالون الفيلا الفسيح · يمكنك ترتيب أثاثك الفاخر أو الاستراحة",
+      "villa_salon": "صالون الفيلا الفسيح · اقرأ الجورنال على المكتب أو استرح أو اخرج للحديقة",
       "furnish": "اختر قطعة أثاث ثم اضغط على أي مكان بالأرضية لنقلها"
     },
     "speakers": {
@@ -179,6 +182,9 @@
       "workPreview": "انتهت فترة العمل.",
       "shiftPaidPrefix": "تم صرف أجر اليوم:",
       "boughtFurniturePrefix": "أُضيفت للشقة:",
+      "shopLeased": "مبروك! استأجرت محل مكتبة وأسطوانات القاهرة ومعه بضاعة البداية.",
+      "shopRestocked": "تم توريد ٥ قطع جديدة إلى مخزن المحل.",
+      "shopTradePrefix": "إيراد المبيعات اليوم:",
       "insufficientFunds": "الرصيد لا يكفي حالياً.",
       "alreadyWorked": "أنجزت دوام اليوم بالفعل، نلقاك غداً بالترام.",
       "tramNeedJob": "ابحث عن وظيفة أولاً في باب «وظائف خالية» بالجورنال.",
@@ -205,9 +211,19 @@
     },
     "shop": {
       "title": "معرض الزمالك للمفروشات",
-      "subtitle": "قطع أثاث أصيلة تصل فوراً إلى شقتك أو فيلتك",
+      "subtitle": "قطع أثاث أصيلة تصل فوراً إلى شقتك",
       "owned": "موجودة بمسكنك",
       "balanceLabel": "رصيدك الحالي:"
+    },
+    "shopfront": {
+      "subtitle": "استأجر محلك الخاص في شارع حي الأفندية وابدأ تجارتك في الكتب والأسطوانات",
+      "leasePitch": "محل ناصية مجهز بواجهة زجاجية ورفوف خشبية — استأجره لبدء مشروعك الخاص وزيادة دخلك نحو فيلا الزمالك.",
+      "leaseAction": "استأجر المحل",
+      "stockLabel": "المخزون المتاح:",
+      "reputationLabel": "سمعة المحل:",
+      "buyStockAction": "شراء ٥ قطع بضاعة",
+      "operatedToday": "أُغلق دفتر مبيعات اليوم",
+      "openForTrade": "افتح المحل للزبائن اليوم"
     }
   },
   "en": {
@@ -254,6 +270,8 @@
       "openNewspaper": "Newspaper",
       "openSaves": "Saves",
       "openSettings": "Settings",
+      "muteSound": "Sound",
+      "unmuteSound": "Muted",
       "close": "Close",
       "applyJob": "Apply",
       "appliedJob": "Current Post",
@@ -289,6 +307,7 @@
       "nadia": "Talk to Miss Nadia",
       "newspaper_stand": "Read Newspaper at Stand",
       "zamalek_shop": "Enter Zamalek Furnishings",
+      "neighborhood_shopfront": "Cairo Books & Gramophone Shop",
       "staircase_street_door": "Step Out to Street",
       "staircase_apt_door": "Enter Your Flat (2nd Floor)",
       "apt_exit_door": "Step Out to Staircase",
@@ -304,11 +323,11 @@
     "hints": {
       "hara_alley": "Hara Sha'biya Alley · Chat with Moallem Abdo & Umm Ibrahim, read the paper, or walk right toward Tram 47 Avenue",
       "hara_room": "Your humble rooftop room · Rest on the bed, read the morning paper, or head down to the alley",
-      "street": "Move with A/D, Arrows, or tap any landmark or neighbor (Tram Stop, Door, Newsstand, Zamalek Shop) · Press E to interact",
+      "street": "Move with A/D, Arrows, or tap any landmark (Tram Stop, Door, Newsstand, Zamalek Shop, Neighborhood Shopfront) · Press E to interact",
       "staircase": "Building Staircase · Chat with neighbors, go right to your flat, or left back to the street",
       "apartment": "Walk to the door, bed, or newspaper on the radio table · Press E to interact, or toggle Arrange Room",
       "villa_garden": "Garden City / Zamalek Villa Garden · Enter the salon or head out to the avenue",
-      "villa_salon": "Spacious Villa Salon · Arrange your fine furniture or rest",
+      "villa_salon": "Spacious Villa Salon · Read the newspaper at the desk, rest, or step out to the garden",
       "furnish": "Select a piece of furniture, then click any floor spot to place it"
     },
     "speakers": {
@@ -390,6 +409,9 @@
       "workPreview": "Work hours concluded.",
       "shiftPaidPrefix": "Shift wages collected:",
       "boughtFurniturePrefix": "Delivered to your room:",
+      "shopLeased": "Congratulations! You leased Cairo Books & Gramophone Shop with starter stock.",
+      "shopRestocked": "Restocked 5 units of books & records.",
+      "shopTradePrefix": "Today's shop revenue:",
       "insufficientFunds": "Insufficient savings right now.",
       "alreadyWorked": "Today's shift is already complete—see you tomorrow.",
       "tramNeedJob": "Check the Classifieds in the newspaper to apply for a job first.",
@@ -416,9 +438,19 @@
     },
     "shop": {
       "title": "Zamalek Furnishings",
-      "subtitle": "Classic 1947 pieces delivered straight to your flat or villa",
+      "subtitle": "Classic 1947 pieces delivered straight to your flat",
       "owned": "Already Owned",
       "balanceLabel": "Current savings:"
+    },
+    "shopfront": {
+      "subtitle": "Lease your own corner shop on Effendiya Street and trade in books & records",
+      "leasePitch": "A charming corner storefront with glass display windows and walnut shelving — lease it to grow your income toward a Zamalek villa.",
+      "leaseAction": "Lease Shopfront",
+      "stockLabel": "Stock on hand:",
+      "reputationLabel": "Reputation:",
+      "buyStockAction": "Order 5 Stock Units",
+      "operatedToday": "Sales Ledger Closed Today",
+      "openForTrade": "Open Shop for Customers"
     }
   }
 }

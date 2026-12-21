@@ -10,6 +10,7 @@ import furnitureShopRaw from '../../content/items/furniture_shop.json';
 import officeContentRaw from '../../content/jobs/office_dossiers.json';
 import starterJobsRaw from '../../content/jobs/starter_jobs.json';
 import newspaperRaw from '../../content/newspaper/editions.json';
+import { cairoSoundscape } from '../audio/soundscape';
 import {
   type ByokSettings,
   loadByokSettings,
@@ -51,6 +52,14 @@ import {
   evaluateResidenceMove,
   getResidenceById,
 } from '../sim/residences';
+import {
+  DEFAULT_SHOPFRONT_STATE,
+  evaluateShopLease,
+  evaluateShopStockPurchase,
+  runShopfrontTradeDay,
+  SHOPFRONT_ENERGY_COST,
+  type ShopfrontState,
+} from '../sim/shopfront';
 import type {
   ActiveDialogue,
   CharacterBelief,
@@ -139,12 +148,14 @@ function extractSimulationState(state: GameStoreState): SimulationState {
     })),
     completedInkScenes: [...state.completedInkScenes],
     completedStoryletIds: [...state.completedStoryletIds],
+    shopfront: { ...state.shopfront },
   };
 }
 
 interface GameStoreState {
   language: Language;
   visualMode: VisualMode;
+  soundMuted: boolean;
   currentResidenceId: ResidenceTierId;
   location: LocationId;
   playerPosition: Point2D;
@@ -169,10 +180,12 @@ interface GameStoreState {
   relationships: RelationshipRecord[];
   completedInkScenes: string[];
   completedStoryletIds: string[];
+  shopfront: ShopfrontState;
   activeDialogue: ActiveDialogue | null;
   newspaperOpen: boolean;
   officeOpen: boolean;
   shopOpen: boolean;
+  shopfrontOpen: boolean;
   savesOpen: boolean;
   settingsOpen: boolean;
   byokSettings: ByokSettings;
@@ -183,6 +196,7 @@ interface GameStoreState {
 
   toggleLanguage: () => void;
   toggleVisualMode: () => void;
+  toggleSoundMuted: () => void;
   setNearbyInteractable: (
     id: InteractableId | null,
     position: Point2D
@@ -203,6 +217,11 @@ interface GameStoreState {
   openShop: () => void;
   closeShop: () => void;
   buyFurniture: (itemId: FurnitureShopItem['id']) => boolean;
+  openShopfront: () => void;
+  closeShopfront: () => void;
+  leaseNeighborhoodShop: () => boolean;
+  buyShopStock: (units: number) => boolean;
+  operateNeighborhoodShop: () => boolean;
   openSaves: () => void;
   closeSaves: () => void;
   openSettings: () => void;
@@ -267,6 +286,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
   return {
     language: 'ar',
     visualMode: 'monochrome',
+    soundMuted: cairoSoundscape.isMuted(),
     currentResidenceId: STARTING_RESIDENCE.id,
     location: STARTING_RESIDENCE.exteriorLocation,
     playerPosition: { ...SPAWN_POSITIONS[STARTING_RESIDENCE.exteriorLocation] },
@@ -291,10 +311,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     relationships: [],
     completedInkScenes: [],
     completedStoryletIds: [],
+    shopfront: { ...DEFAULT_SHOPFRONT_STATE },
     activeDialogue: null,
     newspaperOpen: false,
     officeOpen: false,
     shopOpen: false,
+    shopfrontOpen: false,
     savesOpen: false,
     settingsOpen: false,
     byokSettings: loadByokSettings(),
@@ -314,6 +336,16 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set((state) => ({
         visualMode: state.visualMode === 'monochrome' ? 'color' : 'monochrome',
       })),
+
+    toggleSoundMuted: () => {
+      const state = get();
+      const nextMuted = !state.soundMuted;
+      cairoSoundscape.setMuted(nextMuted);
+      if (!nextMuted) {
+        cairoSoundscape.updateAmbience(state.location, state.timeSlot);
+      }
+      set({ soundMuted: nextMuted });
+    },
 
     setNearbyInteractable: (id, position) =>
       set((state) => {
@@ -422,6 +454,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           get().openShop();
           return true;
 
+        case 'neighborhood_shopfront':
+          get().openShopfront();
+          return true;
+
         case 'tram_stop':
           if (!state.activeJobId) {
             set({
@@ -470,6 +506,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     setLocation: (loc) => {
       activeInkRunner = null;
       activeStorylet = null;
+      cairoSoundscape.playDoorLatch();
       set((state) => {
         const nextFlags =
           loc === 'apartment' && !state.flags.includes('visited_apartment')
@@ -532,6 +569,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       activeInkRunner = null;
       activeStorylet = null;
+      cairoSoundscape.playDoorLatch();
 
       set({
         currentResidenceId: check.residence.id,
@@ -546,6 +584,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         flags: nextFlags,
         events: nextEvents,
         newspaperOpen: false,
+        shopfrontOpen: false,
         activeDialogue: null,
         statusNotice: {
           id: noticeSeq++,
@@ -619,17 +658,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
     },
 
-    openNewspaper: () =>
+    openNewspaper: () => {
+      cairoSoundscape.playPaperRustle();
       set((state) => ({
         newspaperOpen: true,
         officeOpen: false,
         shopOpen: false,
+        shopfrontOpen: false,
         savesOpen: false,
         settingsOpen: false,
         activeDialogue: null,
         furnishMode: false,
         lastReadPaperDay: Math.max(state.lastReadPaperDay, state.day),
-      })),
+      }));
+    },
 
     closeNewspaper: () => set({ newspaperOpen: false }),
 
@@ -656,10 +698,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         });
         return;
       }
+      cairoSoundscape.playTramBell();
       set({
         officeOpen: true,
         newspaperOpen: false,
         shopOpen: false,
+        shopfrontOpen: false,
         savesOpen: false,
         settingsOpen: false,
         activeDialogue: null,
@@ -690,6 +734,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         tags: ['work', summary.jobId],
       });
 
+      cairoSoundscape.playStampThud();
+
       set({
         piasters: state.piasters + summary.totalEarnedPiasters,
         energy: Math.max(10, Math.min(100, state.energy + summary.energyDelta)),
@@ -710,6 +756,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     openShop: () =>
       set({
         shopOpen: true,
+        shopfrontOpen: false,
         newspaperOpen: false,
         officeOpen: false,
         savesOpen: false,
@@ -772,12 +819,157 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       return true;
     },
 
+    openShopfront: () =>
+      set({
+        shopfrontOpen: true,
+        shopOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        savesOpen: false,
+        settingsOpen: false,
+        activeDialogue: null,
+      }),
+
+    closeShopfront: () => set({ shopfrontOpen: false }),
+
+    leaseNeighborhoodShop: () => {
+      const state = get();
+      if (!state.shopfrontOpen || state.location !== 'street') return false;
+      const t = strings[state.language];
+      const check = evaluateShopLease({
+        owned: state.shopfront.owned,
+        piasters: state.piasters,
+      });
+      if (!check.allowed) {
+        if (check.reason === 'insufficient_funds') {
+          set({
+            statusNotice: {
+              id: noticeSeq++,
+              text: t.notices.insufficientFunds,
+              tone: 'warning',
+            },
+          });
+        }
+        return false;
+      }
+
+      const nextFlags = state.flags.includes('owns_neighborhood_shop')
+        ? state.flags
+        : [...state.flags, 'owns_neighborhood_shop'];
+
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_shop_lease_${eventSeq++}`,
+        type: 'shopfront_leased',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: 'street',
+        actors: ['player'],
+        witnesses: ['player', 'amm_hassan'],
+        tags: ['business', 'shopfront'],
+      });
+
+      cairoSoundscape.playStampThud();
+
+      set({
+        piasters: state.piasters - check.cost,
+        shopfront: {
+          ...state.shopfront,
+          owned: true,
+          stockUnits: 5,
+        },
+        flags: nextFlags,
+        events: nextEvents,
+        statusNotice: {
+          id: noticeSeq++,
+          text: t.notices.shopLeased,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    buyShopStock: (units) => {
+      const state = get();
+      if (!state.shopfrontOpen || state.location !== 'street') return false;
+      const t = strings[state.language];
+      const check = evaluateShopStockPurchase({
+        owned: state.shopfront.owned,
+        piasters: state.piasters,
+        units,
+      });
+      if (!check.allowed) {
+        if (check.reason === 'insufficient_funds') {
+          set({
+            statusNotice: {
+              id: noticeSeq++,
+              text: t.notices.insufficientFunds,
+              tone: 'warning',
+            },
+          });
+        }
+        return false;
+      }
+
+      set({
+        piasters: state.piasters - check.cost,
+        shopfront: {
+          ...state.shopfront,
+          stockUnits: state.shopfront.stockUnits + check.units,
+        },
+        statusNotice: {
+          id: noticeSeq++,
+          text: t.notices.shopRestocked,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    operateNeighborhoodShop: () => {
+      const state = get();
+      if (!state.shopfrontOpen || state.location !== 'street') return false;
+      const t = strings[state.language];
+      const res = runShopfrontTradeDay({
+        shop: state.shopfront,
+        day: state.day,
+      });
+      if (!res.allowed) return false;
+
+      const earnedText = formatPiasters(res.revenuePiasters, state.language);
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_shop_trade_${state.day}_${eventSeq++}`,
+        type: 'shopfront_trade_day',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: 'street',
+        actors: ['player'],
+        witnesses: ['player'],
+        tags: ['business', 'shopfront'],
+      });
+
+      cairoSoundscape.playStampThud();
+
+      set({
+        piasters: state.piasters + res.revenuePiasters,
+        energy: Math.max(10, state.energy - SHOPFRONT_ENERGY_COST),
+        shopfront: res.nextState,
+        events: nextEvents,
+        statusNotice: {
+          id: noticeSeq++,
+          text: `${t.notices.shopTradePrefix} +${earnedText}`,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
     openSaves: () =>
       set({
         savesOpen: true,
         newspaperOpen: false,
         officeOpen: false,
         shopOpen: false,
+        shopfrontOpen: false,
         settingsOpen: false,
         activeDialogue: null,
         furnishMode: false,
@@ -792,6 +984,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         newspaperOpen: false,
         officeOpen: false,
         shopOpen: false,
+        shopfrontOpen: false,
         activeDialogue: null,
         furnishMode: false,
       }),
@@ -929,6 +1122,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           newspaperOpen: false,
           officeOpen: false,
           shopOpen: false,
+          shopfrontOpen: false,
           savesOpen: false,
           settingsOpen: false,
           activeDialogue: {
@@ -956,6 +1150,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           newspaperOpen: false,
           officeOpen: false,
           shopOpen: false,
+          shopfrontOpen: false,
           savesOpen: false,
           settingsOpen: false,
           activeDialogue: {
@@ -987,6 +1182,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         newspaperOpen: false,
         officeOpen: false,
         shopOpen: false,
+        shopfrontOpen: false,
         savesOpen: false,
         settingsOpen: false,
         activeDialogue: {
@@ -1198,10 +1394,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     toggleFurnishMode: () =>
       set((state) => {
-        if (
-          (state.location !== 'apartment' && state.location !== 'villa_salon') ||
-          isWorldInputLocked(state)
-        ) {
+        if (state.location !== 'apartment' || isWorldInputLocked(state)) {
           return state;
         }
         return {
@@ -1265,10 +1458,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         })),
         completedInkScenes: [...(snapshot.completedInkScenes ?? [])],
         completedStoryletIds: [...(snapshot.completedStoryletIds ?? [])],
+        shopfront: snapshot.shopfront
+          ? { ...snapshot.shopfront }
+          : { ...DEFAULT_SHOPFRONT_STATE },
         activeDialogue: null,
         newspaperOpen: false,
         officeOpen: false,
         shopOpen: false,
+        shopfrontOpen: false,
         savesOpen: false,
         settingsOpen: false,
         furnishMode: false,

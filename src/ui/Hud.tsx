@@ -12,7 +12,10 @@ import {
   Save,
   Settings,
   ShoppingBag,
+  Store,
   SunMoon,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import strings from '../../content/i18n/strings.json';
 import {
@@ -33,6 +36,7 @@ export function Hud({ controller }: HudProps) {
   const {
     language,
     visualMode,
+    soundMuted,
     location,
     nearbyInteractableId,
     day,
@@ -47,6 +51,7 @@ export function Hud({ controller }: HudProps) {
     newspaperOpen,
     officeOpen,
     shopOpen,
+    shopfrontOpen,
     savesOpen,
     settingsOpen,
     furnishMode,
@@ -54,6 +59,7 @@ export function Hud({ controller }: HudProps) {
     furniture,
     toggleLanguage,
     toggleVisualMode,
+    toggleSoundMuted,
     openSaves,
     openSettings,
     toggleFurnishMode,
@@ -70,6 +76,7 @@ export function Hud({ controller }: HudProps) {
     newspaperOpen,
     officeOpen,
     shopOpen,
+    shopfrontOpen,
     savesOpen,
     settingsOpen,
   });
@@ -124,6 +131,9 @@ export function Hud({ controller }: HudProps) {
       case 'zamalek_shop':
         icon = <ShoppingBag size={16} />;
         break;
+      case 'neighborhood_shopfront':
+        icon = <Store size={16} />;
+        break;
       case 'staircase_street_door':
       case 'apt_exit_door':
       case 'hara_exit_door':
@@ -159,7 +169,7 @@ export function Hud({ controller }: HudProps) {
     );
   };
 
-  const canFurnish = location === 'apartment' || location === 'villa_salon';
+  const canFurnish = location === 'apartment';
 
   return (
     <div className="hud-layer">
@@ -219,6 +229,18 @@ export function Hud({ controller }: HudProps) {
           <button type="button" className="btn-chip" onClick={openSettings}>
             <Settings size={14} />
             <span>{t.actions.openSettings}</span>
+          </button>
+
+          <button
+            type="button"
+            className="btn-chip"
+            onClick={toggleSoundMuted}
+            aria-label={soundMuted ? t.actions.unmuteSound : t.actions.muteSound}
+          >
+            {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+            <span>
+              {soundMuted ? t.actions.unmuteSound : t.actions.muteSound}
+            </span>
           </button>
 
           <button type="button" className="btn-chip" onClick={toggleVisualMode}>

@@ -1,4 +1,5 @@
 import { Engine } from '@babylonjs/core';
+import { cairoSoundscape } from '../audio/soundscape';
 import { isWorldInputLocked } from '../sim/interactions';
 import type { LocationId, TimeSlot, VisualMode } from '../sim/types';
 import { useGameStore } from '../store/gameStore';
@@ -7,6 +8,8 @@ import { createHaraAlleyScene } from './scenes/haraAlleyScene';
 import { createHaraRoomScene } from './scenes/haraRoomScene';
 import { createStaircaseScene } from './scenes/staircaseScene';
 import { createStreetScene, type ManagedScene } from './scenes/streetScene';
+import { createVillaGardenScene } from './scenes/villaGardenScene';
+import { createVillaSalonScene } from './scenes/villaSalonScene';
 
 export class WorldController {
   private engine: Engine;
@@ -41,6 +44,7 @@ export class WorldController {
       }
       if (state.timeSlot !== prev.timeSlot) {
         this.activeScene?.setTimeSlot(state.timeSlot);
+        cairoSoundscape.updateAmbience(state.location, state.timeSlot);
       }
       if (isWorldInputLocked(state) && !isWorldInputLocked(prev)) {
         this.activeScene?.setInputDirection(0);
@@ -60,14 +64,23 @@ export class WorldController {
     if (this.currentLocation === location && this.activeScene) return;
     this.activeScene?.dispose();
     this.currentLocation = location;
+    cairoSoundscape.updateAmbience(location, timeSlot);
 
     const mono = visualMode === 'monochrome';
     const initialPos = useGameStore.getState().playerPosition;
     const sharedCallbacks = {
-      onInteract: (id: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[0], pos: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[1]) =>
-        useGameStore.getState().interactWith(id, pos),
-      onNearbyChange: (id: Parameters<ReturnType<typeof useGameStore.getState>['setNearbyInteractable']>[0], pos: Parameters<ReturnType<typeof useGameStore.getState>['setNearbyInteractable']>[1]) =>
-        useGameStore.getState().setNearbyInteractable(id, pos),
+      onInteract: (
+        id: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[0],
+        pos: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[1]
+      ) => useGameStore.getState().interactWith(id, pos),
+      onNearbyChange: (
+        id: Parameters<
+          ReturnType<typeof useGameStore.getState>['setNearbyInteractable']
+        >[0],
+        pos: Parameters<
+          ReturnType<typeof useGameStore.getState>['setNearbyInteractable']
+        >[1]
+      ) => useGameStore.getState().setNearbyInteractable(id, pos),
       isOverlayOpen: () => this.isOverlayOpen(),
     };
 
@@ -87,7 +100,7 @@ export class WorldController {
         initialPos,
         sharedCallbacks
       );
-    } else if (location === 'street' || location === 'villa_garden') {
+    } else if (location === 'street') {
       this.activeScene = createStreetScene(
         this.engine,
         mono,
@@ -97,6 +110,22 @@ export class WorldController {
       );
     } else if (location === 'staircase') {
       this.activeScene = createStaircaseScene(
+        this.engine,
+        mono,
+        timeSlot,
+        initialPos,
+        sharedCallbacks
+      );
+    } else if (location === 'villa_garden') {
+      this.activeScene = createVillaGardenScene(
+        this.engine,
+        mono,
+        timeSlot,
+        initialPos,
+        sharedCallbacks
+      );
+    } else if (location === 'villa_salon') {
+      this.activeScene = createVillaSalonScene(
         this.engine,
         mono,
         timeSlot,

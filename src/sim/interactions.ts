@@ -114,7 +114,15 @@ const STATIC_INTERACTABLES: readonly InteractableDefinition[] = [
     location: 'street',
     kind: 'shop',
     position: { x: 7.2, z: 0.9 },
-    interactionRadius: 2.3,
+    interactionRadius: 2.1,
+    supportedChannels: ['in_person'],
+  },
+  {
+    id: 'neighborhood_shopfront',
+    location: 'street',
+    kind: 'shop',
+    position: { x: 9.4, z: 0.9 },
+    interactionRadius: 2.2,
     supportedChannels: ['in_person'],
   },
   // Tier 2: Staircase — 1947 Building Landing Hub
@@ -215,6 +223,7 @@ export interface WorldLockInput {
   newspaperOpen: boolean;
   officeOpen: boolean;
   shopOpen: boolean;
+  shopfrontOpen?: boolean;
   savesOpen: boolean;
   settingsOpen?: boolean;
 }
@@ -229,6 +238,7 @@ export function isWorldInputLocked(state: WorldLockInput): boolean {
       state.newspaperOpen ||
       state.officeOpen ||
       state.shopOpen ||
+      state.shopfrontOpen ||
       state.savesOpen ||
       state.settingsOpen
   );

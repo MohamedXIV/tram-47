@@ -1,3 +1,5 @@
+import type { ShopfrontState } from './shopfront';
+
 export type Language = 'ar' | 'en';
 export type VisualMode = 'monochrome' | 'color';
 export type ResidenceTierId = 'hara_room' | 'effendiya_apt' | 'zamalek_villa';
@@ -47,6 +49,7 @@ export type InteractableId =
   | 'nadia'
   | 'newspaper_stand'
   | 'zamalek_shop'
+  | 'neighborhood_shopfront'
   | 'staircase_street_door'
   | 'staircase_apt_door'
   | 'apt_exit_door'
@@ -269,4 +272,5 @@ export interface SimulationState {
   relationships?: RelationshipRecord[];
   completedInkScenes?: string[];
   completedStoryletIds?: string[];
+  shopfront?: ShopfrontState;
 }

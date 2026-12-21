@@ -8,6 +8,7 @@ import { NewspaperOverlay } from './ui/NewspaperOverlay';
 import { OfficeDeskOverlay } from './ui/OfficeDeskOverlay';
 import { SaveSlotsModal } from './ui/SaveSlotsModal';
 import { SettingsModal } from './ui/SettingsModal';
+import { ShopfrontModal } from './ui/ShopfrontModal';
 import { StatusNoticeBar } from './ui/StatusNoticeBar';
 import type { WorldController } from './world/worldController';
 
@@ -33,6 +34,7 @@ export function App() {
       <NewspaperOverlay />
       <OfficeDeskOverlay />
       <FurnitureShopModal />
+      <ShopfrontModal />
       <SaveSlotsModal />
       <SettingsModal />
     </main>
