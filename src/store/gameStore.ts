@@ -1,3 +1,15 @@
+import {
+  advancePlaceStage,
+  askNpcAboutPlace,
+  createInitialKnowledgeLedger,
+  getJobOfficePlaceId,
+  getPlaceStage,
+  isPlaceStageAtLeast,
+  recordKnowledge,
+  type DirectionInquiryResult,
+  type KnowledgeEntry,
+  type WayfindingPlaceId,
+} from '../sim/knowledge';
 import { create } from 'zustand';
 import ammHassanRaw from '../../content/dialogue/pools/amm_hassan.json';
 import madameAminaRaw from '../../content/dialogue/pools/madame_amina.json';
@@ -176,6 +188,7 @@ function extractSimulationState(state: GameStoreState): SimulationState {
     })),
     completedInkScenes: [...state.completedInkScenes],
     completedStoryletIds: [...state.completedStoryletIds],
+    knowledgeLedger: state.knowledgeLedger.map((k) => ({ ...k })),
   };
 }
 
@@ -207,6 +220,7 @@ interface GameStoreState {
   relationships: RelationshipRecord[];
   completedInkScenes: string[];
   completedStoryletIds: string[];
+  knowledgeLedger: KnowledgeEntry[];
   activeDialogue: ActiveDialogue | null;
   newspaperOpen: boolean;
   officeOpen: boolean;
@@ -264,6 +278,8 @@ interface GameStoreState {
   payRent: () => boolean;
   talkToNpc: (speakerId: NpcId) => void;
   talkToAmmHassan: () => void;
+  askCurrentNpcAboutPlace: (placeId: WayfindingPlaceId) => DirectionInquiryResult | null;
+  recordKnownFact: (entry: KnowledgeEntry) => void;
   selectDialogueChoice: (choiceIndex: number) => void;
   continueDialogue: () => void;
   closeDialogue: () => void;
@@ -356,6 +372,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     relationships: [],
     completedInkScenes: [],
     completedStoryletIds: [],
+    knowledgeLedger: createInitialKnowledgeLedger(
+      STARTING_PROPERTY.sceneBinding.exteriorLocation,
+      STARTING_PROPERTY.sceneBinding.interiorLocation
+    ),
     activeDialogue: null,
     newspaperOpen: false,
     officeOpen: false,
@@ -566,11 +586,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           nextPos = { ...RETURN_TO_HARA_FROM_ROOM_POSITION };
         }
 
+        const nextKnowledge = advancePlaceStage(
+          state.knowledgeLedger,
+          'player',
+          loc,
+          'visited',
+          'visited',
+          state.day
+        );
         return {
           location: loc,
           playerPosition: nextPos,
           nearbyInteractableId: null,
           flags: nextFlags,
+          knowledgeLedger: nextKnowledge,
           activeDialogue: null,
           furnishMode: false,
           selectedFurnitureId: null,
@@ -1037,6 +1066,25 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         });
         return;
       }
+      const officePlaceId = getJobOfficePlaceId(state.activeJobId);
+      if (
+        officePlaceId &&
+        !isPlaceStageAtLeast(
+          getPlaceStage(state.knowledgeLedger, 'player', officePlaceId),
+          'knows_transit'
+        )
+      ) {
+        const t = strings[state.language];
+        set({
+          statusNotice: {
+            id: noticeSeq++,
+            text: t.notices.needTransitDirections,
+            tone: 'warning',
+          },
+        });
+        return;
+      }
+
       cairoSoundscape.playTramBell();
       set({
         officeOpen: true,
@@ -1083,6 +1131,19 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         timeSlot: 'evening',
         flags: nextFlags,
         events: nextEvents,
+        knowledgeLedger: (() => {
+          const officePlaceId = getJobOfficePlaceId(summary.jobId);
+          return officePlaceId
+            ? advancePlaceStage(
+                state.knowledgeLedger,
+                'player',
+                officePlaceId,
+                'visited',
+                'visited',
+                state.day
+              )
+            : state.knowledgeLedger;
+        })(),
         officeOpen: false,
         statusNotice: {
           id: noticeSeq++,
@@ -1223,11 +1284,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         tags: ['career', job.id],
       });
 
+      const officePlaceId = getJobOfficePlaceId(job.id);
+      const nextKnowledge = officePlaceId
+        ? advancePlaceStage(
+            state.knowledgeLedger,
+            'player',
+            officePlaceId,
+            'heard_clue',
+            'newspaper',
+            state.day
+          )
+        : state.knowledgeLedger;
+
       set({
         activeJobId: job.id,
         jobHiredDay: state.day,
         flags: nextFlags,
         events: nextEvents,
+        knowledgeLedger: nextKnowledge,
         statusNotice: {
           id: noticeSeq++,
           text: `${t.notices.hiredPrefix} ${job.title[state.language]}`,
@@ -1282,6 +1356,39 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     talkToAmmHassan: () => {
       get().talkToNpc('amm_hassan');
+    },
+
+    recordKnownFact: (entry) =>
+      set((state) => ({
+        knowledgeLedger: recordKnowledge(state.knowledgeLedger, entry),
+      })),
+
+    askCurrentNpcAboutPlace: (placeId) => {
+      const state = get();
+      if (!state.activeDialogue) return null;
+      const speakerId = state.activeDialogue.speakerId as NpcId;
+      if (!npcDialoguePools[speakerId]) return null;
+
+      const result = askNpcAboutPlace({
+        ledger: state.knowledgeLedger,
+        npcId: speakerId,
+        placeId,
+        day: state.day,
+      });
+
+      set({
+        knowledgeLedger: result.nextLedger,
+        dialogueSeed: state.dialogueSeed + 1,
+        activeDialogue: {
+          lineId: `wayfinding_${speakerId}_${placeId}_${state.dialogueSeed}`,
+          speakerId,
+          expression: result.outcome === 'does_not_know' ? 'curious' : 'knowing',
+          text: result.reply,
+          layer: 'pool',
+          realizedByByok: false,
+        },
+      });
+      return result;
     },
 
     talkToNpc: (speakerId) => {
@@ -1605,9 +1712,32 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     closeDialogue: () => {
+      const state = get();
+      let nextKnowledge = state.knowledgeLedger;
+      if (state.activeDialogue) {
+        const npcId = state.activeDialogue.speakerId as NpcId;
+        if (npcDialoguePools[npcId]) {
+          nextKnowledge = recordKnowledge(nextKnowledge, {
+            knowerId: 'player',
+            subjectId: npcId,
+            factKind: 'name',
+            value: npcId,
+            source: 'introduced',
+            learnedDay: state.day,
+          });
+          nextKnowledge = recordKnowledge(nextKnowledge, {
+            knowerId: npcId,
+            subjectId: 'player',
+            factKind: 'name',
+            value: 'player',
+            source: 'introduced',
+            learnedDay: state.day,
+          });
+        }
+      }
       activeInkRunner = null;
       activeStorylet = null;
-      set({ activeDialogue: null });
+      set({ activeDialogue: null, knowledgeLedger: nextKnowledge });
     },
 
     toggleFurnishMode: () =>
@@ -1676,6 +1806,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         })),
         completedInkScenes: [...(snapshot.completedInkScenes ?? [])],
         completedStoryletIds: [...(snapshot.completedStoryletIds ?? [])],
+        knowledgeLedger: (snapshot.knowledgeLedger ?? []).map((k) => ({ ...k })),
         activeDialogue: null,
         newspaperOpen: false,
         officeOpen: false,
