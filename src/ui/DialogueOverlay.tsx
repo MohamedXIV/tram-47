@@ -3,6 +3,7 @@ import {
   getInquirablePlacesForPlayer,
   resolveSpeakerDisplayName,
 } from '../sim/knowledge';
+import { SOCIAL_TIER_META } from '../sim/social';
 import { useGameStore } from '../store/gameStore';
 import { CharacterPortrait } from './CharacterPortrait';
 
@@ -20,20 +21,32 @@ export function DialogueOverlay() {
   if (!activeDialogue) return null;
 
   const t = strings[language];
-  const speakerName = resolveSpeakerDisplayName(
-    activeDialogue.speakerId,
-    language,
-    knowledgeLedger
+  const isPasserby = Boolean(
+    activeDialogue.speakerActor && activeDialogue.speakerActor.tier === 'background'
   );
+  const speakerName = isPasserby
+    ? activeDialogue.speakerActor!.identity.observableDescriptor[language]
+    : resolveSpeakerDisplayName(
+        activeDialogue.speakerId,
+        language,
+        knowledgeLedger
+      );
   const expressionLabel =
     t.expressions[activeDialogue.expression as keyof typeof t.expressions] ??
     activeDialogue.expression;
+
+  const socialTierMeta = activeDialogue.socialTier
+    ? SOCIAL_TIER_META[activeDialogue.socialTier]
+    : null;
+  const activityText = activeDialogue.npcActivity?.[language] ?? null;
+  const isBusyBrief = activeDialogue.npcAvailability === 'busy_brief';
 
   const choices = activeDialogue.choices ?? [];
   const hasChoices = choices.length > 0;
   const canStepInk =
     activeDialogue.layer === 'ink' && Boolean(activeDialogue.canContinue);
-  const isPool = !activeDialogue.layer || activeDialogue.layer === 'pool';
+  const isPool =
+    !isPasserby && (!activeDialogue.layer || activeDialogue.layer === 'pool');
   const inquirablePlaces = getInquirablePlacesForPlayer(knowledgeLedger);
 
   return (
@@ -43,6 +56,7 @@ export function DialogueOverlay() {
           <CharacterPortrait
             speakerId={activeDialogue.speakerId}
             expression={activeDialogue.expression}
+            archetype={activeDialogue.speakerActor?.appearance.archetype}
           />
           <span className="expression-pill">{expressionLabel}</span>
         </div>
@@ -50,6 +64,23 @@ export function DialogueOverlay() {
         <div className="dialogue-body">
           <div className="dialogue-speaker">
             <span>{speakerName}</span>
+            {isPasserby && (
+              <span
+                className="expression-pill"
+                style={{ marginInlineStart: '0.5rem', fontSize: '0.72rem' }}
+              >
+                {language === 'ar' ? 'عابر سبيل' : 'Passerby'}
+              </span>
+            )}
+            {!isPasserby && socialTierMeta && (
+              <span
+                className="expression-pill"
+                title={socialTierMeta.toneGuidance[language]}
+                style={{ marginInlineStart: '0.5rem', fontSize: '0.72rem' }}
+              >
+                {socialTierMeta.label[language]}
+              </span>
+            )}
             {activeDialogue.realizedByByok && (
               <span
                 className="expression-pill"
@@ -59,6 +90,24 @@ export function DialogueOverlay() {
               </span>
             )}
           </div>
+
+          {activityText && (
+            <div
+              className="brand-meta"
+              style={{
+                fontSize: '0.78rem',
+                opacity: 0.85,
+                marginBottom: '0.4rem',
+              }}
+            >
+              {isBusyBrief
+                ? language === 'ar'
+                  ? `مشغول حالياً · ${activityText}`
+                  : `Currently busy · ${activityText}`
+                : activityText}
+            </div>
+          )}
+
           <p className="dialogue-text">{activeDialogue.text[language]}</p>
 
           {hasChoices ? (

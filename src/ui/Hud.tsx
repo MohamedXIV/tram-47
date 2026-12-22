@@ -40,6 +40,7 @@ export function Hud({ controller }: HudProps) {
     soundMuted,
     location,
     nearbyInteractableId,
+    nearbyPasserby,
     day,
     timeSlot,
     energy,
@@ -309,9 +310,27 @@ export function Hud({ controller }: HudProps) {
           <div />
         )}
 
-        {!worldLocked && !furnishMode && nearbyInteractableId && (
+        {!worldLocked && !furnishMode && (nearbyInteractableId || nearbyPasserby) && (
           <div className="interact-prompt-wrap">
-            {renderInteractablePrompt(nearbyInteractableId)}
+            {nearbyInteractableId ? (
+              renderInteractablePrompt(nearbyInteractableId)
+            ) : nearbyPasserby ? (
+              <button
+                type="button"
+                className="interact-prompt"
+                onClick={() => controller?.triggerInteract()}
+              >
+                <span className="interact-keycap" aria-hidden="true">
+                  E
+                </span>
+                <MessageCircle size={16} />
+                <span>
+                  {isAr
+                    ? `اسأل ${nearbyPasserby.identity.observableDescriptor.ar}`
+                    : `Ask ${nearbyPasserby.identity.observableDescriptor.en}`}
+                </span>
+              </button>
+            ) : null}
           </div>
         )}
       </footer>

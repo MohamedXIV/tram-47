@@ -42,6 +42,9 @@ export class WorldController {
       if (state.visualMode !== prev.visualMode) {
         this.activeScene?.setVisualMode(state.visualMode === 'monochrome');
       }
+      if (state.day !== prev.day) {
+        this.activeScene?.setDay?.(state.day);
+      }
       if (state.timeSlot !== prev.timeSlot) {
         this.activeScene?.setTimeSlot(state.timeSlot);
         cairoSoundscape.updateAmbience(state.location, state.timeSlot);
@@ -67,8 +70,10 @@ export class WorldController {
     cairoSoundscape.updateAmbience(location, timeSlot);
 
     const mono = visualMode === 'monochrome';
-    const initialPos = useGameStore.getState().playerPosition;
+    const storeSnap = useGameStore.getState();
+    const initialPos = storeSnap.playerPosition;
     const sharedCallbacks = {
+      initialDay: storeSnap.day,
       onInteract: (
         id: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[0],
         pos: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[1]
@@ -81,6 +86,16 @@ export class WorldController {
           ReturnType<typeof useGameStore.getState>['setNearbyInteractable']
         >[1]
       ) => useGameStore.getState().setNearbyInteractable(id, pos),
+      onInteractPasserby: (actorId: string) =>
+        useGameStore.getState().talkToBackgroundPasserby(actorId),
+      onNearbyPasserbyChange: (
+        actor: Parameters<
+          ReturnType<typeof useGameStore.getState>['setNearbyPasserby']
+        >[0],
+        pos: Parameters<
+          ReturnType<typeof useGameStore.getState>['setNearbyPasserby']
+        >[1]
+      ) => useGameStore.getState().setNearbyPasserby(actor, pos),
       isOverlayOpen: () => this.isOverlayOpen(),
     };
 

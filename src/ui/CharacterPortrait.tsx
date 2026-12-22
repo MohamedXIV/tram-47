@@ -1,17 +1,20 @@
+import type { ActorEntity } from '../sim/cast';
 import type { ExpressionId } from '../sim/types';
 
 interface CharacterPortraitProps {
   speakerId: string;
   expression: ExpressionId;
+  archetype?: ActorEntity['appearance']['archetype'];
 }
 
 /**
- * Distinct 2D animated portraits for the 1947 Cairo neighborhood cast across districts.
- * Reacts visually to expression state (eyebrows, smile curvature, eyes).
+ * Distinct 2D animated portraits for the 1947 Cairo neighborhood cast across districts,
+ * plus period-authentic silhouettes for Tier-3 generated background passersby.
  */
 export function CharacterPortrait({
   speakerId,
   expression,
+  archetype,
 }: CharacterPortraitProps) {
   const browOffset =
     expression === 'curious' ? -3 : expression === 'encouraging' ? -1.5 : 0;
@@ -21,6 +24,52 @@ export function CharacterPortrait({
       : expression === 'knowing'
         ? 'M 50 74 Q 62 79 71 72'
         : 'M 49 73 Q 60 82 71 73';
+
+  if (speakerId.startsWith('bg_') && archetype) {
+    const isLady = archetype === 'lady_modern' || archetype === 'lady_traditional';
+    const coatFill =
+      archetype === 'effendi'
+        ? '#394652'
+        : archetype === 'baladi'
+          ? '#5b4d3e'
+          : archetype === 'lady_modern'
+            ? '#47364c'
+            : archetype === 'lady_traditional'
+              ? '#2e2b2a'
+              : '#4a4338';
+    return (
+      <svg viewBox="0 0 120 140" className="portrait-svg">
+        <rect width="120" height="140" fill="#221f1c" rx="6" />
+        <ellipse cx="60" cy="128" rx="43" ry="26" fill={coatFill} />
+        <circle cx="60" cy="64" r="22" fill="#d5a983" />
+        {archetype === 'effendi' && (
+          <>
+            <polygon points="40,45 80,45 75,26 45,26" fill="#8f2424" />
+            <line x1="75" y1="30" x2="81" y2="48" stroke="#181412" strokeWidth="2.4" />
+          </>
+        )}
+        {archetype === 'baladi' && (
+          <path d="M 38 50 A 22 18 0 0 1 82 50 Z" fill="#ece5d6" />
+        )}
+        {archetype === 'lady_traditional' && (
+          <path d="M 32 58 Q 60 22 88 58 L 84 96 L 36 96 Z" fill="#2b2624" opacity="0.88" />
+        )}
+        {archetype === 'lady_modern' && (
+          <path d="M 36 60 Q 60 28 84 60 Q 84 82 78 88 L 42 88 Q 36 82 36 60 Z" fill="#2b211c" />
+        )}
+        {isLady && <circle cx="60" cy="64" r="20" fill="#dbb28f" />}
+        <circle cx="51" cy="61" r="2.3" fill="#1e1916" />
+        <circle cx="69" cy="61" r="2.3" fill="#1e1916" />
+        <path
+          d={mouthPath}
+          stroke="#5c362e"
+          strokeWidth="2.2"
+          fill="none"
+          strokeLinecap="round"
+        />
+      </svg>
+    );
+  }
 
   if (speakerId === 'moallem_abdo') {
     return (

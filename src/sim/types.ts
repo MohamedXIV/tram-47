@@ -1,6 +1,8 @@
+import type { ActorEntity } from './cast';
 import type { KnowledgeEntry } from './knowledge';
+import type { NpcAvailability } from './lifeMatrix';
 import type { PropertyPortfolioState } from './propertyMarket';
-import type { DailySocialGainEntry } from './social';
+import type { DailySocialGainEntry, SocialTier } from './social';
 
 export type Language = 'ar' | 'en';
 export type VisualMode = 'monochrome' | 'color';
@@ -187,6 +189,10 @@ export interface ActiveDialogue {
   choices?: DialogueChoiceView[];
   canContinue?: boolean;
   realizedByByok?: boolean;
+  speakerActor?: ActorEntity;
+  socialTier?: SocialTier;
+  npcAvailability?: NpcAvailability;
+  npcActivity?: BilingualText;
 }
 
 export interface StatusNotice {
