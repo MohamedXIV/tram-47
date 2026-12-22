@@ -10,6 +10,7 @@ import furnitureShopRaw from '../../content/items/furniture_shop.json';
 import officeContentRaw from '../../content/jobs/office_dossiers.json';
 import starterJobsRaw from '../../content/jobs/starter_jobs.json';
 import newspaperRaw from '../../content/newspaper/editions.json';
+import cairoPropertiesRaw from '../../content/properties/cairo_properties.json';
 import { cairoSoundscape } from '../audio/soundscape';
 import {
   type ByokSettings,
@@ -25,6 +26,7 @@ import {
   JobCatalogSchema,
   NewspaperContentSchema,
   OfficeContentSchema,
+  PropertyCatalogSchema,
   type Storylet,
   StoryletCatalogSchema,
 } from '../narrative/schema';
@@ -33,7 +35,6 @@ import { selectDialogueLine } from '../narrative/utilityPool';
 import { advanceTimeSlot, formatPiasters, toArabicDigits } from '../sim/clock';
 import {
   applyJobFlags,
-  payWeeklyRent,
   RENT_CYCLE_DAYS,
   STARTING_PIASTERS,
 } from '../sim/economy';
@@ -47,19 +48,23 @@ import {
 } from '../sim/interactions';
 import { applyNarrativeEffects, recordWorldEvent } from '../sim/ledgers';
 import {
-  applyResidenceFlags,
-  DEFAULT_STARTING_RESIDENCE_ID,
-  evaluateResidenceMove,
-  getResidenceById,
-} from '../sim/residences';
-import {
-  DEFAULT_SHOPFRONT_STATE,
-  evaluateShopLease,
-  evaluateShopStockPurchase,
-  runShopfrontTradeDay,
-  SHOPFRONT_ENERGY_COST,
-  type ShopfrontState,
-} from '../sim/shopfront';
+  buyCommercialStock,
+  buyPropertyUnit,
+  createInitialPropertyPortfolio,
+  DEFAULT_STARTING_PROPERTY_ID,
+  deriveDistrictFlagsForProperty,
+  getPropertyById,
+  leasePropertyUnit,
+  operateCommercialUnit,
+  type PropertyPortfolioState,
+  type PropertyUnit,
+  rentOutPropertyToNpc,
+  setPrimaryResidence,
+  settleWeeklyPropertyLedger,
+  summarizeWeeklyPropertyCashflow,
+  terminatePropertyLease,
+  vacateSubletTenant,
+} from '../sim/propertyMarket';
 import type {
   ActiveDialogue,
   CharacterBelief,
@@ -76,7 +81,6 @@ import type {
   OfficeShiftSummary,
   Point2D,
   RelationshipRecord,
-  ResidenceTierId,
   SimulationState,
   StatusNotice,
   TimeSlot,
@@ -105,6 +109,8 @@ export const newspaperContent = NewspaperContentSchema.parse(newspaperRaw);
 export const officeContent = OfficeContentSchema.parse(officeContentRaw);
 export const furnitureShopCatalog: FurnitureShopItem[] =
   FurnitureShopCatalogSchema.parse(furnitureShopRaw).items;
+export const propertyCatalog: PropertyUnit[] =
+  PropertyCatalogSchema.parse(cairoPropertiesRaw).properties;
 
 let noticeSeq = 1;
 let eventSeq = 1;
@@ -112,6 +118,28 @@ let eventSeq = 1;
 // Active ephemeral runtime handles (never serialized into Dexie saves)
 let activeInkRunner: { sceneId: string; runner: InkSceneRunner } | null = null;
 let activeStorylet: Storylet | null = null;
+
+function deriveNetWeeklyRentDue(portfolio: PropertyPortfolioState): number {
+  const cashflow = summarizeWeeklyPropertyCashflow(portfolio, propertyCatalog);
+  return Math.max(0, -cashflow.netWeeklyDelta);
+}
+
+function clonePortfolio(portfolio: PropertyPortfolioState): PropertyPortfolioState {
+  return {
+    primaryResidenceId: portfolio.primaryResidenceId,
+    lastWeeklySettlementDay: portfolio.lastWeeklySettlementDay,
+    holdings: portfolio.holdings.map((h) => ({
+      ...h,
+      subletTenant: h.subletTenant
+        ? {
+            ...h.subletTenant,
+            tenantName: { ...h.subletTenant.tenantName },
+          }
+        : null,
+      commercialOps: h.commercialOps ? { ...h.commercialOps } : null,
+    })),
+  };
+}
 
 function extractSimulationState(state: GameStoreState): SimulationState {
   return {
@@ -130,7 +158,7 @@ function extractSimulationState(state: GameStoreState): SimulationState {
     seenLineIds: [...state.seenLineIds],
     dialogueSeed: state.dialogueSeed,
     lastReadPaperDay: state.lastReadPaperDay,
-    currentResidenceId: state.currentResidenceId,
+    propertyPortfolio: clonePortfolio(state.propertyPortfolio),
     location: state.location,
     furniture: state.furniture.map((item) => ({ ...item })),
     language: state.language,
@@ -148,7 +176,6 @@ function extractSimulationState(state: GameStoreState): SimulationState {
     })),
     completedInkScenes: [...state.completedInkScenes],
     completedStoryletIds: [...state.completedStoryletIds],
-    shopfront: { ...state.shopfront },
   };
 }
 
@@ -156,7 +183,7 @@ interface GameStoreState {
   language: Language;
   visualMode: VisualMode;
   soundMuted: boolean;
-  currentResidenceId: ResidenceTierId;
+  propertyPortfolio: PropertyPortfolioState;
   location: LocationId;
   playerPosition: Point2D;
   nearbyInteractableId: InteractableId | null;
@@ -180,7 +207,6 @@ interface GameStoreState {
   relationships: RelationshipRecord[];
   completedInkScenes: string[];
   completedStoryletIds: string[];
-  shopfront: ShopfrontState;
   activeDialogue: ActiveDialogue | null;
   newspaperOpen: boolean;
   officeOpen: boolean;
@@ -207,7 +233,17 @@ interface GameStoreState {
     channel?: InteractionChannel
   ) => boolean;
   setLocation: (loc: LocationId) => void;
-  moveToResidence: (targetId: ResidenceTierId) => boolean;
+
+  // Unified Composed Property & Tenancy Actions (D-12)
+  leaseProperty: (propertyId: string, setAsPrimary?: boolean) => boolean;
+  buyProperty: (propertyId: string, setAsPrimary?: boolean) => boolean;
+  setPrimaryHome: (propertyId: string) => boolean;
+  terminateLease: (propertyId: string) => boolean;
+  rentOutProperty: (propertyId: string) => boolean;
+  vacatePropertyTenant: (propertyId: string) => boolean;
+  buyCommercialUnitStock: (propertyId: string, units: number) => boolean;
+  operateCommercialProperty: (propertyId: string) => boolean;
+
   advanceTime: () => void;
   openNewspaper: () => void;
   closeNewspaper: () => void;
@@ -219,9 +255,6 @@ interface GameStoreState {
   buyFurniture: (itemId: FurnitureShopItem['id']) => boolean;
   openShopfront: () => void;
   closeShopfront: () => void;
-  leaseNeighborhoodShop: () => boolean;
-  buyShopStock: (units: number) => boolean;
-  operateNeighborhoodShop: () => boolean;
   openSaves: () => void;
   closeSaves: () => void;
   openSettings: () => void;
@@ -243,7 +276,13 @@ interface GameStoreState {
   restoreSimulationState: (snapshot: SimulationState) => void;
 }
 
-const STARTING_RESIDENCE = getResidenceById(DEFAULT_STARTING_RESIDENCE_ID);
+const INITIAL_PORTFOLIO = createInitialPropertyPortfolio(
+  propertyCatalog,
+  DEFAULT_STARTING_PROPERTY_ID
+);
+const STARTING_PROPERTY =
+  getPropertyById(propertyCatalog, INITIAL_PORTFOLIO.primaryResidenceId) ??
+  propertyCatalog[0];
 
 export const useGameStore = create<GameStoreState>((set, get) => {
   const maybeEnhanceWithByok = (
@@ -287,22 +326,28 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     language: 'ar',
     visualMode: 'monochrome',
     soundMuted: cairoSoundscape.isMuted(),
-    currentResidenceId: STARTING_RESIDENCE.id,
-    location: STARTING_RESIDENCE.exteriorLocation,
-    playerPosition: { ...SPAWN_POSITIONS[STARTING_RESIDENCE.exteriorLocation] },
+    propertyPortfolio: clonePortfolio(INITIAL_PORTFOLIO),
+    location: STARTING_PROPERTY.sceneBinding.exteriorLocation,
+    playerPosition: {
+      ...SPAWN_POSITIONS[STARTING_PROPERTY.sceneBinding.exteriorLocation],
+    },
     nearbyInteractableId: null,
     day: 1,
     timeSlot: 'morning',
     energy: 100,
     piasters: STARTING_PIASTERS,
-    rentAmountPiasters: STARTING_RESIDENCE.weeklyRentPiasters,
+    rentAmountPiasters: deriveNetWeeklyRentDue(INITIAL_PORTFOLIO),
     nextRentDay: RENT_CYCLE_DAYS,
     rentOverdue: false,
     activeJobId: null,
     jobHiredDay: null,
     workedDay: 0,
     shiftsCompleted: 0,
-    flags: ['unemployed', 'countryside_newcomer', STARTING_RESIDENCE.districtFlag],
+    flags: [
+      'unemployed',
+      'countryside_newcomer',
+      `resides_${STARTING_PROPERTY.districtId}`,
+    ],
     seenLineIds: [],
     dialogueSeed: 47,
     lastReadPaperDay: 0,
@@ -311,7 +356,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     relationships: [],
     completedInkScenes: [],
     completedStoryletIds: [],
-    shopfront: { ...DEFAULT_SHOPFRONT_STATE },
     activeDialogue: null,
     newspaperOpen: false,
     officeOpen: false,
@@ -534,16 +578,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
     },
 
-    moveToResidence: (targetId) => {
+    leaseProperty: (propertyId, setAsPrimary = false) => {
       const state = get();
       const t = strings[state.language];
-      const check = evaluateResidenceMove({
-        currentResidenceId: state.currentResidenceId,
-        targetResidenceId: targetId,
+      const res = leasePropertyUnit({
+        portfolio: state.propertyPortfolio,
+        catalog: propertyCatalog,
+        propertyId,
         piasters: state.piasters,
+        day: state.day,
+        setAsPrimary,
       });
-      if (!check.allowed) {
-        if (check.reason === 'insufficient_funds') {
+
+      if (!res.allowed || !res.unit) {
+        if (res.reason === 'insufficient_funds') {
           set({
             statusNotice: {
               id: noticeSeq++,
@@ -555,16 +603,126 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return false;
       }
 
-      const nextFlags = applyResidenceFlags(state.flags, check.residence.id);
+      const unit = res.unit;
+      let nextFlags = [...state.flags];
+      if (setAsPrimary && unit.residential) {
+        nextFlags = deriveDistrictFlagsForProperty(nextFlags, unit);
+      }
+      if (unit.commercial && !nextFlags.includes('owns_neighborhood_shop')) {
+        nextFlags.push('owns_neighborhood_shop');
+      }
+
       const nextEvents = recordWorldEvent(state.events, {
-        id: `evt_move_${check.residence.id}_${eventSeq++}`,
-        type: 'residence_moved',
+        id: `evt_prop_lease_${unit.id}_${eventSeq++}`,
+        type: 'property_leased',
         day: state.day,
         timeSlot: state.timeSlot,
-        location: check.residence.exteriorLocation,
+        location: state.location,
         actors: ['player'],
         witnesses: ['player'],
-        tags: ['residence', check.residence.id],
+        tags: ['property', 'lease', unit.districtId, unit.id],
+      });
+
+      cairoSoundscape.playStampThud();
+
+      set({
+        piasters: state.piasters - res.costPiasters,
+        propertyPortfolio: res.portfolio,
+        rentAmountPiasters: deriveNetWeeklyRentDue(res.portfolio),
+        flags: nextFlags,
+        events: nextEvents,
+        statusNotice: {
+          id: noticeSeq++,
+          text: `${t.notices.propertyLeasedPrefix} ${unit.name[state.language]}`,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    buyProperty: (propertyId, setAsPrimary = false) => {
+      const state = get();
+      const t = strings[state.language];
+      const res = buyPropertyUnit({
+        portfolio: state.propertyPortfolio,
+        catalog: propertyCatalog,
+        propertyId,
+        piasters: state.piasters,
+        day: state.day,
+        setAsPrimary,
+      });
+
+      if (!res.allowed || !res.unit) {
+        if (res.reason === 'insufficient_funds') {
+          set({
+            statusNotice: {
+              id: noticeSeq++,
+              text: t.notices.insufficientFunds,
+              tone: 'warning',
+            },
+          });
+        }
+        return false;
+      }
+
+      const unit = res.unit;
+      let nextFlags = [...state.flags];
+      if (setAsPrimary && unit.residential) {
+        nextFlags = deriveDistrictFlagsForProperty(nextFlags, unit);
+      }
+      if (unit.commercial && !nextFlags.includes('owns_neighborhood_shop')) {
+        nextFlags.push('owns_neighborhood_shop');
+      }
+
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_prop_buy_${unit.id}_${eventSeq++}`,
+        type: 'property_purchased',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: state.location,
+        actors: ['player'],
+        witnesses: ['player'],
+        tags: ['property', 'purchase', unit.districtId, unit.id],
+      });
+
+      cairoSoundscape.playStampThud();
+
+      set({
+        piasters: state.piasters - res.costPiasters,
+        propertyPortfolio: res.portfolio,
+        rentAmountPiasters: deriveNetWeeklyRentDue(res.portfolio),
+        flags: nextFlags,
+        events: nextEvents,
+        statusNotice: {
+          id: noticeSeq++,
+          text: `${t.notices.propertyBoughtPrefix} ${unit.name[state.language]}`,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    setPrimaryHome: (propertyId) => {
+      const state = get();
+      const t = strings[state.language];
+      const res = setPrimaryResidence({
+        portfolio: state.propertyPortfolio,
+        catalog: propertyCatalog,
+        propertyId,
+      });
+      if (!res.allowed || !res.unit) return false;
+
+      const unit = res.unit;
+      const nextFlags = deriveDistrictFlagsForProperty(state.flags, unit);
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_home_change_${unit.id}_${eventSeq++}`,
+        type: 'primary_residence_changed',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: unit.sceneBinding.exteriorLocation,
+        actors: ['player'],
+        witnesses: ['player'],
+        tags: ['residence', unit.districtId, unit.id],
       });
 
       activeInkRunner = null;
@@ -572,15 +730,13 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       cairoSoundscape.playDoorLatch();
 
       set({
-        currentResidenceId: check.residence.id,
-        location: check.residence.exteriorLocation,
+        propertyPortfolio: res.portfolio,
+        rentAmountPiasters: deriveNetWeeklyRentDue(res.portfolio),
+        location: unit.sceneBinding.exteriorLocation,
         playerPosition: {
-          ...SPAWN_POSITIONS[check.residence.exteriorLocation],
+          ...SPAWN_POSITIONS[unit.sceneBinding.exteriorLocation],
         },
         nearbyInteractableId: null,
-        piasters: state.piasters - check.deposit,
-        rentAmountPiasters: check.residence.weeklyRentPiasters,
-        rentOverdue: false,
         flags: nextFlags,
         events: nextEvents,
         newspaperOpen: false,
@@ -588,7 +744,156 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         activeDialogue: null,
         statusNotice: {
           id: noticeSeq++,
-          text: `${t.notices.movedResidencePrefix} ${check.residence.name[state.language]}`,
+          text: `${t.notices.movedResidencePrefix} ${unit.name[state.language]}`,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    terminateLease: (propertyId) => {
+      const state = get();
+      const res = terminatePropertyLease({
+        portfolio: state.propertyPortfolio,
+        catalog: propertyCatalog,
+        propertyId,
+      });
+      if (!res.allowed) return false;
+
+      set({
+        propertyPortfolio: res.portfolio,
+        rentAmountPiasters: deriveNetWeeklyRentDue(res.portfolio),
+      });
+      return true;
+    },
+
+    rentOutProperty: (propertyId) => {
+      const state = get();
+      const t = strings[state.language];
+      const res = rentOutPropertyToNpc({
+        portfolio: state.propertyPortfolio,
+        catalog: propertyCatalog,
+        propertyId,
+        day: state.day,
+      });
+      if (!res.allowed || !res.unit) return false;
+
+      const holding = res.portfolio.holdings.find(
+        (h) => h.propertyId === propertyId
+      );
+      const rentText = holding?.subletTenant
+        ? formatPiasters(holding.subletTenant.weeklyRentInPiasters, state.language)
+        : '';
+
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_sublet_${propertyId}_${eventSeq++}`,
+        type: 'property_sublet_started',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: state.location,
+        actors: ['player'],
+        witnesses: ['player'],
+        tags: ['property', 'sublet', propertyId],
+      });
+
+      cairoSoundscape.playStampThud();
+
+      set({
+        propertyPortfolio: res.portfolio,
+        rentAmountPiasters: deriveNetWeeklyRentDue(res.portfolio),
+        events: nextEvents,
+        statusNotice: {
+          id: noticeSeq++,
+          text: `${t.notices.propertyRentedOutPrefix} ${res.unit.name[state.language]} (+${rentText})`,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    vacatePropertyTenant: (propertyId) => {
+      const state = get();
+      const res = vacateSubletTenant({
+        portfolio: state.propertyPortfolio,
+        propertyId,
+      });
+      if (!res.allowed) return false;
+
+      set({
+        propertyPortfolio: res.portfolio,
+        rentAmountPiasters: deriveNetWeeklyRentDue(res.portfolio),
+      });
+      return true;
+    },
+
+    buyCommercialUnitStock: (propertyId, units) => {
+      const state = get();
+      const t = strings[state.language];
+      const res = buyCommercialStock({
+        portfolio: state.propertyPortfolio,
+        catalog: propertyCatalog,
+        propertyId,
+        units,
+        piasters: state.piasters,
+      });
+      if (!res.allowed) {
+        if (res.reason === 'insufficient_funds') {
+          set({
+            statusNotice: {
+              id: noticeSeq++,
+              text: t.notices.insufficientFunds,
+              tone: 'warning',
+            },
+          });
+        }
+        return false;
+      }
+
+      set({
+        piasters: state.piasters - res.costPiasters,
+        propertyPortfolio: res.portfolio,
+        statusNotice: {
+          id: noticeSeq++,
+          text: t.notices.shopRestocked,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    operateCommercialProperty: (propertyId) => {
+      const state = get();
+      const t = strings[state.language];
+      const res = operateCommercialUnit({
+        portfolio: state.propertyPortfolio,
+        catalog: propertyCatalog,
+        propertyId,
+        day: state.day,
+      });
+      if (!res.allowed) return false;
+
+      const earnedText = formatPiasters(res.revenuePiasters, state.language);
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_trade_${propertyId}_${state.day}_${eventSeq++}`,
+        type: 'commercial_trade_day',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: state.location,
+        actors: ['player'],
+        witnesses: ['player'],
+        tags: ['business', propertyId],
+      });
+
+      cairoSoundscape.playStampThud();
+
+      set({
+        piasters: state.piasters + res.revenuePiasters,
+        energy: Math.max(10, state.energy - res.energyCost),
+        propertyPortfolio: res.portfolio,
+        events: nextEvents,
+        statusNotice: {
+          id: noticeSeq++,
+          text: `${t.notices.shopTradePrefix} +${earnedText}`,
           tone: 'success',
         },
       });
@@ -618,13 +923,44 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       const t = strings[state.language];
       let notice: StatusNotice | null = state.statusNotice;
+      let nextPiasters = result.piasters;
+      let nextPortfolio = state.propertyPortfolio;
+      let nextRentDay = state.nextRentDay;
+      let nextRentOverdue = result.rentOverdue;
+      let nextFlags = result.flags;
 
-      if (result.triggeredRentDue) {
-        notice = {
-          id: noticeSeq++,
-          text: t.notices.rentOverdue,
-          tone: 'warning',
-        };
+      // Auto-settle weekly passive rental income when net cashflow is positive/break-even on rent day.
+      if (result.advancedDay && result.day >= state.nextRentDay) {
+        const cashflow = summarizeWeeklyPropertyCashflow(
+          state.propertyPortfolio,
+          propertyCatalog
+        );
+        if (cashflow.netWeeklyDelta >= 0) {
+          const settlement = settleWeeklyPropertyLedger({
+            portfolio: state.propertyPortfolio,
+            catalog: propertyCatalog,
+            piasters: nextPiasters,
+            day: result.day,
+          });
+          nextPiasters = settlement.nextPiasters;
+          nextPortfolio = settlement.portfolio;
+          nextRentDay = state.nextRentDay + RENT_CYCLE_DAYS;
+          nextRentOverdue = false;
+          nextFlags = nextFlags.filter((f) => f !== 'rent_due');
+          if (cashflow.netWeeklyDelta > 0) {
+            notice = {
+              id: noticeSeq++,
+              text: `${t.notices.passiveRentCollectedPrefix} +${formatPiasters(cashflow.netWeeklyDelta, state.language)}`,
+              tone: 'success',
+            };
+          }
+        } else if (result.triggeredRentDue) {
+          notice = {
+            id: noticeSeq++,
+            text: t.notices.rentOverdue,
+            tone: 'warning',
+          };
+        }
       } else if (result.advancedDay) {
         const dayText =
           state.language === 'ar'
@@ -650,9 +986,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         day: result.day,
         timeSlot: result.timeSlot,
         energy: result.energy,
-        piasters: result.piasters,
-        rentOverdue: result.rentOverdue,
-        flags: result.flags,
+        piasters: nextPiasters,
+        propertyPortfolio: nextPortfolio,
+        rentAmountPiasters: deriveNetWeeklyRentDue(nextPortfolio),
+        nextRentDay,
+        rentOverdue: nextRentOverdue,
+        flags: nextFlags,
         activeDialogue: null,
         statusNotice: notice,
       });
@@ -832,137 +1171,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     closeShopfront: () => set({ shopfrontOpen: false }),
 
-    leaseNeighborhoodShop: () => {
-      const state = get();
-      if (!state.shopfrontOpen || state.location !== 'street') return false;
-      const t = strings[state.language];
-      const check = evaluateShopLease({
-        owned: state.shopfront.owned,
-        piasters: state.piasters,
-      });
-      if (!check.allowed) {
-        if (check.reason === 'insufficient_funds') {
-          set({
-            statusNotice: {
-              id: noticeSeq++,
-              text: t.notices.insufficientFunds,
-              tone: 'warning',
-            },
-          });
-        }
-        return false;
-      }
-
-      const nextFlags = state.flags.includes('owns_neighborhood_shop')
-        ? state.flags
-        : [...state.flags, 'owns_neighborhood_shop'];
-
-      const nextEvents = recordWorldEvent(state.events, {
-        id: `evt_shop_lease_${eventSeq++}`,
-        type: 'shopfront_leased',
-        day: state.day,
-        timeSlot: state.timeSlot,
-        location: 'street',
-        actors: ['player'],
-        witnesses: ['player', 'amm_hassan'],
-        tags: ['business', 'shopfront'],
-      });
-
-      cairoSoundscape.playStampThud();
-
-      set({
-        piasters: state.piasters - check.cost,
-        shopfront: {
-          ...state.shopfront,
-          owned: true,
-          stockUnits: 5,
-        },
-        flags: nextFlags,
-        events: nextEvents,
-        statusNotice: {
-          id: noticeSeq++,
-          text: t.notices.shopLeased,
-          tone: 'success',
-        },
-      });
-      return true;
-    },
-
-    buyShopStock: (units) => {
-      const state = get();
-      if (!state.shopfrontOpen || state.location !== 'street') return false;
-      const t = strings[state.language];
-      const check = evaluateShopStockPurchase({
-        owned: state.shopfront.owned,
-        piasters: state.piasters,
-        units,
-      });
-      if (!check.allowed) {
-        if (check.reason === 'insufficient_funds') {
-          set({
-            statusNotice: {
-              id: noticeSeq++,
-              text: t.notices.insufficientFunds,
-              tone: 'warning',
-            },
-          });
-        }
-        return false;
-      }
-
-      set({
-        piasters: state.piasters - check.cost,
-        shopfront: {
-          ...state.shopfront,
-          stockUnits: state.shopfront.stockUnits + check.units,
-        },
-        statusNotice: {
-          id: noticeSeq++,
-          text: t.notices.shopRestocked,
-          tone: 'success',
-        },
-      });
-      return true;
-    },
-
-    operateNeighborhoodShop: () => {
-      const state = get();
-      if (!state.shopfrontOpen || state.location !== 'street') return false;
-      const t = strings[state.language];
-      const res = runShopfrontTradeDay({
-        shop: state.shopfront,
-        day: state.day,
-      });
-      if (!res.allowed) return false;
-
-      const earnedText = formatPiasters(res.revenuePiasters, state.language);
-      const nextEvents = recordWorldEvent(state.events, {
-        id: `evt_shop_trade_${state.day}_${eventSeq++}`,
-        type: 'shopfront_trade_day',
-        day: state.day,
-        timeSlot: state.timeSlot,
-        location: 'street',
-        actors: ['player'],
-        witnesses: ['player'],
-        tags: ['business', 'shopfront'],
-      });
-
-      cairoSoundscape.playStampThud();
-
-      set({
-        piasters: state.piasters + res.revenuePiasters,
-        energy: Math.max(10, state.energy - SHOPFRONT_ENERGY_COST),
-        shopfront: res.nextState,
-        events: nextEvents,
-        statusNotice: {
-          id: noticeSeq++,
-          text: `${t.notices.shopTradePrefix} +${earnedText}`,
-          tone: 'success',
-        },
-      });
-      return true;
-    },
-
     openSaves: () =>
       set({
         savesOpen: true,
@@ -1030,14 +1238,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     payRent: () => {
       const state = get();
-      const res = payWeeklyRent({
-        piasters: state.piasters,
-        rentAmountPiasters: state.rentAmountPiasters,
-        nextRentDay: state.nextRentDay,
-        flags: state.flags,
-      });
       const t = strings[state.language];
-      if (!res.paid) {
+      const settlement = settleWeeklyPropertyLedger({
+        portfolio: state.propertyPortfolio,
+        catalog: propertyCatalog,
+        piasters: state.piasters,
+        day: state.day,
+      });
+
+      if (!settlement.settled) {
         set({
           statusNotice: {
             id: noticeSeq++,
@@ -1048,11 +1257,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         return false;
       }
 
+      const paidWeek = Math.max(1, Math.floor(state.nextRentDay / RENT_CYCLE_DAYS));
+      const nextFlags = state.flags.filter((f) => f !== 'rent_due');
+      const paidFlag = `rent_paid_week_${paidWeek}`;
+      if (!nextFlags.includes(paidFlag)) {
+        nextFlags.push(paidFlag);
+      }
+
       set({
-        piasters: res.piasters,
-        nextRentDay: res.nextRentDay,
-        rentOverdue: res.rentOverdue,
-        flags: res.flags,
+        piasters: settlement.nextPiasters,
+        propertyPortfolio: settlement.portfolio,
+        rentAmountPiasters: deriveNetWeeklyRentDue(settlement.portfolio),
+        nextRentDay: state.nextRentDay + RENT_CYCLE_DAYS,
+        rentOverdue: false,
+        flags: nextFlags,
         statusNotice: {
           id: noticeSeq++,
           text: t.notices.rentPaid,
@@ -1425,7 +1643,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       set({
         language: snapshot.language,
         visualMode: snapshot.visualMode,
-        currentResidenceId: snapshot.currentResidenceId ?? 'effendiya_apt',
+        propertyPortfolio: clonePortfolio(snapshot.propertyPortfolio),
         location: snapshot.location,
         playerPosition: { ...SPAWN_POSITIONS[snapshot.location] },
         nearbyInteractableId: null,
@@ -1433,7 +1651,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         timeSlot: snapshot.timeSlot,
         energy: snapshot.energy,
         piasters: snapshot.piasters,
-        rentAmountPiasters: snapshot.rentAmountPiasters,
+        rentAmountPiasters: deriveNetWeeklyRentDue(snapshot.propertyPortfolio),
         nextRentDay: snapshot.nextRentDay,
         rentOverdue: snapshot.rentOverdue,
         activeJobId: snapshot.activeJobId,
@@ -1458,9 +1676,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         })),
         completedInkScenes: [...(snapshot.completedInkScenes ?? [])],
         completedStoryletIds: [...(snapshot.completedStoryletIds ?? [])],
-        shopfront: snapshot.shopfront
-          ? { ...snapshot.shopfront }
-          : { ...DEFAULT_SHOPFRONT_STATE },
         activeDialogue: null,
         newspaperOpen: false,
         officeOpen: false,
