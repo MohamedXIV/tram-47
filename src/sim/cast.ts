@@ -1,6 +1,7 @@
 import type { DistrictId } from './propertyMarket';
 import type { WayfindingPlaceId } from './knowledge';
 import type { BilingualText, LocationId, NpcId, TimeSlot } from './types';
+import type { ActorRuleProfile } from './rules/types';
 
 /**
  * D-14: 3-Tier Composed Cast (Composition over Inheritance)
@@ -66,6 +67,7 @@ export interface ActorComponents {
   };
   districtAnchor?: DistrictAnchorComponent;
   recyclable?: RecyclablePasserbyComponent;
+  ruleProfile?: ActorRuleProfile;
 }
 
 export interface ActorEntity {
