@@ -1,14 +1,14 @@
 import Dexie, { type Table } from 'dexie';
 import { z } from 'zod';
 import {
+  BilingualTextSchema,
   LocationSchema,
-  ResidenceTierSchema,
   TimeSlotSchema,
 } from '../narrative/schema';
-import { DEFAULT_SHOPFRONT_STATE } from '../sim/shopfront';
 import type { SaveSlotId, SimulationState } from '../sim/types';
 
-export const SAVE_SCHEMA_VERSION = 1;
+// D-16 Pre-Release Save Policy: bump schema version cleanly on base-system refactors.
+export const SAVE_SCHEMA_VERSION = 2;
 export const MANUAL_SAVE_SLOT_IDS: readonly SaveSlotId[] = [1, 2, 3] as const;
 
 export const FurnitureItemSchema = z.object({
@@ -54,11 +54,31 @@ export const RelationshipRecordSchema = z.object({
   tags: z.array(z.string()),
 });
 
-export const ShopfrontStateSchema = z.object({
-  owned: z.boolean(),
+export const SubletTenantRecordSchema = z.object({
+  tenantName: BilingualTextSchema,
+  weeklyRentInPiasters: z.number().int().positive(),
+  startedDay: z.number().int().positive(),
+});
+
+export const CommercialOpsStateSchema = z.object({
   stockUnits: z.number().int().nonnegative(),
   reputation: z.number().min(0).max(100),
   lastOperatedDay: z.number().int().nonnegative(),
+});
+
+export const PropertyHoldingSchema = z.object({
+  propertyId: z.string().min(1),
+  tenure: z.enum(['leased', 'owned']),
+  acquiredDay: z.number().int().positive(),
+  weeklyRentOutPiasters: z.number().int().nonnegative(),
+  subletTenant: SubletTenantRecordSchema.nullable(),
+  commercialOps: CommercialOpsStateSchema.nullable(),
+});
+
+export const PropertyPortfolioStateSchema = z.object({
+  primaryResidenceId: z.string().min(1).nullable(),
+  holdings: z.array(PropertyHoldingSchema),
+  lastWeeklySettlementDay: z.number().int().positive(),
 });
 
 export const SimulationSnapshotSchema = z.object({
@@ -69,7 +89,7 @@ export const SimulationSnapshotSchema = z.object({
     timeSlot: TimeSlotSchema,
     energy: z.number().min(0).max(100),
     piasters: z.number().int().nonnegative(),
-    rentAmountPiasters: z.number().int().positive(),
+    rentAmountPiasters: z.number().int().nonnegative(),
     nextRentDay: z.number().int().positive(),
     rentOverdue: z.boolean(),
     activeJobId: z.string().nullable(),
@@ -80,7 +100,7 @@ export const SimulationSnapshotSchema = z.object({
     seenLineIds: z.array(z.string()),
     dialogueSeed: z.number().int(),
     lastReadPaperDay: z.number().int().nonnegative(),
-    currentResidenceId: ResidenceTierSchema.default('effendiya_apt'),
+    propertyPortfolio: PropertyPortfolioStateSchema,
     location: LocationSchema,
     furniture: z.array(FurnitureItemSchema).min(1),
     language: z.enum(['ar', 'en']),
@@ -90,7 +110,6 @@ export const SimulationSnapshotSchema = z.object({
     relationships: z.array(RelationshipRecordSchema).default([]),
     completedInkScenes: z.array(z.string()).default([]),
     completedStoryletIds: z.array(z.string()).default([]),
-    shopfront: ShopfrontStateSchema.default(DEFAULT_SHOPFRONT_STATE),
   }),
 });
 
@@ -112,7 +131,7 @@ class Tram47SaveDB extends Dexie {
   saveSlots!: Table<SaveSlotRecord, SaveSlotId>;
 
   constructor() {
-    super('tram47_saves_v1');
+    super('tram47_saves_v2');
     this.version(1).stores({
       saveSlots: 'slotId',
     });
@@ -148,7 +167,20 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       seenLineIds: [...state.seenLineIds],
       dialogueSeed: state.dialogueSeed,
       lastReadPaperDay: state.lastReadPaperDay,
-      currentResidenceId: state.currentResidenceId ?? 'hara_room',
+      propertyPortfolio: {
+        primaryResidenceId: state.propertyPortfolio.primaryResidenceId,
+        lastWeeklySettlementDay: state.propertyPortfolio.lastWeeklySettlementDay,
+        holdings: state.propertyPortfolio.holdings.map((h) => ({
+          ...h,
+          subletTenant: h.subletTenant
+            ? {
+                ...h.subletTenant,
+                tenantName: { ...h.subletTenant.tenantName },
+              }
+            : null,
+          commercialOps: h.commercialOps ? { ...h.commercialOps } : null,
+        })),
+      },
       location: state.location,
       furniture: state.furniture.map((f) => ({ ...f })),
       language: state.language,
@@ -166,9 +198,6 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       })),
       completedInkScenes: [...(state.completedInkScenes ?? [])],
       completedStoryletIds: [...(state.completedStoryletIds ?? [])],
-      shopfront: state.shopfront
-        ? { ...state.shopfront }
-        : { ...DEFAULT_SHOPFRONT_STATE },
     },
   };
 }

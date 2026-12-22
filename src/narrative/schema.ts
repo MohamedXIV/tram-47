@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
-export const ResidenceTierSchema = z.enum([
-  'hara_room',
-  'effendiya_apt',
-  'zamalek_villa',
+export const DistrictIdSchema = z.enum([
+  'sayeda_zeinab',
+  'bulaq',
+  'effendiya_tram47',
+  'abdeen_downtown',
+  'abbasiya',
+  'garden_city_zamalek',
 ]);
 
 export const LocationSchema = z.enum([
@@ -34,6 +37,58 @@ export const ExpressionSchema = z.enum([
 export const BilingualTextSchema = z.object({
   ar: z.string().min(1),
   en: z.string().min(1),
+});
+
+export const PropertyUnitSchema = z.object({
+  id: z.string().min(1),
+  districtId: DistrictIdSchema,
+  streetAddress: BilingualTextSchema,
+  name: BilingualTextSchema,
+  district: BilingualTextSchema,
+  description: BilingualTextSchema,
+  weeklyRentPiasters: z.number().int().nonnegative(),
+  moveInDepositPiasters: z.number().int().nonnegative(),
+  purchasePricePiasters: z.number().int().positive(),
+  sceneBinding: z.object({
+    exteriorLocation: LocationSchema,
+    hubLocation: LocationSchema.optional(),
+    interiorLocation: LocationSchema.optional(),
+  }),
+  residential: z
+    .object({
+      rooms: z.number().int().positive(),
+      comfort: z.number().min(1).max(100),
+      prestige: z.number().min(1).max(100),
+      maxOccupants: z.number().int().positive(),
+    })
+    .optional(),
+  commercial: z
+    .object({
+      category: z.enum([
+        'books_records',
+        'spices_groceries',
+        'haberdashery',
+        'workshop',
+        'tailor_atelier',
+      ]),
+      footTraffic: z.number().min(1).max(100),
+      shelfCapacity: z.number().int().positive(),
+      stockUnitCostPiasters: z.number().int().positive(),
+      retailPricePiasters: z.number().int().positive(),
+      dailyEnergyCost: z.number().int().positive(),
+    })
+    .optional(),
+  sublet: z
+    .object({
+      eligibleForSublet: z.boolean(),
+      expectedWeeklyRentPiasters: z.number().int().positive(),
+      maintenanceWeeklyPiasters: z.number().int().nonnegative(),
+    })
+    .optional(),
+});
+
+export const PropertyCatalogSchema = z.object({
+  properties: z.array(PropertyUnitSchema).min(1),
 });
 
 export const DialogueConditionSchema = z.object({

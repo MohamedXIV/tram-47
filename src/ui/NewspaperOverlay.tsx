@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import strings from '../../content/i18n/strings.json';
 import {
@@ -7,9 +7,15 @@ import {
   formatPiasters,
   toArabicDigits,
 } from '../sim/clock';
-import { RESIDENCE_REGISTRY } from '../sim/residences';
+import {
+  filterProperties,
+  getHolding,
+  type PropertyCapabilityFilter,
+  summarizeWeeklyPropertyCashflow,
+} from '../sim/propertyMarket';
 import {
   newspaperContent,
+  propertyCatalog,
   starterJobsCatalog,
   useGameStore,
 } from '../store/gameStore';
@@ -25,12 +31,19 @@ export function NewspaperOverlay() {
     rentAmountPiasters,
     rentOverdue,
     activeJobId,
-    currentResidenceId,
+    propertyPortfolio,
     closeNewspaper,
     applyForJob,
     payRent,
-    moveToResidence,
+    leaseProperty,
+    buyProperty,
+    setPrimaryHome,
+    rentOutProperty,
+    vacatePropertyTenant,
   } = useGameStore();
+
+  const [propertyFilter, setPropertyFilter] =
+    useState<PropertyCapabilityFilter>('all');
 
   useEffect(() => {
     if (!newspaperOpen) return;
@@ -59,6 +72,21 @@ export function NewspaperOverlay() {
   const rentLabel = formatPiasters(rentAmountPiasters, language);
   const savingsLabel = formatPiasters(piasters, language);
   const canPayRent = piasters >= rentAmountPiasters;
+
+  const cashflow = summarizeWeeklyPropertyCashflow(
+    propertyPortfolio,
+    propertyCatalog
+  );
+  const visibleProperties = filterProperties(propertyCatalog, {
+    capability: propertyFilter,
+  });
+
+  const filterOptions: { id: PropertyCapabilityFilter; label: string }[] = [
+    { id: 'all', label: t.newspaper.filterAll },
+    { id: 'residential', label: t.newspaper.filterResidential },
+    { id: 'commercial', label: t.newspaper.filterCommercial },
+    { id: 'mixed', label: t.newspaper.filterMixed },
+  ];
 
   return (
     <div
@@ -239,56 +267,185 @@ export function NewspaperOverlay() {
               {t.newspaper.realEstateHeading}
             </h3>
             <p className="classifieds-sub">{t.newspaper.realEstateSub}</p>
+            <p className="classified-meta tabular-nums" style={{ marginTop: 6 }}>
+              <span>
+                {t.newspaper.passiveIncomeLabel}{' '}
+                <strong>+{formatPiasters(cashflow.grossRentIncome, language)}</strong>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {t.newspaper.weeklyRentLabel}{' '}
+                <strong>
+                  -{formatPiasters(
+                    cashflow.grossRentExpense + cashflow.maintenanceCost,
+                    language
+                  )}
+                </strong>
+              </span>
+            </p>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+              {filterOptions.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={
+                    propertyFilter === opt.id
+                      ? 'paper-btn-primary'
+                      : 'paper-btn-secondary'
+                  }
+                  onClick={() => setPropertyFilter(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div className="classifieds-grid">
-            {RESIDENCE_REGISTRY.map((res) => {
-              const isCurrent = currentResidenceId === res.id;
-              const canAfford = piasters >= res.moveInDepositPiasters;
+            {visibleProperties.map((unit) => {
+              const holding = getHolding(propertyPortfolio, unit.id);
+              const isPrimaryHome =
+                propertyPortfolio.primaryResidenceId === unit.id;
+              const canLease = piasters >= unit.moveInDepositPiasters;
+              const canBuy = piasters >= unit.purchasePricePiasters;
+              const typeBadge =
+                unit.residential && unit.commercial
+                  ? t.newspaper.filterMixed
+                  : unit.commercial
+                    ? t.newspaper.filterCommercial
+                    : t.newspaper.filterResidential;
+
               return (
                 <div
-                  key={res.id}
+                  key={unit.id}
                   className={`classified-card ${
-                    isCurrent ? 'classified-active' : ''
+                    isPrimaryHome || holding ? 'classified-active' : ''
                   }`}
                 >
                   <div className="classified-card-top">
                     <span className="classified-district">
-                      {res.district[language]}
+                      {unit.district[language]}
                     </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="classified-employer">{typeBadge}</span>
                   </div>
-                  <h4 className="classified-job-title">{res.name[language]}</h4>
+                  <h4 className="classified-job-title">{unit.name[language]}</h4>
+                  <p className="classified-req">{unit.streetAddress[language]}</p>
                   <p className="classified-summary">
-                    {res.description[language]}
+                    {unit.description[language]}
                   </p>
                   <p className="classified-meta tabular-nums">
                     <span>
                       {t.newspaper.weeklyRentLabel}{' '}
-                      {formatPiasters(res.weeklyRentPiasters, language)}
+                      {formatPiasters(unit.weeklyRentPiasters, language)}
                     </span>
-                    {res.moveInDepositPiasters > 0 && (
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {t.newspaper.purchasePriceLabel}{' '}
+                      {formatPiasters(unit.purchasePricePiasters, language)}
+                    </span>
+                    {unit.sublet?.eligibleForSublet && (
                       <>
                         <span aria-hidden="true">·</span>
                         <span>
-                          {t.newspaper.depositLabel}{' '}
-                          {formatPiasters(res.moveInDepositPiasters, language)}
+                          {t.newspaper.subletYieldLabel} +
+                          {formatPiasters(
+                            unit.sublet.expectedWeeklyRentPiasters,
+                            language
+                          )}
                         </span>
                       </>
                     )}
                   </p>
-                  <div className="classified-action-row">
-                    {isCurrent ? (
+
+                  {holding?.subletTenant && (
+                    <p className="classified-req">
+                      {t.newspaper.rentedOutToLabel}{' '}
+                      {holding.subletTenant.tenantName[language]} (+
+                      {formatPiasters(
+                        holding.subletTenant.weeklyRentInPiasters,
+                        language
+                      )}
+                      )
+                    </p>
+                  )}
+
+                  <div
+                    className="classified-action-row"
+                    style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}
+                  >
+                    {isPrimaryHome && (
                       <span className="hired-stamp">
                         {t.newspaper.currentResidenceStamp}
                       </span>
-                    ) : (
+                    )}
+
+                    {!holding && (
+                      <>
+                        <button
+                          type="button"
+                          className="paper-btn-primary"
+                          disabled={!canLease}
+                          onClick={() =>
+                            leaseProperty(unit.id, Boolean(unit.residential))
+                          }
+                        >
+                          {t.actions.leaseProperty}
+                        </button>
+                        <button
+                          type="button"
+                          className="paper-btn-secondary"
+                          disabled={!canBuy}
+                          onClick={() =>
+                            buyProperty(unit.id, Boolean(unit.residential))
+                          }
+                        >
+                          {t.actions.buyProperty}
+                        </button>
+                      </>
+                    )}
+
+                    {holding && holding.tenure === 'leased' && (
+                      <button
+                        type="button"
+                        className="paper-btn-secondary"
+                        disabled={!canBuy}
+                        onClick={() => buyProperty(unit.id, false)}
+                      >
+                        {t.actions.buyProperty}
+                      </button>
+                    )}
+
+                    {holding && unit.residential && !isPrimaryHome && (
                       <button
                         type="button"
                         className="paper-btn-primary"
-                        disabled={!canAfford}
-                        onClick={() => moveToResidence(res.id)}
+                        onClick={() => setPrimaryHome(unit.id)}
                       >
                         {t.actions.moveResidence}
+                      </button>
+                    )}
+
+                    {holding &&
+                      !isPrimaryHome &&
+                      unit.sublet?.eligibleForSublet &&
+                      !holding.subletTenant && (
+                        <button
+                          type="button"
+                          className="paper-btn-secondary"
+                          onClick={() => rentOutProperty(unit.id)}
+                        >
+                          {t.actions.rentOutProperty}
+                        </button>
+                      )}
+
+                    {holding && holding.subletTenant && (
+                      <button
+                        type="button"
+                        className="paper-btn-secondary"
+                        onClick={() => vacatePropertyTenant(unit.id)}
+                      >
+                        {t.actions.endSublet}
                       </button>
                     )}
                   </div>

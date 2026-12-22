@@ -1,8 +1,7 @@
-import type { ShopfrontState } from './shopfront';
+import type { PropertyPortfolioState } from './propertyMarket';
 
 export type Language = 'ar' | 'en';
 export type VisualMode = 'monochrome' | 'color';
-export type ResidenceTierId = 'hara_room' | 'effendiya_apt' | 'zamalek_villa';
 export type LocationId =
   | 'hara_alley'
   | 'hara_room'
@@ -262,7 +261,7 @@ export interface SimulationState {
   seenLineIds: string[];
   dialogueSeed: number;
   lastReadPaperDay: number;
-  currentResidenceId?: ResidenceTierId;
+  propertyPortfolio: PropertyPortfolioState;
   location: LocationId;
   furniture: FurnitureItem[];
   language: Language;
@@ -272,5 +271,4 @@ export interface SimulationState {
   relationships?: RelationshipRecord[];
   completedInkScenes?: string[];
   completedStoryletIds?: string[];
-  shopfront?: ShopfrontState;
 }
