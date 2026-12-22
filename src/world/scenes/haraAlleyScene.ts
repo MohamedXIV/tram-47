@@ -17,6 +17,7 @@ import {
   isWithinInteractionRange,
 } from '../../sim/interactions';
 import { getNpcPresenceAtTime } from '../../sim/schedules';
+import type { ActorEntity } from '../../sim/cast';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
@@ -27,11 +28,15 @@ import {
   type Character2DRig,
   createGrounded2DCharacter,
 } from '../spriteFactory';
+import { createPasserbyManager, resolvePasserbyIdFromMesh } from '../passerbyManager';
 import type { ManagedScene } from './streetScene';
 
 export interface HaraAlleyCallbacks {
   onInteract: (id: InteractableId, position: Point2D) => void;
   onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
+  onInteractPasserby?: (actorId: string, position: Point2D) => void;
+  onNearbyPasserbyChange?: (actor: ActorEntity | null, position: Point2D) => void;
+  initialDay?: number;
   isOverlayOpen: () => boolean;
 }
 
@@ -61,6 +66,7 @@ export function createHaraAlleyScene(
   callbacks: HaraAlleyCallbacks
 ): ManagedScene {
   let targetSlot: TimeSlot = initialTimeSlot;
+  let targetDay: number = callbacks.initialDay ?? 1;
   const startProfile = STREET_LIGHTING[initialTimeSlot];
 
   const scene = new Scene(engine);
@@ -210,11 +216,21 @@ export function createHaraAlleyScene(
 
   syncScheduledNpcs(initialTimeSlot);
 
+  const passerbyManager = createPasserbyManager(
+    scene,
+    'hara_alley',
+    { minX: HARA_MIN_X + 0.8, maxX: HARA_MAX_X - 1.0, z: 1.05 },
+    targetDay,
+    initialTimeSlot
+  );
+
   let keyboardDir = 0;
   let mobileDir = 0;
   let targetX: number | null = null;
   let pendingInteractableId: InteractableId | null = null;
+  let pendingPasserbyId: string | null = null;
   let lastReportedNearbyId: InteractableId | null = null;
+  let lastReportedPasserbyId: string | null = null;
   let walkPhase = 0;
 
   const getPlayerPos = (): Point2D => ({
@@ -247,8 +263,17 @@ export function createHaraAlleyScene(
     );
     if (nearest) {
       pendingInteractableId = null;
+      pendingPasserbyId = null;
       targetX = null;
       callbacks.onInteract(nearest.id, pos);
+      return;
+    }
+    const nearestPasserby = passerbyManager.findNearest(pos);
+    if (nearestPasserby && callbacks.onInteractPasserby) {
+      pendingInteractableId = null;
+      pendingPasserbyId = null;
+      targetX = null;
+      callbacks.onInteractPasserby(nearestPasserby.id, pos);
     }
   }
 
@@ -275,8 +300,28 @@ export function createHaraAlleyScene(
       return;
     }
 
+    const passerbyId = resolvePasserbyIdFromMesh(picked.name);
+    if (passerbyId && callbacks.onInteractPasserby) {
+      const pos = getPlayerPos();
+      if (passerbyManager.isWithinRange(pos, passerbyId)) {
+        pendingInteractableId = null;
+        pendingPasserbyId = null;
+        targetX = null;
+        callbacks.onInteractPasserby(passerbyId, pos);
+      } else {
+        const actorPos = passerbyManager.getActorPosition(passerbyId);
+        if (actorPos) {
+          pendingInteractableId = null;
+          pendingPasserbyId = passerbyId;
+          targetX = Math.max(HARA_MIN_X, Math.min(HARA_MAX_X, actorPos.x));
+        }
+      }
+      return;
+    }
+
     if (picked.name === 'haraGround' && pick.pickedPoint) {
       pendingInteractableId = null;
+      pendingPasserbyId = null;
       targetX = Math.max(HARA_MIN_X, Math.min(HARA_MAX_X, pick.pickedPoint.x));
     }
   });
@@ -358,6 +403,17 @@ export function createHaraAlleyScene(
       }
     }
 
+    passerbyManager.update(dt, blocked);
+
+    if (!blocked && pendingPasserbyId && callbacks.onInteractPasserby) {
+      if (passerbyManager.isWithinRange(currentPos, pendingPasserbyId)) {
+        const actorToTrigger = pendingPasserbyId;
+        pendingPasserbyId = null;
+        targetX = null;
+        callbacks.onInteractPasserby(actorToTrigger, currentPos);
+      }
+    }
+
     const nearestId = blocked
       ? null
       : (findNearestInteractable('hara_alley', currentPos, undefined, targetSlot)
@@ -365,6 +421,14 @@ export function createHaraAlleyScene(
     if (nearestId !== lastReportedNearbyId) {
       lastReportedNearbyId = nearestId;
       callbacks.onNearbyChange(nearestId, currentPos);
+    }
+
+    const nearestPasserby =
+      blocked || nearestId !== null ? null : passerbyManager.findNearest(currentPos);
+    const nearestPasserbyId = nearestPasserby?.id ?? null;
+    if (nearestPasserbyId !== lastReportedPasserbyId) {
+      lastReportedPasserbyId = nearestPasserbyId;
+      callbacks.onNearbyPasserbyChange?.(nearestPasserby, currentPos);
     }
   });
 
@@ -374,6 +438,11 @@ export function createHaraAlleyScene(
     setTimeSlot: (slot) => {
       targetSlot = slot;
       syncScheduledNpcs(slot);
+      passerbyManager.sync(targetDay, slot);
+    },
+    setDay: (day) => {
+      targetDay = day;
+      passerbyManager.sync(day, targetSlot);
     },
     setInputDirection: (dir) => {
       mobileDir = callbacks.isOverlayOpen() ? 0 : dir;
@@ -382,6 +451,7 @@ export function createHaraAlleyScene(
     dispose: () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      passerbyManager.dispose();
       scene.dispose();
     },
   };

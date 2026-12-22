@@ -18,6 +18,7 @@ import {
   isWithinInteractionRange,
 } from '../../sim/interactions';
 import { getNpcPresenceAtTime } from '../../sim/schedules';
+import type { ActorEntity } from '../../sim/cast';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
@@ -28,11 +29,15 @@ import {
   type Character2DRig,
   createGrounded2DCharacter,
 } from '../spriteFactory';
+import { createPasserbyManager, resolvePasserbyIdFromMesh } from '../passerbyManager';
 import { createCairoStoneTexture } from '../textureFactory';
 
 export interface StreetSceneCallbacks {
   onInteract: (id: InteractableId, position: Point2D) => void;
   onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
+  onInteractPasserby?: (actorId: string, position: Point2D) => void;
+  onNearbyPasserbyChange?: (actor: ActorEntity | null, position: Point2D) => void;
+  initialDay?: number;
   isOverlayOpen: () => boolean;
 }
 
@@ -40,6 +45,7 @@ export interface ManagedScene {
   scene: Scene;
   setVisualMode: (monochrome: boolean) => void;
   setTimeSlot: (slot: TimeSlot) => void;
+  setDay?: (day: number) => void;
   setInputDirection: (dir: number) => void;
   triggerInteract: () => void;
   dispose: () => void;
@@ -76,6 +82,7 @@ export function createStreetScene(
   callbacks: StreetSceneCallbacks
 ): ManagedScene {
   let targetSlot: TimeSlot = initialTimeSlot;
+  let targetDay: number = callbacks.initialDay ?? 1;
   const startProfile = STREET_LIGHTING[initialTimeSlot];
 
   const scene = new Scene(engine);
@@ -457,11 +464,21 @@ export function createStreetScene(
 
   syncScheduledNpcs(initialTimeSlot);
 
+  const passerbyManager = createPasserbyManager(
+    scene,
+    'street',
+    { minX: STREET_MIN_X + 1.0, maxX: STREET_MAX_X - 1.2, z: 1.15 },
+    targetDay,
+    initialTimeSlot
+  );
+
   let keyboardDir = 0;
   let mobileDir = 0;
   let targetX: number | null = null;
   let pendingInteractableId: InteractableId | null = null;
+  let pendingPasserbyId: string | null = null;
   let lastReportedNearbyId: InteractableId | null = null;
+  let lastReportedPasserbyId: string | null = null;
   let walkPhase = 0;
 
   const getPlayerPos = (): Point2D => ({
@@ -489,8 +506,17 @@ export function createStreetScene(
     const nearest = findNearestInteractable('street', pos, undefined, targetSlot);
     if (nearest) {
       pendingInteractableId = null;
+      pendingPasserbyId = null;
       targetX = null;
       callbacks.onInteract(nearest.id, pos);
+      return;
+    }
+    const nearestPasserby = passerbyManager.findNearest(pos);
+    if (nearestPasserby && callbacks.onInteractPasserby) {
+      pendingInteractableId = null;
+      pendingPasserbyId = null;
+      targetX = null;
+      callbacks.onInteractPasserby(nearestPasserby.id, pos);
     }
   }
 
@@ -518,8 +544,28 @@ export function createStreetScene(
       return;
     }
 
+    const passerbyId = resolvePasserbyIdFromMesh(picked.name);
+    if (passerbyId && callbacks.onInteractPasserby) {
+      const pos = getPlayerPos();
+      if (passerbyManager.isWithinRange(pos, passerbyId)) {
+        pendingInteractableId = null;
+        pendingPasserbyId = null;
+        targetX = null;
+        callbacks.onInteractPasserby(passerbyId, pos);
+      } else {
+        const actorPos = passerbyManager.getActorPosition(passerbyId);
+        if (actorPos) {
+          pendingInteractableId = null;
+          pendingPasserbyId = passerbyId;
+          targetX = Math.max(STREET_MIN_X, Math.min(STREET_MAX_X, actorPos.x));
+        }
+      }
+      return;
+    }
+
     if (picked.name === 'sidewalk' && pick.pickedPoint) {
       pendingInteractableId = null;
+      pendingPasserbyId = null;
       targetX = Math.max(STREET_MIN_X, Math.min(STREET_MAX_X, pick.pickedPoint.x));
     }
   });
@@ -613,6 +659,17 @@ export function createStreetScene(
       }
     }
 
+    passerbyManager.update(dt, blocked);
+
+    if (!blocked && pendingPasserbyId && callbacks.onInteractPasserby) {
+      if (passerbyManager.isWithinRange(currentPos, pendingPasserbyId)) {
+        const actorToTrigger = pendingPasserbyId;
+        pendingPasserbyId = null;
+        targetX = null;
+        callbacks.onInteractPasserby(actorToTrigger, currentPos);
+      }
+    }
+
     // Report discrete nearby interactable changes without spamming React per frame
     const nearestId = blocked
       ? null
@@ -621,6 +678,14 @@ export function createStreetScene(
     if (nearestId !== lastReportedNearbyId) {
       lastReportedNearbyId = nearestId;
       callbacks.onNearbyChange(nearestId, currentPos);
+    }
+
+    const nearestPasserby =
+      blocked || nearestId !== null ? null : passerbyManager.findNearest(currentPos);
+    const nearestPasserbyId = nearestPasserby?.id ?? null;
+    if (nearestPasserbyId !== lastReportedPasserbyId) {
+      lastReportedPasserbyId = nearestPasserbyId;
+      callbacks.onNearbyPasserbyChange?.(nearestPasserby, currentPos);
     }
 
     const desiredCamX = Math.max(-4.5, Math.min(7.4, player.root.position.x));
@@ -639,6 +704,11 @@ export function createStreetScene(
     setTimeSlot: (slot) => {
       targetSlot = slot;
       syncScheduledNpcs(slot);
+      passerbyManager.sync(targetDay, slot);
+    },
+    setDay: (day) => {
+      targetDay = day;
+      passerbyManager.sync(day, targetSlot);
     },
     setInputDirection: (dir) => {
       mobileDir = callbacks.isOverlayOpen() ? 0 : dir;
@@ -647,6 +717,7 @@ export function createStreetScene(
     dispose: () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      passerbyManager.dispose();
       scene.dispose();
     },
   };

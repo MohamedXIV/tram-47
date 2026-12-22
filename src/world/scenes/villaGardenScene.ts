@@ -16,6 +16,7 @@ import {
   getInteractableById,
   isWithinInteractionRange,
 } from '../../sim/interactions';
+import type { ActorEntity } from '../../sim/cast';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
@@ -23,12 +24,16 @@ import {
   type MonochromeController,
 } from '../monochromePostProcess';
 import { createGrounded2DCharacter } from '../spriteFactory';
+import { createPasserbyManager, resolvePasserbyIdFromMesh } from '../passerbyManager';
 import { createCairoStoneTexture } from '../textureFactory';
 import type { ManagedScene } from './streetScene';
 
 export interface VillaGardenCallbacks {
   onInteract: (id: InteractableId, position: Point2D) => void;
   onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
+  onInteractPasserby?: (actorId: string, position: Point2D) => void;
+  onNearbyPasserbyChange?: (actor: ActorEntity | null, position: Point2D) => void;
+  initialDay?: number;
   isOverlayOpen: () => boolean;
 }
 
@@ -54,6 +59,7 @@ export function createVillaGardenScene(
   callbacks: VillaGardenCallbacks
 ): ManagedScene {
   let targetSlot: TimeSlot = initialTimeSlot;
+  let targetDay: number = callbacks.initialDay ?? 1;
   const startProfile = STREET_LIGHTING[initialTimeSlot];
 
   const scene = new Scene(engine);
@@ -141,11 +147,21 @@ export function createVillaGardenScene(
     GARDEN_Z
   );
 
+  const passerbyManager = createPasserbyManager(
+    scene,
+    'villa_garden',
+    { minX: GARDEN_MIN_X + 0.8, maxX: GARDEN_MAX_X - 0.8, z: 1.1 },
+    targetDay,
+    initialTimeSlot
+  );
+
   let keyboardDir = 0;
   let mobileDir = 0;
   let targetX: number | null = null;
   let pendingInteractableId: InteractableId | null = null;
+  let pendingPasserbyId: string | null = null;
   let lastReportedNearbyId: InteractableId | null = null;
+  let lastReportedPasserbyId: string | null = null;
   let walkPhase = 0;
 
   const getPlayerPos = (): Point2D => ({
@@ -171,8 +187,17 @@ export function createVillaGardenScene(
     const nearest = findNearestInteractable('villa_garden', pos, undefined, targetSlot);
     if (nearest) {
       pendingInteractableId = null;
+      pendingPasserbyId = null;
       targetX = null;
       callbacks.onInteract(nearest.id, pos);
+      return;
+    }
+    const nearestPasserby = passerbyManager.findNearest(pos);
+    if (nearestPasserby && callbacks.onInteractPasserby) {
+      pendingInteractableId = null;
+      pendingPasserbyId = null;
+      targetX = null;
+      callbacks.onInteractPasserby(nearestPasserby.id, pos);
     }
   }
 
@@ -199,8 +224,28 @@ export function createVillaGardenScene(
       return;
     }
 
+    const passerbyId = resolvePasserbyIdFromMesh(picked.name);
+    if (passerbyId && callbacks.onInteractPasserby) {
+      const pos = getPlayerPos();
+      if (passerbyManager.isWithinRange(pos, passerbyId)) {
+        pendingInteractableId = null;
+        pendingPasserbyId = null;
+        targetX = null;
+        callbacks.onInteractPasserby(passerbyId, pos);
+      } else {
+        const actorPos = passerbyManager.getActorPosition(passerbyId);
+        if (actorPos) {
+          pendingInteractableId = null;
+          pendingPasserbyId = passerbyId;
+          targetX = Math.max(GARDEN_MIN_X, Math.min(GARDEN_MAX_X, actorPos.x));
+        }
+      }
+      return;
+    }
+
     if (picked.name === 'villaGround' && pick.pickedPoint) {
       pendingInteractableId = null;
+      pendingPasserbyId = null;
       targetX = Math.max(GARDEN_MIN_X, Math.min(GARDEN_MAX_X, pick.pickedPoint.x));
     }
   });
@@ -278,6 +323,17 @@ export function createVillaGardenScene(
       }
     }
 
+    passerbyManager.update(dt, blocked);
+
+    if (!blocked && pendingPasserbyId && callbacks.onInteractPasserby) {
+      if (passerbyManager.isWithinRange(currentPos, pendingPasserbyId)) {
+        const actorToTrigger = pendingPasserbyId;
+        pendingPasserbyId = null;
+        targetX = null;
+        callbacks.onInteractPasserby(actorToTrigger, currentPos);
+      }
+    }
+
     const nearestId = blocked
       ? null
       : (findNearestInteractable('villa_garden', currentPos, undefined, targetSlot)
@@ -286,6 +342,14 @@ export function createVillaGardenScene(
       lastReportedNearbyId = nearestId;
       callbacks.onNearbyChange(nearestId, currentPos);
     }
+
+    const nearestPasserby =
+      blocked || nearestId !== null ? null : passerbyManager.findNearest(currentPos);
+    const nearestPasserbyId = nearestPasserby?.id ?? null;
+    if (nearestPasserbyId !== lastReportedPasserbyId) {
+      lastReportedPasserbyId = nearestPasserbyId;
+      callbacks.onNearbyPasserbyChange?.(nearestPasserby, currentPos);
+    }
   });
 
   return {
@@ -293,6 +357,11 @@ export function createVillaGardenScene(
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
     setTimeSlot: (slot) => {
       targetSlot = slot;
+      passerbyManager.sync(targetDay, slot);
+    },
+    setDay: (day) => {
+      targetDay = day;
+      passerbyManager.sync(day, targetSlot);
     },
     setInputDirection: (dir) => {
       mobileDir = callbacks.isOverlayOpen() ? 0 : dir;
@@ -301,6 +370,7 @@ export function createVillaGardenScene(
     dispose: () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      passerbyManager.dispose();
       scene.dispose();
     },
   };
