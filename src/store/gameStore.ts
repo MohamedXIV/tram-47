@@ -1,5 +1,15 @@
 import {
+  generateBackgroundNpcsForLocation,
+  type ActorEntity,
+} from '../sim/cast';
+import { simulateOffscreenWorldTick } from '../sim/lifeMatrix';
+import {
+  applySlowBurnInteraction,
+  type DailySocialGainEntry,
+} from '../sim/social';
+import {
   advancePlaceStage,
+  askActorAboutPlace,
   askNpcAboutPlace,
   createInitialKnowledgeLedger,
   getJobOfficePlaceId,
@@ -189,6 +199,7 @@ function extractSimulationState(state: GameStoreState): SimulationState {
     completedInkScenes: [...state.completedInkScenes],
     completedStoryletIds: [...state.completedStoryletIds],
     knowledgeLedger: state.knowledgeLedger.map((k) => ({ ...k })),
+    dailySocialGains: state.dailySocialGains.map((g) => ({ ...g })),
   };
 }
 
@@ -221,6 +232,7 @@ interface GameStoreState {
   completedInkScenes: string[];
   completedStoryletIds: string[];
   knowledgeLedger: KnowledgeEntry[];
+  dailySocialGains: DailySocialGainEntry[];
   activeDialogue: ActiveDialogue | null;
   newspaperOpen: boolean;
   officeOpen: boolean;
@@ -279,6 +291,11 @@ interface GameStoreState {
   talkToNpc: (speakerId: NpcId) => void;
   talkToAmmHassan: () => void;
   askCurrentNpcAboutPlace: (placeId: WayfindingPlaceId) => DirectionInquiryResult | null;
+  getBackgroundPassersby: () => ActorEntity[];
+  askBackgroundPasserbyAboutPlace: (
+    actorId: string,
+    placeId: WayfindingPlaceId
+  ) => DirectionInquiryResult | null;
   recordKnownFact: (entry: KnowledgeEntry) => void;
   selectDialogueChoice: (choiceIndex: number) => void;
   continueDialogue: () => void;
@@ -372,6 +389,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     relationships: [],
     completedInkScenes: [],
     completedStoryletIds: [],
+    dailySocialGains: [],
     knowledgeLedger: createInitialKnowledgeLedger(
       STARTING_PROPERTY.sceneBinding.exteriorLocation,
       STARTING_PROPERTY.sceneBinding.interiorLocation
@@ -1008,6 +1026,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         };
       }
 
+      const offscreenTick = simulateOffscreenWorldTick({
+        day: result.day,
+        timeSlot: result.timeSlot,
+        playerLocation: state.location,
+        events: state.events,
+        beliefs: state.beliefs,
+        relationships: state.relationships,
+      });
+
       activeInkRunner = null;
       activeStorylet = null;
 
@@ -1021,6 +1048,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         nextRentDay,
         rentOverdue: nextRentOverdue,
         flags: nextFlags,
+        events: offscreenTick.events,
+        beliefs: offscreenTick.beliefs,
+        relationships: offscreenTick.relationships,
         activeDialogue: null,
         statusNotice: notice,
       });
@@ -1391,6 +1421,43 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       return result;
     },
 
+    getBackgroundPassersby: () => {
+      const state = get();
+      return generateBackgroundNpcsForLocation(
+        state.day,
+        state.timeSlot,
+        state.location
+      );
+    },
+
+    askBackgroundPasserbyAboutPlace: (actorId, placeId) => {
+      const state = get();
+      const passersby = generateBackgroundNpcsForLocation(
+        state.day,
+        state.timeSlot,
+        state.location
+      );
+      const actor = passersby.find((a) => a.id === actorId);
+      if (!actor) return null;
+
+      const result = askActorAboutPlace({
+        ledger: state.knowledgeLedger,
+        profile: actor.knowledgeProfile,
+        placeId,
+        day: state.day,
+      });
+
+      set({
+        knowledgeLedger: result.nextLedger,
+        statusNotice: {
+          id: noticeSeq++,
+          text: result.reply[state.language],
+          tone: result.outcome === 'does_not_know' ? 'info' : 'success',
+        },
+      });
+      return result;
+    },
+
     talkToNpc: (speakerId) => {
       const state = get();
       const pool = npcDialoguePools[speakerId];
@@ -1735,9 +1802,35 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           });
         }
       }
+      let nextRelationships = state.relationships;
+      let nextDailySocialGains = state.dailySocialGains;
+      if (state.activeDialogue) {
+        const spokenNpcId = state.activeDialogue.speakerId as NpcId;
+        if (npcDialoguePools[spokenNpcId]) {
+          const slowBurn = applySlowBurnInteraction(
+            nextRelationships,
+            nextDailySocialGains,
+            {
+              day: state.day,
+              npcId: spokenNpcId,
+              requestedFamiliarity: 4,
+              requestedAffection: 2,
+              requestedTrust: 2,
+              requestedRespect: 1,
+            }
+          );
+          nextRelationships = slowBurn.relationships;
+          nextDailySocialGains = slowBurn.dailySocialGains;
+        }
+      }
       activeInkRunner = null;
       activeStorylet = null;
-      set({ activeDialogue: null, knowledgeLedger: nextKnowledge });
+      set({
+        activeDialogue: null,
+        knowledgeLedger: nextKnowledge,
+        relationships: nextRelationships,
+        dailySocialGains: nextDailySocialGains,
+      });
     },
 
     toggleFurnishMode: () =>
@@ -1807,6 +1900,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         completedInkScenes: [...(snapshot.completedInkScenes ?? [])],
         completedStoryletIds: [...(snapshot.completedStoryletIds ?? [])],
         knowledgeLedger: (snapshot.knowledgeLedger ?? []).map((k) => ({ ...k })),
+        dailySocialGains: (snapshot.dailySocialGains ?? []).map((g) => ({ ...g })),
         activeDialogue: null,
         newspaperOpen: false,
         officeOpen: false,
