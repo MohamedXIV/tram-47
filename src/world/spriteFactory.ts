@@ -13,6 +13,7 @@ import {
   type ModularCharacterRig,
   type ModularSpritesheetLayout,
 } from './modularCharacterRig';
+import { createPaintedShellPBRMaterial } from './pbrShellMaterial';
 import type { SpringBoneConfig } from './springBone';
 
 export type CharacterSpriteVariant =
@@ -55,22 +56,93 @@ interface ModularAssetManifest {
   };
 }
 
+function attachPbrCutoutFallback(
+  scene: Scene,
+  name: string,
+  root: TransformNode,
+  fallbackPlane: Mesh,
+  baseUrl: string
+): Mesh {
+  const albedo = new Texture(`${baseUrl}_albedo.png`, scene);
+  const normal = new Texture(`${baseUrl}_normal.png`, scene);
+  const orm = new Texture(`${baseUrl}_orm.png`, scene);
+
+  const pbrMat = createPaintedShellPBRMaterial(scene, {
+    name: `${name}_cutout_pbr`,
+    albedoTexture: albedo,
+    normalTexture: normal,
+    ormTexture: orm,
+    alphaCutout: true,
+    alphaCutOff: 0.35,
+    roughness: 0.9,
+    metallic: 0.0,
+  });
+  // Keep emissive strictly zero: PBRMaterial adds emissive in linear space, so even 0.14 lifts pure blacks to ~41% gray.
+  pbrMat.emissiveColor = Color3.Black();
+  // Avoid double-darkening hand-painted creases or losing diffuse energy without an IBL environment texture.
+  pbrMat.useAmbientOcclusionFromMetallicTextureRed = false;
+  pbrMat.useMetallnessFromMetallicTextureBlue = false;
+  pbrMat.usePhysicalLightFalloff = false;
+  pbrMat.directIntensity = 1.35;
+  pbrMat.specularIntensity = 0.12;
+  // Ensure normals stay properly lit when scaling.x flips to -1 for left-facing movement.
+  pbrMat.twoSidedLighting = true;
+  if (pbrMat.bumpTexture) {
+    pbrMat.bumpTexture.level = 0.5;
+  }
+
+  // Matches extracted 224x452 cutout aspect ratio (0.4956 * 1.72 = 0.852)
+  const pbrPlane = MeshBuilder.CreatePlane(
+    `${name}_pbr_card`,
+    { width: 0.852, height: 1.72 },
+    scene
+  );
+  pbrPlane.position.y = fallbackPlane.position.y;
+  pbrPlane.parent = root;
+  pbrPlane.material = pbrMat;
+  pbrPlane.isVisible = false;
+
+  // Reveal seamlessly once the albedo PNG finishes loading to prevent a blank frame.
+  albedo.onLoadObservable.addOnce(() => {
+    if (!scene.isDisposed) {
+      pbrPlane.isVisible = true;
+      fallbackPlane.isVisible = false;
+    }
+  });
+
+  const observer = scene.onBeforeRenderObservable.add(() => {
+    if (scene.isDisposed || !pbrPlane.isVisible) return;
+    pbrPlane.position.y = fallbackPlane.position.y;
+    pbrPlane.scaling.x = fallbackPlane.scaling.x < 0 ? -1 : 1;
+  });
+
+  scene.onDisposeObservable.add(() => {
+    scene.onBeforeRenderObservable.remove(observer);
+    pbrPlane.dispose(false, true);
+  });
+
+  return pbrPlane;
+}
+
 function attachModularUpgradeIfAvailable(
   scene: Scene,
   name: string,
   root: TransformNode,
   fallbackPlane: Mesh,
-  manifestUrl: string
+  manifestUrl: string,
+  pbrCutoutBaseUrl?: string
 ): void {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return;
 
   let disposed = false;
   let modularRig: ModularCharacterRig | null = null;
+  let pbrCard: Mesh | null = null;
 
   scene.onDisposeObservable.add(() => {
     disposed = true;
     modularRig?.dispose();
     modularRig = null;
+    pbrCard = null;
   });
 
   void fetch(manifestUrl)
@@ -81,7 +153,20 @@ function attachModularUpgradeIfAvailable(
       return (await res.json()) as ModularAssetManifest;
     })
     .then((manifest) => {
-      if (!manifest || disposed || scene.isDisposed) return;
+      if (disposed || scene.isDisposed) return;
+
+      if (!manifest) {
+        if (pbrCutoutBaseUrl) {
+          pbrCard = attachPbrCutoutFallback(
+            scene,
+            name,
+            root,
+            fallbackPlane,
+            pbrCutoutBaseUrl
+          );
+        }
+        return;
+      }
 
       const base = manifest.baseUrl.replace(/\/$/, '');
       const loadTex = (file?: string) =>
@@ -124,6 +209,7 @@ function attachModularUpgradeIfAvailable(
       modularRig.root.parent = root;
       modularRig.shadow.isVisible = false;
       fallbackPlane.isVisible = false;
+      if (pbrCard) pbrCard.isVisible = false;
 
       let prevX = root.position.x;
       let prevZ = root.position.z;
@@ -148,7 +234,15 @@ function attachModularUpgradeIfAvailable(
       });
     })
     .catch(() => {
-      // Silently keep fallback 2D character sprite when modular asset pack is absent
+      if (!disposed && !scene.isDisposed && pbrCutoutBaseUrl) {
+        pbrCard = attachPbrCutoutFallback(
+          scene,
+          name,
+          root,
+          fallbackPlane,
+          pbrCutoutBaseUrl
+        );
+      }
     });
 }
 
@@ -461,7 +555,8 @@ export function createGrounded2DCharacter(
       name,
       root,
       plane,
-      '/assets/characters/protagonist/manifest.json'
+      '/assets/characters/protagonist/manifest.json',
+      '/assets/characters/protagonist/protagonist'
     );
   }
 
