@@ -64,7 +64,8 @@
       "leaseProperty": "استأجر",
       "buyProperty": "اشترِ العقار",
       "rentOutProperty": "أجّره لمستأجر",
-      "endSublet": "إنهاء الإيجار"
+      "endSublet": "إنهاء الإيجار",
+      "askDirectionsLabel": "اسأل عن السكة:"
     },
     "interactables": {
       "hara_room_door": "اصعد لأوضة السطح",
@@ -205,7 +206,8 @@
       "propertyLeasedPrefix": "تم توقيع عقد إيجار:",
       "propertyBoughtPrefix": "مبروك التملك! أصبحت مالك:",
       "propertyRentedOutPrefix": "تم تأجير الوحدة لمستأجر:",
-      "passiveRentCollectedPrefix": "تم تحصيل صافي دخل إيجاراتك الأسبوعي:"
+      "passiveRentCollectedPrefix": "تم تحصيل صافي دخل إيجاراتك الأسبوعي:",
+      "needTransitDirections": "تعرف اسم الشارع من الجورنال فقط — اسأل حد في الحي أو عند المحطة عن الترام والمواصلات الأول."
     },
     "office": {
       "title": "مكتب العمل الصباحي",
@@ -307,7 +309,8 @@
       "leaseProperty": "Lease",
       "buyProperty": "Buy Property",
       "rentOutProperty": "Rent Out to Tenant",
-      "endSublet": "End Tenancy"
+      "endSublet": "End Tenancy",
+      "askDirectionsLabel": "Ask directions:"
     },
     "interactables": {
       "hara_room_door": "Go Up to Rooftop Room",
@@ -448,7 +451,8 @@
       "propertyLeasedPrefix": "Lease signed for:",
       "propertyBoughtPrefix": "Deed acquired for:",
       "propertyRentedOutPrefix": "Unit rented out to tenant:",
-      "passiveRentCollectedPrefix": "Net weekly rental income collected:"
+      "passiveRentCollectedPrefix": "Net weekly rental income collected:",
+      "needTransitDirections": "You only have the street name from the paper—ask a local or commuter which tram to take first."
     },
     "office": {
       "title": "Morning Office Desk",
