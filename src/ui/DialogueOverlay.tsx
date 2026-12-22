@@ -1,22 +1,30 @@
 import strings from '../../content/i18n/strings.json';
+import {
+  getInquirablePlacesForPlayer,
+  resolveSpeakerDisplayName,
+} from '../sim/knowledge';
 import { useGameStore } from '../store/gameStore';
 import { CharacterPortrait } from './CharacterPortrait';
 
 export function DialogueOverlay() {
   const {
     language,
+    knowledgeLedger,
     activeDialogue,
     closeDialogue,
     continueDialogue,
     selectDialogueChoice,
+    askCurrentNpcAboutPlace,
   } = useGameStore();
 
   if (!activeDialogue) return null;
 
   const t = strings[language];
-  const speakerName =
-    t.speakers[activeDialogue.speakerId as keyof typeof t.speakers] ??
-    activeDialogue.speakerId;
+  const speakerName = resolveSpeakerDisplayName(
+    activeDialogue.speakerId,
+    language,
+    knowledgeLedger
+  );
   const expressionLabel =
     t.expressions[activeDialogue.expression as keyof typeof t.expressions] ??
     activeDialogue.expression;
@@ -26,6 +34,7 @@ export function DialogueOverlay() {
   const canStepInk =
     activeDialogue.layer === 'ink' && Boolean(activeDialogue.canContinue);
   const isPool = !activeDialogue.layer || activeDialogue.layer === 'pool';
+  const inquirablePlaces = getInquirablePlacesForPlayer(knowledgeLedger);
 
   return (
     <div className="dialogue-backdrop" role="dialog" aria-live="polite">
@@ -66,36 +75,62 @@ export function DialogueOverlay() {
               ))}
             </div>
           ) : (
-            <div className="dialogue-actions">
-              {canStepInk ? (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={continueDialogue}
+            <>
+              {inquirablePlaces.length > 0 && !canStepInk && (
+                <div
+                  className="banter-choices"
+                  style={{ marginBottom: '0.5rem' }}
                 >
-                  {t.actions.anotherLine}
-                </button>
-              ) : (
-                <>
-                  {isPool && (
+                  <span
+                    className="expression-pill"
+                    style={{ alignSelf: 'center', fontSize: '0.72rem' }}
+                  >
+                    {t.actions.askDirectionsLabel}
+                  </span>
+                  {inquirablePlaces.map((place) => (
                     <button
+                      key={place.id}
                       type="button"
-                      className="btn-secondary"
-                      onClick={continueDialogue}
+                      className="btn-chip"
+                      onClick={() => askCurrentNpcAboutPlace(place.id)}
                     >
-                      {t.actions.anotherLine}
+                      {place.name[language]}
                     </button>
-                  )}
+                  ))}
+                </div>
+              )}
+
+              <div className="dialogue-actions">
+                {canStepInk ? (
                   <button
                     type="button"
                     className="btn-primary"
-                    onClick={closeDialogue}
+                    onClick={continueDialogue}
                   >
-                    {t.actions.closeDialogue}
+                    {t.actions.anotherLine}
                   </button>
-                </>
-              )}
-            </div>
+                ) : (
+                  <>
+                    {isPool && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={continueDialogue}
+                      >
+                        {t.actions.anotherLine}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={closeDialogue}
+                    >
+                      {t.actions.closeDialogue}
+                    </button>
+                  </>
+                )}
+              </div>
+            </>
           )}
         </div>
       </div>

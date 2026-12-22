@@ -1,3 +1,4 @@
+import type { KnowledgeEntry } from './knowledge';
 import type { PropertyPortfolioState } from './propertyMarket';
 
 export type Language = 'ar' | 'en';
@@ -271,4 +272,5 @@ export interface SimulationState {
   relationships?: RelationshipRecord[];
   completedInkScenes?: string[];
   completedStoryletIds?: string[];
+  knowledgeLedger?: KnowledgeEntry[];
 }

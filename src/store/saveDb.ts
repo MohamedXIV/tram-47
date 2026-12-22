@@ -81,6 +81,22 @@ export const PropertyPortfolioStateSchema = z.object({
   lastWeeklySettlementDay: z.number().int().positive(),
 });
 
+export const KnowledgeEntrySchema = z.object({
+  knowerId: z.string().min(1),
+  subjectId: z.string().min(1),
+  factKind: z.enum(['name', 'occupation', 'residence', 'rumor', 'place']),
+  value: z.string().min(1),
+  source: z.enum([
+    'introduced',
+    'witnessed',
+    'told_by_npc',
+    'newspaper',
+    'overheard',
+    'visited',
+  ]),
+  learnedDay: z.number().int().positive(),
+});
+
 export const SimulationSnapshotSchema = z.object({
   schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
   savedAt: z.string().min(1),
@@ -110,6 +126,7 @@ export const SimulationSnapshotSchema = z.object({
     relationships: z.array(RelationshipRecordSchema).default([]),
     completedInkScenes: z.array(z.string()).default([]),
     completedStoryletIds: z.array(z.string()).default([]),
+    knowledgeLedger: z.array(KnowledgeEntrySchema).default([]),
   }),
 });
 
@@ -198,6 +215,7 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       })),
       completedInkScenes: [...(state.completedInkScenes ?? [])],
       completedStoryletIds: [...(state.completedStoryletIds ?? [])],
+      knowledgeLedger: (state.knowledgeLedger ?? []).map((k) => ({ ...k })),
     },
   };
 }

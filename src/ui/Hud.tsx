@@ -24,7 +24,8 @@ import {
   toArabicDigits,
 } from '../sim/clock';
 import { isWorldInputLocked } from '../sim/interactions';
-import type { InteractableId } from '../sim/types';
+import { resolveNpcInteractLabel } from '../sim/knowledge';
+import type { InteractableId, NpcId } from '../sim/types';
 import { starterJobsCatalog, useGameStore } from '../store/gameStore';
 import type { WorldController } from '../world/worldController';
 
@@ -47,6 +48,7 @@ export function Hud({ controller }: HudProps) {
     activeJobId,
     workedDay,
     lastReadPaperDay,
+    knowledgeLedger,
     activeDialogue,
     newspaperOpen,
     officeOpen,
@@ -118,6 +120,7 @@ export function Hud({ controller }: HudProps) {
       case 'amm_hassan':
       case 'madame_amina':
       case 'nadia':
+        label = resolveNpcInteractLabel(id as NpcId, language, knowledgeLedger);
         icon = <MessageCircle size={16} />;
         break;
       case 'hara_news_board':
@@ -310,14 +313,6 @@ export function Hud({ controller }: HudProps) {
           <div className="interact-prompt-wrap">
             {renderInteractablePrompt(nearbyInteractableId)}
           </div>
-        )}
-
-        {!worldLocked && (
-          <p className="hud-hint">
-            {furnishMode
-              ? t.hints.furnish
-              : t.hints[location as keyof typeof t.hints] ?? t.hints.street}
-          </p>
         )}
       </footer>
     </div>
