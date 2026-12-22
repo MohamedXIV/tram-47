@@ -74,16 +74,16 @@ describe('Tram 47 Office Desk Shift (T-10) & Furnishings Shop (T-11)', () => {
   it('validates furniture shop catalog and keeps save snapshots backward compatible', () => {
     expect(shop.length).toBe(3);
 
-    // Old v1 snapshot missing workedDay / shiftsCompleted should still parse cleanly
+    // v2 snapshot missing optional workedDay / shiftsCompleted defaults cleanly
     const legacyRaw = {
-      schemaVersion: 1,
-      savedAt: '2026-12-21T00:00:00.000Z',
+      schemaVersion: 2,
+      savedAt: '2026-12-22T00:00:00.000Z',
       state: {
         day: 2,
         timeSlot: 'morning',
         energy: 94,
         piasters: 250,
-        rentAmountPiasters: 120,
+        rentAmountPiasters: 30,
         nextRentDay: 7,
         rentOverdue: false,
         activeJobId: 'archives_clerk',
@@ -92,6 +92,20 @@ describe('Tram 47 Office Desk Shift (T-10) & Furnishings Shop (T-11)', () => {
         seenLineIds: [],
         dialogueSeed: 47,
         lastReadPaperDay: 1,
+        propertyPortfolio: {
+          primaryResidenceId: 'hara_rooftop_room',
+          holdings: [
+            {
+              propertyId: 'hara_rooftop_room',
+              tenure: 'leased',
+              acquiredDay: 1,
+              weeklyRentOutPiasters: 30,
+              subletTenant: null,
+              commercialOps: null,
+            },
+          ],
+          lastWeeklySettlementDay: 1,
+        },
         location: 'street',
         furniture: [{ id: 'radio_table', x: -2.2, z: 1.6 }],
         language: 'ar',

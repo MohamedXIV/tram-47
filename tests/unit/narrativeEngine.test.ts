@@ -205,6 +205,20 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
       flags: ['employed', 'met_amm_hassan_intro'],
       seenLineIds: [],
       dialogueSeed: 49,
+      propertyPortfolio: {
+        primaryResidenceId: 'hara_rooftop_room',
+        holdings: [
+          {
+            propertyId: 'hara_rooftop_room',
+            tenure: 'leased',
+            acquiredDay: 1,
+            weeklyRentOutPiasters: 30,
+            subletTenant: null,
+            commercialOps: null,
+          },
+        ],
+        lastWeeklySettlementDay: 1,
+      },
       lastReadPaperDay: 2,
       location: 'street',
       furniture: [{ id: 'radio_table', x: -2.2, z: 1.6 }],

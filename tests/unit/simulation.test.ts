@@ -151,6 +151,20 @@ describe('Tram 47 Core Loop Simulation & Content Invariants', () => {
       flags: ['employed', 'job_copy_editor'],
       seenLineIds: ['bawab_job_editor_09'],
       dialogueSeed: 52,
+      propertyPortfolio: {
+        primaryResidenceId: 'hara_rooftop_room',
+        holdings: [
+          {
+            propertyId: 'hara_rooftop_room',
+            tenure: 'leased',
+            acquiredDay: 1,
+            weeklyRentOutPiasters: 30,
+            subletTenant: null,
+            commercialOps: null,
+          },
+        ],
+        lastWeeklySettlementDay: 1,
+      },
       lastReadPaperDay: 3,
       location: 'apartment',
       furniture: [{ id: 'armchair', x: 0.4, z: 0.8 }],

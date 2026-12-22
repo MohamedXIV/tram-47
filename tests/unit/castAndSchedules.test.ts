@@ -111,6 +111,20 @@ describe('Tram 47 Staircase Hub & Living Cast Schedules (T-13)', () => {
       flags: ['employed', 'met_nadia', 'met_madame_amina'],
       seenLineIds: [],
       dialogueSeed: 50,
+      propertyPortfolio: {
+        primaryResidenceId: 'hara_rooftop_room',
+        holdings: [
+          {
+            propertyId: 'hara_rooftop_room',
+            tenure: 'leased',
+            acquiredDay: 1,
+            weeklyRentOutPiasters: 30,
+            subletTenant: null,
+            commercialOps: null,
+          },
+        ],
+        lastWeeklySettlementDay: 1,
+      },
       lastReadPaperDay: 2,
       location: 'staircase',
       furniture: [{ id: 'radio_table', x: -2.2, z: 1.6 }],
