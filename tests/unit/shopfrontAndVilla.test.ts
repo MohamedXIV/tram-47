@@ -5,41 +5,64 @@ import {
   isWorldInputLocked,
 } from '../../src/sim/interactions';
 import {
-  DEFAULT_SHOPFRONT_STATE,
-  evaluateShopLease,
-  evaluateShopStockPurchase,
-  runShopfrontTradeDay,
-  SHOPFRONT_LEASE_COST_PIASTERS,
-} from '../../src/sim/shopfront';
-import { useGameStore } from '../../src/store/gameStore';
-import { parseSaveSnapshot } from '../../src/store/saveDb';
+  buyCommercialStock,
+  createInitialPropertyPortfolio,
+  DEFAULT_NEIGHBORHOOD_SHOP_PROPERTY_ID,
+  getHolding,
+  leasePropertyUnit,
+  operateCommercialUnit,
+} from '../../src/sim/propertyMarket';
+import { propertyCatalog, useGameStore } from '../../src/store/gameStore';
 
-describe('T-16 Rentable Neighborhood Shopfront & Tier 3 Villa', () => {
-  it('validates shopfront lease, restock, and daily trade economics', () => {
-    expect(
-      evaluateShopLease({ owned: false, piasters: SHOPFRONT_LEASE_COST_PIASTERS - 1 })
-    ).toEqual({ allowed: false, reason: 'insufficient_funds' });
+describe('Commercial Shopfront & Zamalek Villa Interactables (Composed)', () => {
+  it('validates commercial unit lease, restock, and daily trade economics', () => {
+    const initial = createInitialPropertyPortfolio(propertyCatalog);
 
-    expect(
-      evaluateShopLease({ owned: false, piasters: SHOPFRONT_LEASE_COST_PIASTERS })
-    ).toEqual({ allowed: true, cost: SHOPFRONT_LEASE_COST_PIASTERS });
+    const blockedLease = leasePropertyUnit({
+      portfolio: initial,
+      catalog: propertyCatalog,
+      propertyId: DEFAULT_NEIGHBORHOOD_SHOP_PROPERTY_ID,
+      piasters: 299,
+      day: 1,
+    });
+    expect(blockedLease.allowed).toBe(false);
+    expect(blockedLease.reason).toBe('insufficient_funds');
 
-    expect(
-      evaluateShopStockPurchase({ owned: true, piasters: 100, units: 5 })
-    ).toEqual({ allowed: true, cost: 75, units: 5 });
+    const leased = leasePropertyUnit({
+      portfolio: initial,
+      catalog: propertyCatalog,
+      propertyId: DEFAULT_NEIGHBORHOOD_SHOP_PROPERTY_ID,
+      piasters: 300,
+      day: 1,
+    });
+    expect(leased.allowed).toBe(true);
+    expect(leased.costPiasters).toBe(300);
 
-    const trade = runShopfrontTradeDay({
-      shop: { owned: true, stockUnits: 5, reputation: 15, lastOperatedDay: 0 },
+    const restock = buyCommercialStock({
+      portfolio: leased.portfolio,
+      catalog: propertyCatalog,
+      propertyId: DEFAULT_NEIGHBORHOOD_SHOP_PROPERTY_ID,
+      units: 5,
+      piasters: 100,
+    });
+    expect(restock.allowed).toBe(true);
+    expect(restock.costPiasters).toBe(75);
+    expect(restock.unitsAdded).toBe(5);
+
+    const trade = operateCommercialUnit({
+      portfolio: restock.portfolio,
+      catalog: propertyCatalog,
+      propertyId: DEFAULT_NEIGHBORHOOD_SHOP_PROPERTY_ID,
       day: 3,
     });
     expect(trade.allowed).toBe(true);
     expect(trade.unitsSold).toBeGreaterThan(0);
     expect(trade.revenuePiasters).toBeGreaterThan(0);
-    expect(trade.nextState.lastOperatedDay).toBe(3);
-    expect(trade.nextState.reputation).toBeGreaterThan(15);
 
-    const repeatTrade = runShopfrontTradeDay({
-      shop: trade.nextState,
+    const repeatTrade = operateCommercialUnit({
+      portfolio: trade.portfolio,
+      catalog: propertyCatalog,
+      propertyId: DEFAULT_NEIGHBORHOOD_SHOP_PROPERTY_ID,
       day: 3,
     });
     expect(repeatTrade.allowed).toBe(false);
@@ -83,7 +106,7 @@ describe('T-16 Rentable Neighborhood Shopfront & Tier 3 Villa', () => {
     ).toBe(true);
   });
 
-  it('registers Tier 3 Zamalek Villa garden and salon interactables', () => {
+  it('registers Zamalek Villa garden and salon interactables', () => {
     const gardenIds = getInteractablesForLocation('villa_garden').map((i) => i.id);
     expect(gardenIds).toContain('villa_street_gate');
     expect(gardenIds).toContain('villa_salon_door');
@@ -94,52 +117,29 @@ describe('T-16 Rentable Neighborhood Shopfront & Tier 3 Villa', () => {
     expect(salonIds).toContain('villa_newspaper_desk');
   });
 
-  it('gates store shopfront mutations by location and open modal state', () => {
-    useGameStore.setState({
-      location: 'hara_alley',
-      shopfrontOpen: false,
-      piasters: 500,
-      shopfront: { ...DEFAULT_SHOPFRONT_STATE },
-    });
-    expect(useGameStore.getState().leaseNeighborhoodShop()).toBe(false);
-
+  it('leases and operates neighborhood shopfront through unified store actions', () => {
     useGameStore.setState({
       location: 'street',
-      shopfrontOpen: true,
+      day: 4,
       piasters: 500,
-      shopfront: { ...DEFAULT_SHOPFRONT_STATE },
+      propertyPortfolio: createInitialPropertyPortfolio(propertyCatalog),
     });
-    expect(useGameStore.getState().leaseNeighborhoodShop()).toBe(true);
-    expect(useGameStore.getState().shopfront.owned).toBe(true);
-    expect(useGameStore.getState().operateNeighborhoodShop()).toBe(true);
-  });
 
-  it('keeps backward compatibility for legacy saves without shopfront field', () => {
-    const legacySave = {
-      schemaVersion: 1,
-      savedAt: '2026-01-01T00:00:00.000Z',
-      state: {
-        day: 4,
-        timeSlot: 'morning',
-        energy: 90,
-        piasters: 240,
-        rentAmountPiasters: 120,
-        nextRentDay: 7,
-        rentOverdue: false,
-        activeJobId: null,
-        jobHiredDay: null,
-        flags: [],
-        seenLineIds: [],
-        dialogueSeed: 47,
-        lastReadPaperDay: 1,
-        location: 'street',
-        furniture: [{ id: 'radio_table', x: -2.2, z: 1.6 }],
-        language: 'ar',
-        visualMode: 'monochrome',
-      },
-    };
-    const parsed = parseSaveSnapshot(legacySave);
-    expect(parsed).not.toBeNull();
-    expect(parsed?.state.shopfront).toEqual(DEFAULT_SHOPFRONT_STATE);
+    expect(
+      useGameStore
+        .getState()
+        .leaseProperty(DEFAULT_NEIGHBORHOOD_SHOP_PROPERTY_ID, false)
+    ).toBe(true);
+    expect(
+      getHolding(
+        useGameStore.getState().propertyPortfolio,
+        DEFAULT_NEIGHBORHOOD_SHOP_PROPERTY_ID
+      )?.tenure
+    ).toBe('leased');
+    expect(
+      useGameStore
+        .getState()
+        .operateCommercialProperty(DEFAULT_NEIGHBORHOOD_SHOP_PROPERTY_ID)
+    ).toBe(true);
   });
 });

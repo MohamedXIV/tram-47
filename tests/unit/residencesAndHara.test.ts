@@ -2,52 +2,63 @@ import { describe, expect, it } from 'vitest';
 import { resolveConversationLayer } from '../../src/narrative/storyDirector';
 import { evaluateInteractionGate } from '../../src/sim/interactions';
 import {
-  applyResidenceFlags,
-  DEFAULT_STARTING_RESIDENCE_ID,
-  evaluateResidenceMove,
-  getNextResidenceTier,
-  RESIDENCE_REGISTRY,
-} from '../../src/sim/residences';
+  createInitialPropertyPortfolio,
+  DEFAULT_STARTING_PROPERTY_ID,
+  deriveDistrictFlagsForProperty,
+  getPropertyById,
+  leasePropertyUnit,
+} from '../../src/sim/propertyMarket';
 import { getNpcsInLocation } from '../../src/sim/schedules';
 import {
   moallemAbdoPool,
   neighborhoodStorylets,
+  propertyCatalog,
 } from '../../src/store/gameStore';
 import { buildSaveSnapshot, parseSaveSnapshot } from '../../src/store/saveDb';
 
-describe("T-14b: Multi-Tier Residence Architecture & Act 1 Hara Sha'biya", () => {
-  it('defines 3 ordered social mobility tiers starting in Hara Sha’biya', () => {
-    expect(RESIDENCE_REGISTRY.length).toBeGreaterThanOrEqual(3);
-    expect(DEFAULT_STARTING_RESIDENCE_ID).toBe('hara_room');
-    const next = getNextResidenceTier('hara_room');
-    expect(next?.id).toBe('effendiya_apt');
-    const top = getNextResidenceTier('effendiya_apt');
-    expect(top?.id).toBe('zamalek_villa');
+describe("Hara Sha'biya Arrival & Dynamic Property Progression", () => {
+  it('starts dynamically in a budget Sayeda Zeinab rooftop room from the 16-unit catalog', () => {
+    expect(propertyCatalog.length).toBeGreaterThanOrEqual(15);
+    const portfolio = createInitialPropertyPortfolio(
+      propertyCatalog,
+      DEFAULT_STARTING_PROPERTY_ID
+    );
+    expect(portfolio.primaryResidenceId).toBe('hara_rooftop_room');
+    const starter = getPropertyById(propertyCatalog, portfolio.primaryResidenceId);
+    expect(starter?.districtId).toBe('sayeda_zeinab');
   });
 
-  it('enforces move-in deposits and swaps district flags cleanly', () => {
-    const blocked = evaluateResidenceMove({
-      currentResidenceId: 'hara_room',
-      targetResidenceId: 'effendiya_apt',
+  it('enforces move-in deposits and swaps district flags cleanly via composed properties', () => {
+    const portfolio = createInitialPropertyPortfolio(propertyCatalog);
+
+    const blocked = leasePropertyUnit({
+      portfolio,
+      catalog: propertyCatalog,
+      propertyId: 'effendiya_second_floor',
       piasters: 50,
+      day: 1,
+      setAsPrimary: true,
     });
     expect(blocked.allowed).toBe(false);
-    if (!blocked.allowed) expect(blocked.reason).toBe('insufficient_funds');
+    expect(blocked.reason).toBe('insufficient_funds');
 
-    const ok = evaluateResidenceMove({
-      currentResidenceId: 'hara_room',
-      targetResidenceId: 'effendiya_apt',
+    const ok = leasePropertyUnit({
+      portfolio,
+      catalog: propertyCatalog,
+      propertyId: 'effendiya_second_floor',
       piasters: 200,
+      day: 1,
+      setAsPrimary: true,
     });
     expect(ok.allowed).toBe(true);
 
-    const flags = applyResidenceFlags(
-      ['unemployed', 'resides_hara_room'],
-      'zamalek_villa'
+    const villa = getPropertyById(propertyCatalog, 'zamalek_jasmine_villa')!;
+    const flags = deriveDistrictFlagsForProperty(
+      ['unemployed', 'resides_sayeda_zeinab'],
+      villa
     );
-    expect(flags).not.toContain('resides_hara_room');
-    expect(flags).toContain('resides_zamalek_villa');
-    expect(flags).toContain('moved_to_effendiya');
+    expect(flags).not.toContain('resides_sayeda_zeinab');
+    expect(flags).toContain('resides_garden_city_zamalek');
     expect(flags).toContain('moved_to_villa');
   });
 
@@ -94,7 +105,8 @@ describe("T-14b: Multi-Tier Residence Architecture & Act 1 Hara Sha'biya", () =>
     }
   });
 
-  it('persists currentResidenceId and remains backward-compatible with legacy saves', () => {
+  it('persists propertyPortfolio cleanly in v2 saves', () => {
+    const portfolio = createInitialPropertyPortfolio(propertyCatalog);
     const snap = buildSaveSnapshot({
       day: 2,
       timeSlot: 'morning',
@@ -107,18 +119,20 @@ describe("T-14b: Multi-Tier Residence Architecture & Act 1 Hara Sha'biya", () =>
       jobHiredDay: null,
       workedDay: 0,
       shiftsCompleted: 0,
-      flags: ['unemployed', 'resides_hara_room'],
+      flags: ['unemployed', 'resides_sayeda_zeinab'],
       seenLineIds: [],
       dialogueSeed: 47,
       lastReadPaperDay: 1,
-      currentResidenceId: 'hara_room',
+      propertyPortfolio: portfolio,
       location: 'hara_alley',
       furniture: [{ id: 'radio_table', x: -2.2, z: 1.6 }],
       language: 'ar',
       visualMode: 'monochrome',
     });
     const parsed = parseSaveSnapshot(snap);
-    expect(parsed?.state.currentResidenceId).toBe('hara_room');
+    expect(parsed?.state.propertyPortfolio.primaryResidenceId).toBe(
+      'hara_rooftop_room'
+    );
     expect(parsed?.state.location).toBe('hara_alley');
   });
 });

@@ -60,7 +60,11 @@
       "confirm": "تأكيد",
       "goToWork": "مكتب العمل",
       "openShop": "معرض الأثاث",
-      "buyItem": "شراء للشقة"
+      "buyItem": "شراء للشقة",
+      "leaseProperty": "استأجر",
+      "buyProperty": "اشترِ العقار",
+      "rentOutProperty": "أجّره لمستأجر",
+      "endSublet": "إنهاء الإيجار"
     },
     "interactables": {
       "hara_room_door": "اصعد لأوضة السطح",
@@ -128,8 +132,8 @@
       "issueLabel": "العدد",
       "classifiedsHeading": "وظائف خالية",
       "classifiedsSub": "فرص عمل صباحية يمكن الوصول إليها بترام ٤٧",
-      "realEstateHeading": "شقق وفيلات للإيجار",
-      "realEstateSub": "تدرّج في سكنك من الحارة الشعبية إلى عمارة الأفندية ثم جاردن سيتي والزمالك",
+      "realEstateHeading": "سوق العقارات والمحال — القاهرة ١٩٤٧",
+      "realEstateSub": "اختر من ١٦ وحدة سكنية وتجارية ومختلطة عبر أحياء القاهرة، امتلك عدة عقارات أو أجّرها لدخل أسبوعي",
       "weeklyRentLabel": "الإيجار الأسبوعي:",
       "depositLabel": "مقدم الانتقال:",
       "currentResidenceStamp": "مسكنك الحالي",
@@ -142,7 +146,15 @@
       "rentDueNoticeTitle": "تذكير إيجار الأسبوع",
       "rentDueNoticeBody": "المستحق هذا الأسبوع:",
       "rentInsufficient": "الرصيد الحالي لا يكفي لسداد الإيجار بعد.",
-      "readClosed": "إغلاق الجورنال"
+      "readClosed": "إغلاق الجورنال",
+      "purchasePriceLabel": "سعر الشراء:",
+      "subletYieldLabel": "دخل التأجير الأسبوعي:",
+      "passiveIncomeLabel": "دخل إيجاراتك الأسبوعي:",
+      "rentedOutToLabel": "مؤجَّر حالياً إلى:",
+      "filterAll": "الكل",
+      "filterResidential": "سكني",
+      "filterCommercial": "تجاري",
+      "filterMixed": "مختلط"
     },
     "saves": {
       "title": "دفتر الحفظ",
@@ -189,7 +201,11 @@
       "alreadyWorked": "أنجزت دوام اليوم بالفعل، نلقاك غداً بالترام.",
       "tramNeedJob": "ابحث عن وظيفة أولاً في باب «وظائف خالية» بالجورنال.",
       "tramClosedNight": "توقف ترام ٤٧ عن رحلات العمل في هذا الوقت المتأخر. استرح في مسكنك حتى الصباح.",
-      "outOfRange": "اقترب أولاً من المكان أو الشخص للتفاعل معه."
+      "outOfRange": "اقترب أولاً من المكان أو الشخص للتفاعل معه.",
+      "propertyLeasedPrefix": "تم توقيع عقد إيجار:",
+      "propertyBoughtPrefix": "مبروك التملك! أصبحت مالك:",
+      "propertyRentedOutPrefix": "تم تأجير الوحدة لمستأجر:",
+      "passiveRentCollectedPrefix": "تم تحصيل صافي دخل إيجاراتك الأسبوعي:"
     },
     "office": {
       "title": "مكتب العمل الصباحي",
@@ -287,7 +303,11 @@
       "confirm": "Confirm",
       "goToWork": "Office Shift",
       "openShop": "Furniture Shop",
-      "buyItem": "Buy for Room"
+      "buyItem": "Buy for Room",
+      "leaseProperty": "Lease",
+      "buyProperty": "Buy Property",
+      "rentOutProperty": "Rent Out to Tenant",
+      "endSublet": "End Tenancy"
     },
     "interactables": {
       "hara_room_door": "Go Up to Rooftop Room",
@@ -355,8 +375,8 @@
       "issueLabel": "Issue",
       "classifiedsHeading": "Classifieds",
       "classifiedsSub": "Morning office openings reachable by Tram 47",
-      "realEstateHeading": "Apartments & Villas for Rent",
-      "realEstateSub": "Ascend from a Hara Sha'biya rooftop room to an Effendiya flat and a Garden City / Zamalek villa",
+      "realEstateHeading": "Cairo Real Estate & Shopfronts",
+      "realEstateSub": "Choose from 16 residential, commercial, and mixed-use units across Cairo—lease, own multiple units, or rent them out for weekly income",
       "weeklyRentLabel": "Weekly rent:",
       "depositLabel": "Move-in deposit:",
       "currentResidenceStamp": "Current Home",
@@ -369,7 +389,15 @@
       "rentDueNoticeTitle": "Weekly Rent Reminder",
       "rentDueNoticeBody": "Amount due this week:",
       "rentInsufficient": "Current savings are not enough to cover rent yet.",
-      "readClosed": "Close Paper"
+      "readClosed": "Close Paper",
+      "purchasePriceLabel": "Buy:",
+      "subletYieldLabel": "Weekly tenant yield:",
+      "passiveIncomeLabel": "Weekly rental income:",
+      "rentedOutToLabel": "Rented to:",
+      "filterAll": "All",
+      "filterResidential": "Residential",
+      "filterCommercial": "Commercial",
+      "filterMixed": "Mixed-Use"
     },
     "saves": {
       "title": "Save Ledger",
@@ -416,7 +444,11 @@
       "alreadyWorked": "Today's shift is already complete—see you tomorrow.",
       "tramNeedJob": "Check the Classifieds in the newspaper to apply for a job first.",
       "tramClosedNight": "Tram 47 office service has ended for the night. Head home to rest.",
-      "outOfRange": "Walk closer to interact with this place or person."
+      "outOfRange": "Walk closer to interact with this place or person.",
+      "propertyLeasedPrefix": "Lease signed for:",
+      "propertyBoughtPrefix": "Deed acquired for:",
+      "propertyRentedOutPrefix": "Unit rented out to tenant:",
+      "passiveRentCollectedPrefix": "Net weekly rental income collected:"
     },
     "office": {
       "title": "Morning Office Desk",
