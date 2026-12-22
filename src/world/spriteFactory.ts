@@ -5,8 +5,15 @@ import {
   MeshBuilder,
   Scene,
   StandardMaterial,
+  Texture,
   TransformNode,
 } from '@babylonjs/core';
+import {
+  createModularCharacterRig,
+  type ModularCharacterRig,
+  type ModularSpritesheetLayout,
+} from './modularCharacterRig';
+import type { SpringBoneConfig } from './springBone';
 
 export type CharacterSpriteVariant =
   | 'player'
@@ -20,6 +27,129 @@ export interface Character2DRig {
   root: TransformNode;
   billboard: Mesh;
   shadow: Mesh;
+}
+
+interface ModularAssetManifest {
+  id: string;
+  baseUrl: string;
+  body: {
+    albedo: string;
+    normal?: string;
+    orm?: string;
+    layout: ModularSpritesheetLayout;
+  };
+  head: {
+    albedo: string;
+    normal?: string;
+    orm?: string;
+    baseNeckPosition?: { x: number; y: number };
+    size?: { width: number; height: number };
+  };
+  accessory?: {
+    albedo: string;
+    normal?: string;
+    orm?: string;
+    offsetFromHead: { x: number; y: number };
+    size: { width: number; height: number };
+    spring?: SpringBoneConfig;
+  };
+}
+
+function attachModularUpgradeIfAvailable(
+  scene: Scene,
+  name: string,
+  root: TransformNode,
+  fallbackPlane: Mesh,
+  manifestUrl: string
+): void {
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+
+  let disposed = false;
+  let modularRig: ModularCharacterRig | null = null;
+
+  scene.onDisposeObservable.add(() => {
+    disposed = true;
+    modularRig?.dispose();
+    modularRig = null;
+  });
+
+  void fetch(manifestUrl)
+    .then(async (res) => {
+      if (!res.ok) return null;
+      const contentType = res.headers.get('content-type') ?? '';
+      if (!contentType.includes('json')) return null;
+      return (await res.json()) as ModularAssetManifest;
+    })
+    .then((manifest) => {
+      if (!manifest || disposed || scene.isDisposed) return;
+
+      const base = manifest.baseUrl.replace(/\/$/, '');
+      const loadTex = (file?: string) =>
+        file ? new Texture(`${base}/${file}`, scene) : undefined;
+
+      const bodyAlbedo = loadTex(manifest.body.albedo);
+      const headAlbedo = loadTex(manifest.head.albedo);
+      if (!bodyAlbedo || !headAlbedo) return;
+
+      modularRig = createModularCharacterRig(scene, {
+        name: `${name}_modular`,
+        body: {
+          albedo: bodyAlbedo,
+          normal: loadTex(manifest.body.normal),
+          orm: loadTex(manifest.body.orm),
+        },
+        layout: manifest.body.layout,
+        head: {
+          albedo: headAlbedo,
+          normal: loadTex(manifest.head.normal),
+          orm: loadTex(manifest.head.orm),
+        },
+        headSize: manifest.head.size,
+        baseNeckPosition: manifest.head.baseNeckPosition,
+        accessory: manifest.accessory
+          ? {
+              maps: {
+                albedo: new Texture(`${base}/${manifest.accessory.albedo}`, scene),
+                normal: loadTex(manifest.accessory.normal),
+                orm: loadTex(manifest.accessory.orm),
+              },
+              width: manifest.accessory.size.width,
+              height: manifest.accessory.size.height,
+              offsetFromHead: manifest.accessory.offsetFromHead,
+              spring: manifest.accessory.spring,
+            }
+          : undefined,
+      });
+
+      modularRig.root.parent = root;
+      modularRig.shadow.isVisible = false;
+      fallbackPlane.isVisible = false;
+
+      let prevX = root.position.x;
+      let prevZ = root.position.z;
+      let elapsed = 0;
+
+      scene.onBeforeRenderObservable.add(() => {
+        if (!modularRig || disposed) return;
+        const dt = Math.min(scene.getEngine().getDeltaTime() / 1000, 0.05);
+        elapsed += dt;
+        const dx = root.position.x - prevX;
+        const dz = root.position.z - prevZ;
+        prevX = root.position.x;
+        prevZ = root.position.z;
+
+        const moving = Math.hypot(dx, dz) > 0.0008;
+        const facing: -1 | 1 = fallbackPlane.scaling.x < 0 ? -1 : 1;
+        modularRig.setFacing(facing);
+
+        // Gentle 1947 Cairo breeze on spring-driven accessories
+        const breezeX = Math.sin(elapsed * 1.9) * 0.45;
+        modularRig.update(dt, moving ? 'walk' : 'idle', breezeX);
+      });
+    })
+    .catch(() => {
+      // Silently keep fallback 2D character sprite when modular asset pack is absent
+    });
 }
 
 function drawCharacterTexture(
@@ -124,11 +254,9 @@ function drawCharacterTexture(
     ctx.closePath();
     ctx.fill();
 
-    // White café apron
     ctx.fillStyle = '#ece4d4';
     ctx.fillRect(96, 178, 64, 134);
 
-    // Brass tea tray on right hand
     ctx.fillStyle = '#c79a43';
     ctx.beginPath();
     ctx.ellipse(180, 194, 28, 10, 0, 0, Math.PI * 2);
@@ -139,13 +267,11 @@ function drawCharacterTexture(
     ctx.arc(128, 92, 29, 0, Math.PI * 2);
     ctx.fill();
 
-    // Thick friendly mustache & eyes
     ctx.fillStyle = '#261e1a';
     ctx.fillRect(116, 86, 6, 5);
     ctx.fillRect(134, 86, 6, 5);
     ctx.fillRect(108, 101, 40, 7);
 
-    // Traditional taqiyah cap
     ctx.fillStyle = '#f3ece0';
     ctx.beginPath();
     ctx.arc(128, 66, 26, Math.PI, Math.PI * 2);
@@ -161,11 +287,9 @@ function drawCharacterTexture(
     ctx.closePath();
     ctx.fill();
 
-    // Patterned scarf beneath wrap
     ctx.fillStyle = '#8b3a2e';
     ctx.fillRect(102, 122, 52, 86);
 
-    // Headscarf & face
     ctx.fillStyle = '#332d2a';
     ctx.beginPath();
     ctx.arc(128, 88, 32, 0, Math.PI * 2);
@@ -289,7 +413,8 @@ function drawCharacterTexture(
 
 /**
  * Creates a grounded 2D character standing in the 3D world with a soft contact shadow
- * and scene-reactive lighting (Lit StandardMaterial, not unlit).
+ * and scene-reactive lighting. For the player, automatically upgrades to the Method A/1
+ * Modular Paper-Doll PBR Rig if /assets/characters/protagonist/manifest.json is present.
  */
 export function createGrounded2DCharacter(
   scene: Scene,
@@ -329,6 +454,16 @@ export function createGrounded2DCharacter(
   shadowMat.emissiveColor = Color3.Black();
   shadowMat.alpha = 0.42;
   shadow.material = shadowMat;
+
+  if (variant === 'player') {
+    attachModularUpgradeIfAvailable(
+      scene,
+      name,
+      root,
+      plane,
+      '/assets/characters/protagonist/manifest.json'
+    );
+  }
 
   return { root, billboard: plane, shadow };
 }
