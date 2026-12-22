@@ -8,7 +8,7 @@ import {
 import type { SaveSlotId, SimulationState } from '../sim/types';
 
 // D-16 Pre-Release Save Policy: bump schema version cleanly on base-system refactors.
-export const SAVE_SCHEMA_VERSION = 2;
+export const SAVE_SCHEMA_VERSION = 3;
 export const MANUAL_SAVE_SLOT_IDS: readonly SaveSlotId[] = [1, 2, 3] as const;
 
 export const FurnitureItemSchema = z.object({
@@ -107,6 +107,28 @@ export const DailySocialGainEntrySchema = z.object({
   interactionsCount: z.number().int().nonnegative(),
 });
 
+
+export const ActiveModifierSchema = z.object({
+  stat: z.string().min(1),
+  op: z.enum(['add', 'mul']),
+  value: z.number(),
+  sourceId: z.string().min(1),
+  sourceLabel: BilingualTextSchema.optional(),
+});
+
+export const ActorRuleProfileSchema = z.object({
+  baseAttributes: z.record(z.string(), z.number()),
+  credentialId: z.string().min(1),
+  capitalTierId: z.string().min(1).optional(),
+  traits: z.array(z.string()),
+  civilGradeId: z.string().min(1),
+  grantedRoyalTitleId: z.string().min(1).optional(),
+  annualSalary: z.number().nonnegative(),
+  philanthropyTotal: z.number().nonnegative(),
+  extraTags: z.array(z.string()).optional(),
+  temporaryModifiers: z.array(ActiveModifierSchema).optional(),
+});
+
 export const SimulationSnapshotSchema = z.object({
   schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
   savedAt: z.string().min(1),
@@ -138,6 +160,8 @@ export const SimulationSnapshotSchema = z.object({
     completedStoryletIds: z.array(z.string()).default([]),
     knowledgeLedger: z.array(KnowledgeEntrySchema).default([]),
     dailySocialGains: z.array(DailySocialGainEntrySchema).default([]),
+    playerName: z.string().optional(),
+    playerRuleProfile: ActorRuleProfileSchema.optional(),
   }),
 });
 
@@ -159,7 +183,7 @@ class Tram47SaveDB extends Dexie {
   saveSlots!: Table<SaveSlotRecord, SaveSlotId>;
 
   constructor() {
-    super('tram47_saves_v2');
+    super('tram47_saves_v3');
     this.version(1).stores({
       saveSlots: 'slotId',
     });
@@ -228,6 +252,23 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       completedStoryletIds: [...(state.completedStoryletIds ?? [])],
       knowledgeLedger: (state.knowledgeLedger ?? []).map((k) => ({ ...k })),
       dailySocialGains: (state.dailySocialGains ?? []).map((g) => ({ ...g })),
+      playerName: state.playerName,
+      playerRuleProfile: state.playerRuleProfile
+        ? {
+            ...state.playerRuleProfile,
+            baseAttributes: { ...state.playerRuleProfile.baseAttributes },
+            traits: [...state.playerRuleProfile.traits],
+            extraTags: state.playerRuleProfile.extraTags
+              ? [...state.playerRuleProfile.extraTags]
+              : undefined,
+            temporaryModifiers: state.playerRuleProfile.temporaryModifiers
+              ? state.playerRuleProfile.temporaryModifiers.map((m) => ({
+                  ...m,
+                  sourceLabel: m.sourceLabel ? { ...m.sourceLabel } : undefined,
+                }))
+              : undefined,
+          }
+        : undefined,
     },
   };
 }

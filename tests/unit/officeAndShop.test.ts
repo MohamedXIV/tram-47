@@ -14,7 +14,7 @@ import {
   selectShiftDossiers,
   selectShiftInterruption,
 } from '../../src/sim/office';
-import { buildSaveSnapshot, parseSaveSnapshot } from '../../src/store/saveDb';
+import { SAVE_SCHEMA_VERSION, buildSaveSnapshot, parseSaveSnapshot } from '../../src/store/saveDb';
 
 describe('Tram 47 Office Desk Shift (T-10) & Furnishings Shop (T-11)', () => {
   const jobs = JobCatalogSchema.parse(starterJobsRaw).jobs;
@@ -76,7 +76,7 @@ describe('Tram 47 Office Desk Shift (T-10) & Furnishings Shop (T-11)', () => {
 
     // v2 snapshot missing optional workedDay / shiftsCompleted defaults cleanly
     const legacyRaw = {
-      schemaVersion: 2,
+      schemaVersion: SAVE_SCHEMA_VERSION,
       savedAt: '2026-12-22T00:00:00.000Z',
       state: {
         day: 2,

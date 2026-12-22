@@ -3,6 +3,7 @@ import type { KnowledgeEntry } from './knowledge';
 import type { NpcAvailability } from './lifeMatrix';
 import type { PropertyPortfolioState } from './propertyMarket';
 import type { DailySocialGainEntry, SocialTier } from './social';
+import type { ActorRuleProfile } from './rules/types';
 
 export type Language = 'ar' | 'en';
 export type VisualMode = 'monochrome' | 'color';
@@ -281,4 +282,6 @@ export interface SimulationState {
   completedStoryletIds?: string[];
   knowledgeLedger?: KnowledgeEntry[];
   dailySocialGains?: DailySocialGainEntry[];
+  playerName?: string;
+  playerRuleProfile?: ActorRuleProfile;
 }
