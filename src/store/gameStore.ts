@@ -2,9 +2,10 @@ import {
   generateBackgroundNpcsForLocation,
   type ActorEntity,
 } from '../sim/cast';
-import { simulateOffscreenWorldTick } from '../sim/lifeMatrix';
+import { buildNpcDailyPlan, simulateOffscreenWorldTick } from '../sim/lifeMatrix';
 import {
   applySlowBurnInteraction,
+  deriveSocialTier,
   type DailySocialGainEntry,
 } from '../sim/social';
 import {
@@ -68,7 +69,7 @@ import {
   RETURN_TO_STREET_POSITION,
   SPAWN_POSITIONS,
 } from '../sim/interactions';
-import { applyNarrativeEffects, recordWorldEvent } from '../sim/ledgers';
+import { applyNarrativeEffects, recordWorldEvent, getRelationship } from '../sim/ledgers';
 import {
   buyCommercialStock,
   buyPropertyUnit,
@@ -211,6 +212,7 @@ interface GameStoreState {
   location: LocationId;
   playerPosition: Point2D;
   nearbyInteractableId: InteractableId | null;
+  nearbyPasserby: ActorEntity | null;
   day: number;
   timeSlot: TimeSlot;
   energy: number;
@@ -253,6 +255,7 @@ interface GameStoreState {
     id: InteractableId | null,
     position: Point2D
   ) => void;
+  setNearbyPasserby: (actor: ActorEntity | null, position: Point2D) => void;
   interactWith: (
     id: InteractableId,
     position: Point2D,
@@ -292,6 +295,7 @@ interface GameStoreState {
   talkToAmmHassan: () => void;
   askCurrentNpcAboutPlace: (placeId: WayfindingPlaceId) => DirectionInquiryResult | null;
   getBackgroundPassersby: () => ActorEntity[];
+  talkToBackgroundPasserby: (actorId: string) => void;
   askBackgroundPasserbyAboutPlace: (
     actorId: string,
     placeId: WayfindingPlaceId
@@ -365,6 +369,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       ...SPAWN_POSITIONS[STARTING_PROPERTY.sceneBinding.exteriorLocation],
     },
     nearbyInteractableId: null,
+    nearbyPasserby: null,
     day: 1,
     timeSlot: 'morning',
     energy: 100,
@@ -434,6 +439,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         if (state.nearbyInteractableId === id) return state;
         return {
           nearbyInteractableId: id,
+          playerPosition: { ...position },
+        };
+      }),
+
+    setNearbyPasserby: (actor, position) =>
+      set((state) => {
+        if (state.nearbyPasserby?.id === actor?.id) return state;
+        return {
+          nearbyPasserby: actor,
           playerPosition: { ...position },
         };
       }),
@@ -616,6 +630,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           location: loc,
           playerPosition: nextPos,
           nearbyInteractableId: null,
+          nearbyPasserby: null,
           flags: nextFlags,
           knowledgeLedger: nextKnowledge,
           activeDialogue: null,
@@ -784,6 +799,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           ...SPAWN_POSITIONS[unit.sceneBinding.exteriorLocation],
         },
         nearbyInteractableId: null,
+        nearbyPasserby: null,
         flags: nextFlags,
         events: nextEvents,
         newspaperOpen: false,
@@ -1051,6 +1067,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         events: offscreenTick.events,
         beliefs: offscreenTick.beliefs,
         relationships: offscreenTick.relationships,
+        nearbyPasserby: null,
         activeDialogue: null,
         statusNotice: notice,
       });
@@ -1396,6 +1413,29 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     askCurrentNpcAboutPlace: (placeId) => {
       const state = get();
       if (!state.activeDialogue) return null;
+
+      // Support Tier-3 Generated Background Passersby directly inside DialogueOverlay
+      if (state.activeDialogue.speakerActor) {
+        const actor = state.activeDialogue.speakerActor;
+        const result = askActorAboutPlace({
+          ledger: state.knowledgeLedger,
+          profile: actor.knowledgeProfile,
+          placeId,
+          day: state.day,
+        });
+        set({
+          knowledgeLedger: result.nextLedger,
+          dialogueSeed: state.dialogueSeed + 1,
+          activeDialogue: {
+            ...state.activeDialogue,
+            lineId: `wayfinding_${actor.id}_${placeId}_${state.dialogueSeed}`,
+            expression: result.outcome === 'does_not_know' ? 'curious' : 'knowing',
+            text: result.reply,
+          },
+        });
+        return result;
+      }
+
       const speakerId = state.activeDialogue.speakerId as NpcId;
       if (!npcDialoguePools[speakerId]) return null;
 
@@ -1405,6 +1445,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         placeId,
         day: state.day,
       });
+
+      const rel = getRelationship(state.relationships, 'player', speakerId);
+      const planSlot = buildNpcDailyPlan(speakerId, state.day).slots[state.timeSlot];
 
       set({
         knowledgeLedger: result.nextLedger,
@@ -1416,6 +1459,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           text: result.reply,
           layer: 'pool',
           realizedByByok: false,
+          socialTier: deriveSocialTier(rel),
+          npcAvailability: planSlot.availability,
+          npcActivity: planSlot.activity,
         },
       });
       return result;
@@ -1428,6 +1474,41 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         state.timeSlot,
         state.location
       );
+    },
+
+    talkToBackgroundPasserby: (actorId) => {
+      const state = get();
+      const passersby = generateBackgroundNpcsForLocation(
+        state.day,
+        state.timeSlot,
+        state.location
+      );
+      const actor = passersby.find((a) => a.id === actorId);
+      if (!actor) return;
+
+      activeInkRunner = null;
+      activeStorylet = null;
+
+      set({
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        savesOpen: false,
+        settingsOpen: false,
+        activeDialogue: {
+          lineId: `passerby_greet_${actor.id}_${state.day}_${state.timeSlot}`,
+          speakerId: actor.id,
+          speakerActor: actor,
+          expression: 'curious',
+          text: {
+            ar: 'أفندم يا بيه؟ أنا في سكتي، لو بتسأل على عنوان قول لي وأشوف أعرفه ولا لأ.',
+            en: 'Yes, effendi? I am on my way—if you need directions to a place, ask and I will tell you if I know it.',
+          },
+          layer: 'pool',
+          realizedByByok: false,
+        },
+      });
     },
 
     askBackgroundPasserbyAboutPlace: (actorId, placeId) => {
@@ -1465,6 +1546,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       activeInkRunner = null;
       activeStorylet = null;
+
+      const rel = getRelationship(state.relationships, 'player', speakerId);
+      const derivedSocialTier = deriveSocialTier(rel);
+      const planSlot = buildNpcDailyPlan(speakerId, state.day).slots[state.timeSlot];
+      const liveNpcMeta = {
+        socialTier: derivedSocialTier,
+        npcAvailability: planSlot.availability,
+        npcActivity: planSlot.activity,
+      };
 
       const resolution = resolveConversationLayer({
         speakerId,
@@ -1530,6 +1620,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               label: { ar: c.text, en: c.text },
             })),
             canContinue: step.canContinue,
+            ...liveNpcMeta,
           },
         });
         return;
@@ -1558,6 +1649,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               label: c.label,
             })),
             canContinue: false,
+            ...liveNpcMeta,
           },
         });
         return;
@@ -1584,6 +1676,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           text: picked.text,
           layer: 'pool',
           realizedByByok: false,
+          ...liveNpcMeta,
         },
       });
 
@@ -1767,6 +1860,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           text: picked.text,
           layer: 'pool',
           realizedByByok: false,
+          socialTier: state.activeDialogue.socialTier,
+          npcAvailability: state.activeDialogue.npcAvailability,
+          npcActivity: state.activeDialogue.npcActivity,
         },
       });
 
@@ -1870,6 +1966,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         location: snapshot.location,
         playerPosition: { ...SPAWN_POSITIONS[snapshot.location] },
         nearbyInteractableId: null,
+        nearbyPasserby: null,
         day: snapshot.day,
         timeSlot: snapshot.timeSlot,
         energy: snapshot.energy,
