@@ -97,6 +97,16 @@ export const KnowledgeEntrySchema = z.object({
   learnedDay: z.number().int().positive(),
 });
 
+export const DailySocialGainEntrySchema = z.object({
+  day: z.number().int().positive(),
+  npcId: z.string().min(1),
+  familiarityGained: z.number().nonnegative(),
+  affectionGained: z.number().nonnegative(),
+  trustGained: z.number().nonnegative(),
+  respectGained: z.number().nonnegative(),
+  interactionsCount: z.number().int().nonnegative(),
+});
+
 export const SimulationSnapshotSchema = z.object({
   schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
   savedAt: z.string().min(1),
@@ -127,6 +137,7 @@ export const SimulationSnapshotSchema = z.object({
     completedInkScenes: z.array(z.string()).default([]),
     completedStoryletIds: z.array(z.string()).default([]),
     knowledgeLedger: z.array(KnowledgeEntrySchema).default([]),
+    dailySocialGains: z.array(DailySocialGainEntrySchema).default([]),
   }),
 });
 
@@ -216,6 +227,7 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       completedInkScenes: [...(state.completedInkScenes ?? [])],
       completedStoryletIds: [...(state.completedStoryletIds ?? [])],
       knowledgeLedger: (state.knowledgeLedger ?? []).map((k) => ({ ...k })),
+      dailySocialGains: (state.dailySocialGains ?? []).map((g) => ({ ...g })),
     },
   };
 }

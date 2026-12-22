@@ -616,3 +616,100 @@ export function askNpcAboutPlace(params: {
     nextLedger: [...ledger],
   };
 }
+
+export interface ActorWayfindingProfile {
+  knownTransitPlaces: readonly WayfindingPlaceId[];
+  knownLocalPlaces: readonly WayfindingPlaceId[];
+}
+
+/**
+ * D-13 + D-14 unified wayfinding inquiry that works for any composed ActorEntity
+ * (Core, Secondary district anchor, or Generated Background passerby).
+ */
+export function askActorAboutPlace(params: {
+  ledger: readonly KnowledgeEntry[];
+  profile: ActorWayfindingProfile;
+  placeId: WayfindingPlaceId;
+  day: number;
+}): DirectionInquiryResult {
+  const { ledger, profile, placeId, day } = params;
+  const place = WAYFINDING_PLACES[placeId];
+  const currentStage = getPlaceStage(ledger, 'player', placeId);
+
+  if (currentStage === 'visited') {
+    return {
+      outcome: 'already_visited',
+      newStage: 'visited',
+      reply: {
+        ar: `إنت روحت ${place.name.ar} قبل كده بنفسك يا أفندي، خلاص بقيت عارف السكة.`,
+        en: `You have already been to ${place.name.en} yourself—you know the way now.`,
+      },
+      nextLedger: [...ledger],
+    };
+  }
+
+  const actorKnowsLocal = profile.knownLocalPlaces.includes(placeId);
+  const actorKnowsTransit =
+    profile.knownTransitPlaces.includes(placeId) || actorKnowsLocal;
+
+  if (currentStage === 'unknown' || currentStage === 'heard_clue') {
+    if (actorKnowsTransit) {
+      return {
+        outcome: 'learned_transit',
+        newStage: 'knows_transit',
+        reply: place.transitDirections,
+        nextLedger: advancePlaceStage(
+          ledger,
+          'player',
+          placeId,
+          'knows_transit',
+          'told_by_npc',
+          day
+        ),
+      };
+    }
+    return {
+      outcome: 'does_not_know',
+      newStage: currentStage,
+      reply: {
+        ar: 'والله يا أفندي معرفش السكة لهناك، أنا مش من الناحية دي.',
+        en: "Honestly, I don't know the way there—I'm not familiar with that quarter.",
+      },
+      nextLedger: [...ledger],
+    };
+  }
+
+  if (currentStage === 'knows_transit') {
+    if (actorKnowsLocal) {
+      return {
+        outcome: 'learned_local_direction',
+        newStage: 'knows_local_direction',
+        reply: place.localDirections,
+        nextLedger: advancePlaceStage(
+          ledger,
+          'player',
+          placeId,
+          'knows_local_direction',
+          'told_by_npc',
+          day
+        ),
+      };
+    }
+    return {
+      outcome: 'does_not_know',
+      newStage: currentStage,
+      reply: {
+        ar: 'أعرف بس الترام اللي يروح الناحية دي، إنما الشارع من جوه معرفوش والله.',
+        en: 'I only know which tram goes that way, not the exact side street.',
+      },
+      nextLedger: [...ledger],
+    };
+  }
+
+  return {
+    outcome: 'learned_local_direction',
+    newStage: 'knows_local_direction',
+    reply: place.localDirections,
+    nextLedger: [...ledger],
+  };
+}

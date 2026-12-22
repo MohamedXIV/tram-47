@@ -1,5 +1,6 @@
 import type { KnowledgeEntry } from './knowledge';
 import type { PropertyPortfolioState } from './propertyMarket';
+import type { DailySocialGainEntry } from './social';
 
 export type Language = 'ar' | 'en';
 export type VisualMode = 'monochrome' | 'color';
@@ -273,4 +274,5 @@ export interface SimulationState {
   completedInkScenes?: string[];
   completedStoryletIds?: string[];
   knowledgeLedger?: KnowledgeEntry[];
+  dailySocialGains?: DailySocialGainEntry[];
 }
