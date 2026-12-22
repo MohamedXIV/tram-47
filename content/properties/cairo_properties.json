@@ -1,0 +1,646 @@
+{
+  "properties": [
+    {
+      "id": "hara_rooftop_room",
+      "districtId": "sayeda_zeinab",
+      "streetAddress": {
+        "ar": "حارة السقايين — السيدة زينب",
+        "en": "Al-Saqqayin Alley — Sayeda Zeinab"
+      },
+      "name": {
+        "ar": "أوضة سطح بحارة السقايين",
+        "en": "Al-Saqqayin Rooftop Room"
+      },
+      "district": {
+        "ar": "السيدة زينب — الحارة الشعبية",
+        "en": "Sayeda Zeinab — Old Quarter"
+      },
+      "description": {
+        "ar": "أوضة بسيطة دافئة فوق بيت عتيق بجوار القهوة البلدي، إيجارها في متناول الوافد الجديد.",
+        "en": "A modest, breezy rooftop room above an old house near the local ahwa—affordable for a newcomer."
+      },
+      "weeklyRentPiasters": 30,
+      "moveInDepositPiasters": 0,
+      "purchasePricePiasters": 420,
+      "sceneBinding": {
+        "exteriorLocation": "hara_alley",
+        "interiorLocation": "hara_room"
+      },
+      "residential": {
+        "rooms": 1,
+        "comfort": 28,
+        "prestige": 15,
+        "maxOccupants": 1
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 28,
+        "maintenanceWeeklyPiasters": 4
+      }
+    },
+    {
+      "id": "hara_courtyard_room",
+      "districtId": "sayeda_zeinab",
+      "streetAddress": {
+        "ar": "عطفة الناصرية — السيدة زينب",
+        "en": "Al-Nasiriya Lane — Sayeda Zeinab"
+      },
+      "name": {
+        "ar": "غرفة بحوش عتيق ومشربية",
+        "en": "Courtyard Room with Mashrabiya"
+      },
+      "district": {
+        "ar": "السيدة زينب — الحارة الشعبية",
+        "en": "Sayeda Zeinab — Old Quarter"
+      },
+      "description": {
+        "ar": "غرفة واسعة تطل على حوش هادئ وشباك مشربية يحفظ برودة الصيف.",
+        "en": "A cool ground-floor room opening onto a quiet courtyard with carved lattice shutters."
+      },
+      "weeklyRentPiasters": 45,
+      "moveInDepositPiasters": 60,
+      "purchasePricePiasters": 640,
+      "sceneBinding": {
+        "exteriorLocation": "hara_alley",
+        "interiorLocation": "hara_room"
+      },
+      "residential": {
+        "rooms": 1,
+        "comfort": 40,
+        "prestige": 24,
+        "maxOccupants": 2
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 42,
+        "maintenanceWeeklyPiasters": 6
+      }
+    },
+    {
+      "id": "hara_spice_shop_mixed",
+      "districtId": "sayeda_zeinab",
+      "streetAddress": {
+        "ar": "ناصية سوق السيدة — السيدة زينب",
+        "en": "Sayeda Market Corner — Sayeda Zeinab"
+      },
+      "name": {
+        "ar": "دكان عطارة وأوضة علوية",
+        "en": "Spice Shop & Upstairs Room"
+      },
+      "district": {
+        "ar": "السيدة زينب — الحارة الشعبية",
+        "en": "Sayeda Zeinab — Old Quarter"
+      },
+      "description": {
+        "ar": "عقار مختلط يضم دكان عطارة وبقالة بالدور الأرضي وغرفة سكنية فوقه مباشرة.",
+        "en": "A mixed-use corner house combining a ground-floor spice shop with a living room directly above."
+      },
+      "weeklyRentPiasters": 75,
+      "moveInDepositPiasters": 150,
+      "purchasePricePiasters": 1180,
+      "sceneBinding": {
+        "exteriorLocation": "hara_alley",
+        "interiorLocation": "hara_room"
+      },
+      "residential": {
+        "rooms": 1,
+        "comfort": 42,
+        "prestige": 30,
+        "maxOccupants": 2
+      },
+      "commercial": {
+        "category": "spices_groceries",
+        "footTraffic": 62,
+        "shelfCapacity": 20,
+        "stockUnitCostPiasters": 10,
+        "retailPricePiasters": 26,
+        "dailyEnergyCost": 22
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 78,
+        "maintenanceWeeklyPiasters": 10
+      }
+    },
+    {
+      "id": "bulaq_shared_flat",
+      "districtId": "bulaq",
+      "streetAddress": {
+        "ar": "شارع المطبعة الأهلية — بولاق",
+        "en": "Amiriya Press Street — Bulaq"
+      },
+      "name": {
+        "ar": "غرفة بشقة مشتركة قرب المطبعة",
+        "en": "Shared Flat Room near Bulaq Press"
+      },
+      "district": {
+        "ar": "بولاق أبو العلا",
+        "en": "Bulaq Abu al-Ela"
+      },
+      "description": {
+        "ar": "سكن عملي قريب من ورش الطباعة ومحطة الترام المتجهة لوسط البلد.",
+        "en": "A practical room near the printing presses with quick morning tram access downtown."
+      },
+      "weeklyRentPiasters": 40,
+      "moveInDepositPiasters": 50,
+      "purchasePricePiasters": 580,
+      "sceneBinding": {
+        "exteriorLocation": "hara_alley",
+        "interiorLocation": "hara_room"
+      },
+      "residential": {
+        "rooms": 1,
+        "comfort": 35,
+        "prestige": 22,
+        "maxOccupants": 1
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 38,
+        "maintenanceWeeklyPiasters": 5
+      }
+    },
+    {
+      "id": "bulaq_river_workshop",
+      "districtId": "bulaq",
+      "streetAddress": {
+        "ar": "وكالة النيل — بولاق أبو العلا",
+        "en": "Nile Wikala — Bulaq"
+      },
+      "name": {
+        "ar": "ورشة ومخزن تجاري في بولاق",
+        "en": "Bulaq Trade Workshop & Depot"
+      },
+      "district": {
+        "ar": "بولاق أبو العلا",
+        "en": "Bulaq Abu al-Ela"
+      },
+      "description": {
+        "ar": "مساحة تجارية واسعة لتخزين البضائع وبيع الأدوات قرب ساحل النيل.",
+        "en": "A sturdy commercial depot and trade workshop close to the Nile wharves."
+      },
+      "weeklyRentPiasters": 65,
+      "moveInDepositPiasters": 140,
+      "purchasePricePiasters": 980,
+      "sceneBinding": {
+        "exteriorLocation": "street"
+      },
+      "commercial": {
+        "category": "workshop",
+        "footTraffic": 54,
+        "shelfCapacity": 28,
+        "stockUnitCostPiasters": 12,
+        "retailPricePiasters": 30,
+        "dailyEnergyCost": 26
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 70,
+        "maintenanceWeeklyPiasters": 9
+      }
+    },
+    {
+      "id": "effendiya_ground_studio",
+      "districtId": "effendiya_tram47",
+      "streetAddress": {
+        "ar": "١٢ شارع ترام ٤٧ — حي الأفندية",
+        "en": "12 Tram 47 Ave — Effendiya"
+      },
+      "name": {
+        "ar": "استوديو أرضي بمدخل جانبي",
+        "en": "Ground-Floor Effendiya Studio"
+      },
+      "district": {
+        "ar": "حي الأفندية — شارع ترام ٤٧",
+        "en": "Effendiya — Tram 47 Ave"
+      },
+      "description": {
+        "ar": "شقة صغيرة بمدخل مستقل على شارع الترام مباشرة، مناسبة لموظف يبدأ حياته المهنية.",
+        "en": "A compact studio with a side entrance right off Tram 47 Avenue—ideal for a junior clerk."
+      },
+      "weeklyRentPiasters": 70,
+      "moveInDepositPiasters": 120,
+      "purchasePricePiasters": 1220,
+      "sceneBinding": {
+        "exteriorLocation": "street",
+        "hubLocation": "staircase",
+        "interiorLocation": "apartment"
+      },
+      "residential": {
+        "rooms": 1,
+        "comfort": 55,
+        "prestige": 48,
+        "maxOccupants": 1
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 68,
+        "maintenanceWeeklyPiasters": 8
+      }
+    },
+    {
+      "id": "effendiya_second_floor",
+      "districtId": "effendiya_tram47",
+      "streetAddress": {
+        "ar": "١٨ شارع ترام ٤٧ — حي الأفندية",
+        "en": "18 Tram 47 Ave — Effendiya"
+      },
+      "name": {
+        "ar": "شقة الدور الثاني بعمارة الأفندية",
+        "en": "Second-Floor Effendiya Flat"
+      },
+      "district": {
+        "ar": "حي الأفندية — شارع ترام ٤٧",
+        "en": "Effendiya — Tram 47 Ave"
+      },
+      "description": {
+        "ar": "شقة مضيئة بسلم رخام وبلكونة تطل على خط الترام، قريبة من معرض المفروشات.",
+        "en": "An airy second-floor flat with a marble stairwell and balcony overlooking the tram line."
+      },
+      "weeklyRentPiasters": 85,
+      "moveInDepositPiasters": 160,
+      "purchasePricePiasters": 1520,
+      "sceneBinding": {
+        "exteriorLocation": "street",
+        "hubLocation": "staircase",
+        "interiorLocation": "apartment"
+      },
+      "residential": {
+        "rooms": 2,
+        "comfort": 68,
+        "prestige": 58,
+        "maxOccupants": 2
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 88,
+        "maintenanceWeeklyPiasters": 10
+      }
+    },
+    {
+      "id": "effendiya_books_shop",
+      "districtId": "effendiya_tram47",
+      "streetAddress": {
+        "ar": "٢٤ شارع ترام ٤٧ — حي الأفندية",
+        "en": "24 Tram 47 Ave — Effendiya"
+      },
+      "name": {
+        "ar": "محل مكتبة وأسطوانات القاهرة",
+        "en": "Cairo Books & Gramophone Shop"
+      },
+      "district": {
+        "ar": "حي الأفندية — شارع ترام ٤٧",
+        "en": "Effendiya — Tram 47 Ave"
+      },
+      "description": {
+        "ar": "محل ناصية بواجهة زجاجية ورفوف خشبية على شارع الترام، مناسب لتجارة الكتب والأسطوانات.",
+        "en": "A corner storefront with glass display windows and walnut shelving right on Tram 47 Avenue."
+      },
+      "weeklyRentPiasters": 60,
+      "moveInDepositPiasters": 300,
+      "purchasePricePiasters": 1400,
+      "sceneBinding": {
+        "exteriorLocation": "street"
+      },
+      "commercial": {
+        "category": "books_records",
+        "footTraffic": 74,
+        "shelfCapacity": 24,
+        "stockUnitCostPiasters": 15,
+        "retailPricePiasters": 38,
+        "dailyEnergyCost": 25
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 74,
+        "maintenanceWeeklyPiasters": 9
+      }
+    },
+    {
+      "id": "effendiya_corner_mixed",
+      "districtId": "effendiya_tram47",
+      "streetAddress": {
+        "ar": "٣٠ شارع ترام ٤٧ — حي الأفندية",
+        "en": "30 Tram 47 Ave — Effendiya"
+      },
+      "name": {
+        "ar": "عمارة ناصية: دكان وشقة علوية",
+        "en": "Corner Mixed-Use: Shop & Flat"
+      },
+      "district": {
+        "ar": "حي الأفندية — شارع ترام ٤٧",
+        "en": "Effendiya — Tram 47 Ave"
+      },
+      "description": {
+        "ar": "مبنى مختلط يجمع بين محل تجاري على الشارع الرئيسي وشقة مريحة في الدور الأول.",
+        "en": "A mixed-use building pairing a street-level shop with a comfortable first-floor residence."
+      },
+      "weeklyRentPiasters": 135,
+      "moveInDepositPiasters": 280,
+      "purchasePricePiasters": 2550,
+      "sceneBinding": {
+        "exteriorLocation": "street",
+        "hubLocation": "staircase",
+        "interiorLocation": "apartment"
+      },
+      "residential": {
+        "rooms": 2,
+        "comfort": 66,
+        "prestige": 64,
+        "maxOccupants": 2
+      },
+      "commercial": {
+        "category": "books_records",
+        "footTraffic": 78,
+        "shelfCapacity": 26,
+        "stockUnitCostPiasters": 15,
+        "retailPricePiasters": 40,
+        "dailyEnergyCost": 24
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 148,
+        "maintenanceWeeklyPiasters": 16
+      }
+    },
+    {
+      "id": "abdeen_balcony_flat",
+      "districtId": "abdeen_downtown",
+      "streetAddress": {
+        "ar": "شارع رشدي باشا — عابدين",
+        "en": "Rushdi Pasha Street — Abdeen"
+      },
+      "name": {
+        "ar": "شقة ببلكونة خشبية في عابدين",
+        "en": "Abdeen Wooden-Balcony Flat"
+      },
+      "district": {
+        "ar": "عابدين ووسط البلد",
+        "en": "Abdeen & Downtown"
+      },
+      "description": {
+        "ar": "شقة أنيقة بثلاث غرف قرب ميدان عابدين ودواوين الوزارات.",
+        "en": "A refined three-room flat within walking distance of Abdeen Square and the ministries."
+      },
+      "weeklyRentPiasters": 110,
+      "moveInDepositPiasters": 210,
+      "purchasePricePiasters": 1980,
+      "sceneBinding": {
+        "exteriorLocation": "street",
+        "hubLocation": "staircase",
+        "interiorLocation": "apartment"
+      },
+      "residential": {
+        "rooms": 3,
+        "comfort": 75,
+        "prestige": 72,
+        "maxOccupants": 3
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 118,
+        "maintenanceWeeklyPiasters": 13
+      }
+    },
+    {
+      "id": "downtown_haberdashery",
+      "districtId": "abdeen_downtown",
+      "streetAddress": {
+        "ar": "شارع فؤاد الأول — وسط البلد",
+        "en": "Fouad I Street — Downtown"
+      },
+      "name": {
+        "ar": "محل طرابيش وخردوات بشارع فؤاد",
+        "en": "Fouad St. Tarboosh & Haberdashery"
+      },
+      "district": {
+        "ar": "عابدين ووسط البلد",
+        "en": "Abdeen & Downtown"
+      },
+      "description": {
+        "ar": "محل أنيق في قلب وسط البلد يشهد حركة زبائن يومية كثيفة من الموظفين والأعيان.",
+        "en": "A bustling downtown boutique drawing steady daily footfall from clerks and notables."
+      },
+      "weeklyRentPiasters": 95,
+      "moveInDepositPiasters": 260,
+      "purchasePricePiasters": 1880,
+      "sceneBinding": {
+        "exteriorLocation": "street"
+      },
+      "commercial": {
+        "category": "haberdashery",
+        "footTraffic": 88,
+        "shelfCapacity": 30,
+        "stockUnitCostPiasters": 18,
+        "retailPricePiasters": 48,
+        "dailyEnergyCost": 26
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 112,
+        "maintenanceWeeklyPiasters": 12
+      }
+    },
+    {
+      "id": "abdeen_atelier_mixed",
+      "districtId": "abdeen_downtown",
+      "streetAddress": {
+        "ar": "شارع عماد الدين — وسط البلد",
+        "en": "Emad El-Din Street — Downtown"
+      },
+      "name": {
+        "ar": "أتيليه خياطة مع شقة علوية",
+        "en": "Tailor Atelier & Upstairs Residence"
+      },
+      "district": {
+        "ar": "عابدين ووسط البلد",
+        "en": "Abdeen & Downtown"
+      },
+      "description": {
+        "ar": "وحدة فاخرة متعددة الاستخدام قرب المسارح: أتيليه للبدل الكلاسيكية وشقة سكنية في الأعلى.",
+        "en": "A prestige mixed-use unit near the theater district: bespoke tailoring below, residence above."
+      },
+      "weeklyRentPiasters": 165,
+      "moveInDepositPiasters": 340,
+      "purchasePricePiasters": 2950,
+      "sceneBinding": {
+        "exteriorLocation": "street",
+        "hubLocation": "staircase",
+        "interiorLocation": "apartment"
+      },
+      "residential": {
+        "rooms": 3,
+        "comfort": 78,
+        "prestige": 80,
+        "maxOccupants": 3
+      },
+      "commercial": {
+        "category": "tailor_atelier",
+        "footTraffic": 86,
+        "shelfCapacity": 22,
+        "stockUnitCostPiasters": 22,
+        "retailPricePiasters": 58,
+        "dailyEnergyCost": 28
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 182,
+        "maintenanceWeeklyPiasters": 19
+      }
+    },
+    {
+      "id": "abbasiya_family_flat",
+      "districtId": "abbasiya",
+      "streetAddress": {
+        "ar": "شارع الملكة نازلي — العباسية",
+        "en": "Queen Nazli Street — Abbasiya"
+      },
+      "name": {
+        "ar": "شقة واسعة ذات سقف عالٍ بالعباسية",
+        "en": "High-Ceiling Abbasiya Flat"
+      },
+      "district": {
+        "ar": "حي العباسية",
+        "en": "Abbasiya District"
+      },
+      "description": {
+        "ar": "شقة هادئة بحديقة خلفية مشتركة وسقف عالٍ وتهوية ممتازة في قلب العباسية.",
+        "en": "A quiet, high-ceilinged residence with a shaded rear courtyard in central Abbasiya."
+      },
+      "weeklyRentPiasters": 125,
+      "moveInDepositPiasters": 230,
+      "purchasePricePiasters": 2240,
+      "sceneBinding": {
+        "exteriorLocation": "street",
+        "hubLocation": "staircase",
+        "interiorLocation": "apartment"
+      },
+      "residential": {
+        "rooms": 3,
+        "comfort": 80,
+        "prestige": 74,
+        "maxOccupants": 4
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 134,
+        "maintenanceWeeklyPiasters": 14
+      }
+    },
+    {
+      "id": "abbasiya_bookshop",
+      "districtId": "abbasiya",
+      "streetAddress": {
+        "ar": "ميدان العباسية — محطة الترام",
+        "en": "Abbasiya Square — Tram Depot"
+      },
+      "name": {
+        "ar": "مكتبة وقرطاسية ميدان العباسية",
+        "en": "Abbasiya Square Stationery & Books"
+      },
+      "district": {
+        "ar": "حي العباسية",
+        "en": "Abbasiya District"
+      },
+      "description": {
+        "ar": "مكتبة نشطة يرتادها طلاب الكليات والموظفون صباحاً ومساءً.",
+        "en": "A lively bookshop frequented by university students and morning commuters."
+      },
+      "weeklyRentPiasters": 80,
+      "moveInDepositPiasters": 200,
+      "purchasePricePiasters": 1560,
+      "sceneBinding": {
+        "exteriorLocation": "street"
+      },
+      "commercial": {
+        "category": "books_records",
+        "footTraffic": 76,
+        "shelfCapacity": 26,
+        "stockUnitCostPiasters": 14,
+        "retailPricePiasters": 36,
+        "dailyEnergyCost": 24
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 92,
+        "maintenanceWeeklyPiasters": 10
+      }
+    },
+    {
+      "id": "zamalek_nile_flat",
+      "districtId": "garden_city_zamalek",
+      "streetAddress": {
+        "ar": "شارع حسن صبري — الزمالك",
+        "en": "Hassan Sabry Street — Zamalek"
+      },
+      "name": {
+        "ar": "شقة مطلة على النيل بالزمالك",
+        "en": "Nile-View Zamalek Residence"
+      },
+      "district": {
+        "ar": "جاردن سيتي / الزمالك",
+        "en": "Garden City / Zamalek"
+      },
+      "description": {
+        "ar": "شقة راقية بأرضيات باركيه وشرفة تطل على النيل وأشجار الجزيرة.",
+        "en": "An upscale parquet-floored flat with a terrace facing the Nile and Gezira palms."
+      },
+      "weeklyRentPiasters": 185,
+      "moveInDepositPiasters": 380,
+      "purchasePricePiasters": 3450,
+      "sceneBinding": {
+        "exteriorLocation": "villa_garden",
+        "interiorLocation": "villa_salon"
+      },
+      "residential": {
+        "rooms": 4,
+        "comfort": 90,
+        "prestige": 90,
+        "maxOccupants": 4
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 205,
+        "maintenanceWeeklyPiasters": 22
+      }
+    },
+    {
+      "id": "zamalek_jasmine_villa",
+      "districtId": "garden_city_zamalek",
+      "streetAddress": {
+        "ar": "شارع سراي الجزيرة — جاردن سيتي / الزمالك",
+        "en": "Saray El-Gezira St — Garden City / Zamalek"
+      },
+      "name": {
+        "ar": "فيلا الياسمين الكلاسيكية بحديقة",
+        "en": "Classic Jasmine Garden Villa"
+      },
+      "district": {
+        "ar": "جاردن سيتي / الزمالك",
+        "en": "Garden City / Zamalek"
+      },
+      "description": {
+        "ar": "فيلا ملكية هادئة بحديقة ياسمين وصالون واسع وجناح ضيوف يمكن تأجيره كمصدر دخل فاخر.",
+        "en": "A serene royal-era villa with a jasmine garden, grand salon, and a rentable guest wing."
+      },
+      "weeklyRentPiasters": 220,
+      "moveInDepositPiasters": 480,
+      "purchasePricePiasters": 4500,
+      "sceneBinding": {
+        "exteriorLocation": "villa_garden",
+        "interiorLocation": "villa_salon"
+      },
+      "residential": {
+        "rooms": 6,
+        "comfort": 98,
+        "prestige": 100,
+        "maxOccupants": 6
+      },
+      "sublet": {
+        "eligibleForSublet": true,
+        "expectedWeeklyRentPiasters": 260,
+        "maintenanceWeeklyPiasters": 28
+      }
+    }
+  ]
+}
