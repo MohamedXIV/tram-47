@@ -1,0 +1,600 @@
+{
+  "packId": "cairo_1947_core",
+  "version": 1,
+  "creationConfig": {
+    "pointBudget": 10,
+    "maxFlawRefund": 4,
+    "baseAttributeValue": 3,
+    "minAttributeValue": 1,
+    "maxAttributeValue": 8,
+    "attributePointCost": 1
+  },
+  "attributes": [
+    {
+      "id": "intellect",
+      "label": { "ar": "الفطنة", "en": "Intellect" },
+      "description": {
+        "ar": "سرعة استيعاب الدفاتر والعقود، ودقة العمل المكتبي.",
+        "en": "Sharpness with ledgers, contracts, and clerical accuracy."
+      }
+    },
+    {
+      "id": "eloquence",
+      "label": { "ar": "اللباقة", "en": "Eloquence" },
+      "description": {
+        "ar": "حسن الحديث والتفاوض على الإيجار وبناء الثقة تدريجياً.",
+        "en": "Tact in negotiation, rent bargaining, and gradual social trust."
+      }
+    },
+    {
+      "id": "stewardship",
+      "label": { "ar": "التدبير", "en": "Stewardship" },
+      "description": {
+        "ar": "إدارة الأملاك والمحلات وضبط المصروفات الأسبوعية.",
+        "en": "Managing properties, shopfronts, and weekly household expenses."
+      }
+    },
+    {
+      "id": "presence",
+      "label": { "ar": "الوسامة والهيبة", "en": "Presence & Appearance" },
+      "description": {
+        "ar": "الحضور والانطباع الأول، وتفتح عناصر هيئة وبورتريه إضافية في ١٩٤٧.",
+        "en": "First-impression charm and poise; unlocks extra 1947 portrait & attire elements."
+      }
+    }
+  ],
+  "credentials": [
+    {
+      "id": "none_primary",
+      "label": { "ar": "الشهادة الابتدائية", "en": "Primary Certificate" },
+      "description": {
+        "ar": "مؤهل أساسي يفتح الأعمال الحرة والوظائف المساعدة، ويوفر نقاطك لرأس المال.",
+        "en": "Basic schooling suited for trade or entry clerical work, saving points for capital."
+      },
+      "pointCost": 0,
+      "startingGradeId": "grade_9",
+      "tags": ["education_basic"],
+      "modifiers": []
+    },
+    {
+      "id": "thaqafa_mid",
+      "label": { "ar": "شهادة الثقافة", "en": "Thaqafa (General Secondary)" },
+      "description": {
+        "ar": "نهاية القسم العام الثانوي؛ تؤهل للدرجة الثامنة الكتابية في الدواوين.",
+        "en": "General secondary certificate qualifying for 8th-grade clerical posts."
+      },
+      "pointCost": 2,
+      "startingGradeId": "grade_8",
+      "tags": ["education_secondary", "effendi_eligible"],
+      "modifiers": [
+        { "stat": "intellect", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "commerce_diploma",
+      "label": { "ar": "دبلوم التجارة المتوسطة", "en": "Intermediate Commerce Diploma" },
+      "description": {
+        "ar": "شهادة عملية في مسك الدفاتر والمحاسبة تؤهل للدرجة الثامنة الكتابية.",
+        "en": "Practical bookkeeping diploma qualifying for 8th-grade clerical & accounts work."
+      },
+      "pointCost": 2,
+      "startingGradeId": "grade_8",
+      "tags": ["education_secondary", "commerce_track", "effendi_eligible"],
+      "modifiers": [
+        { "stat": "stewardship", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "tawgihiya_baccalaureate",
+      "label": { "ar": "شهادة التوجيهية (البكالوريا)", "en": "Tawgihiya (Baccalaureate)" },
+      "description": {
+        "ar": "القسم الخاص الثانوي؛ تمنح مكانة محترمة وترقياً أسرع نحو الدرجة السابعة.",
+        "en": "Special secondary baccalaureate granting faster advancement toward 7th grade."
+      },
+      "pointCost": 3,
+      "startingGradeId": "grade_7",
+      "tags": ["education_baccalaureate", "effendi_eligible"],
+      "modifiers": [
+        { "stat": "intellect", "op": "add", "value": 1 },
+        { "stat": "eloquence", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "licence_law",
+      "label": { "ar": "ليسانس الحقوق", "en": "Licence en Droit (Law)" },
+      "description": {
+        "ar": "مؤهل جامعي رفيع (جامعة فؤاد الأول) يعيّن مباشرة في الدرجة السادسة ويفتح مجالس الأفندية والكبار.",
+        "en": "University law degree starting at Civil Grade 6 with strong eloquence and contract poise."
+      },
+      "pointCost": 5,
+      "startingGradeId": "grade_6",
+      "tags": ["education_university", "law_track", "effendi_eligible"],
+      "modifiers": [
+        { "stat": "eloquence", "op": "add", "value": 2 },
+        { "stat": "intellect", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "bachelor_commerce",
+      "label": { "ar": "بكالوريوس التجارة", "en": "Bachelor of Commerce" },
+      "description": {
+        "ar": "مؤهل جامعي يعيّن في الدرجة السادسة ويمنح تفوقاً في إدارة الأملاك والمحلات والسمسرة.",
+        "en": "University commerce degree starting at Civil Grade 6 with strong property & financial acumen."
+      },
+      "pointCost": 5,
+      "startingGradeId": "grade_6",
+      "tags": ["education_university", "commerce_track", "effendi_eligible"],
+      "modifiers": [
+        { "stat": "stewardship", "op": "add", "value": 2 },
+        { "stat": "intellect", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "licence_arts",
+      "label": { "ar": "ليسانس الآداب", "en": "Licence ès Lettres (Arts)" },
+      "description": {
+        "ar": "مؤهل جامعي يعيّن في الدرجة السادسة ويفتح أبواب الصحافة والترجمة والصالونات الثقافية.",
+        "en": "University arts degree starting at Civil Grade 6 suited for press, culture, and diplomacy."
+      },
+      "pointCost": 5,
+      "startingGradeId": "grade_6",
+      "tags": ["education_university", "arts_track", "effendi_eligible"],
+      "modifiers": [
+        { "stat": "intellect", "op": "add", "value": 2 },
+        { "stat": "presence", "op": "add", "value": 1 }
+      ]
+    }
+  ],
+  "capitalTiers": [
+    {
+      "id": "rural_modest",
+      "label": { "ar": "قادم من الريف (مدخرات محدودة)", "en": "Modest Rural Savings" },
+      "description": {
+        "ar": "تبدأ بـ ١٢ جنيهاً فقط؛ تكفي غرفة متواضعة في الحارة وبداية من الصفر.",
+        "en": "Start with 12 EGP—enough for a modest Hara room and a self-made climb."
+      },
+      "pointCost": 0,
+      "startingMoney": 12,
+      "tags": ["capital_low"],
+      "modifiers": []
+    },
+    {
+      "id": "comfortable_savings",
+      "label": { "ar": "مدخرات مريحة", "en": "Comfortable Savings" },
+      "description": {
+        "ar": "تبدأ بـ ٦٥ جنيهاً؛ تسمح لك باستئجار شقة أفندية أو تجهيز مشروع صغير.",
+        "en": "Start with 65 EGP—enough for an Effendiya flat or a small commercial stake."
+      },
+      "pointCost": 2,
+      "startingMoney": 65,
+      "tags": ["capital_mid"],
+      "modifiers": []
+    },
+    {
+      "id": "landed_inheritance",
+      "label": { "ar": "إرث عائلي (ابن أعيان)", "en": "Notable Family Inheritance" },
+      "description": {
+        "ar": "تبدأ بـ ٢٢٠ جنيهاً؛ رأس مال يفتح لك استئجار محل أو امتلاك وحدة وتأجيرها من الباطن مبكراً.",
+        "en": "Start with 220 EGP—capital for early property ownership or commercial leasing."
+      },
+      "pointCost": 5,
+      "startingMoney": 220,
+      "tags": ["capital_high", "notable_roots"],
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 1 }
+      ]
+    }
+  ],
+  "traits": [
+    {
+      "id": "ibn_balad",
+      "label": { "ar": "ابن بلد", "en": "Ibn Balad (Streetwise)" },
+      "description": {
+        "ar": "تعرف أصول الكلام في الحارة والقهوة، وتكسب ودّ أهل الحي بسهولة أكبر.",
+        "en": "At ease in Cairo's alleys and cafes; earns local rapport faster."
+      },
+      "kind": "positive",
+      "pointCost": 1,
+      "exclusiveGroup": "sociability",
+      "opposites": ["shy_mannered"],
+      "tags": ["street_rapport"],
+      "modifiers": [
+        { "stat": "eloquence", "op": "add", "value": 1 },
+        { "stat": "social_daily_cap_bonus", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "meticulous_clerk",
+      "label": { "ar": "دقيق ومنظّم", "en": "Meticulous Clerk" },
+      "description": {
+        "ar": "دفاترك بلا أخطاء؛ أداؤك المكتبي يرفع فرص المكافآت والترقية.",
+        "en": "Spotless ledgers and tidy stamps; boosts office accuracy and promotion speed."
+      },
+      "kind": "positive",
+      "pointCost": 1,
+      "opposites": ["absent_minded"],
+      "tags": ["office_excellence"],
+      "modifiers": [
+        { "stat": "intellect", "op": "add", "value": 1 },
+        { "stat": "office_efficiency", "op": "mul", "value": 1.15 }
+      ]
+    },
+    {
+      "id": "dashing_presence",
+      "label": { "ar": "وسيم وأنيق", "en": "Dashing & Well-Groomed" },
+      "description": {
+        "ar": "طلّة سينمائية لافتة تفتح عناصر بورتريه وملابس إضافية وترفع القبول الأولي.",
+        "en": "Matinee-idol poise unlocking extra portrait elements and stronger first impressions."
+      },
+      "kind": "positive",
+      "pointCost": 2,
+      "tags": ["appearance_elite"],
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 2 }
+      ]
+    },
+    {
+      "id": "quick_witted",
+      "label": { "ar": "سريع البديهة", "en": "Quick-Witted" },
+      "description": {
+        "ar": "يلتقط الإشارات الخفية في الحوار والصفقات قبل غيره.",
+        "en": "Picks up subtle cues in negotiations and social circles ahead of others."
+      },
+      "kind": "positive",
+      "pointCost": 2,
+      "opposites": ["absent_minded"],
+      "tags": ["sharp_observer"],
+      "modifiers": [
+        { "stat": "intellect", "op": "add", "value": 2 }
+      ]
+    },
+    {
+      "id": "shy_mannered",
+      "label": { "ar": "خجول ومتحفظ", "en": "Shy & Reserved" },
+      "description": {
+        "ar": "تحتاج وقتاً أطول لكسر حاجز الغرباء، لكنها توفّر لك نقطة إضافية.",
+        "en": "Takes longer to warm up to strangers, refunding 1 creation point."
+      },
+      "kind": "flaw",
+      "pointCost": -1,
+      "exclusiveGroup": "sociability",
+      "opposites": ["ibn_balad"],
+      "tags": ["slow_social_start"],
+      "modifiers": [
+        { "stat": "eloquence", "op": "add", "value": -1 }
+      ]
+    },
+    {
+      "id": "stranger_to_cairo",
+      "label": { "ar": "غريب عن القاهرة", "en": "Stranger to Cairo" },
+      "description": {
+        "ar": "لا تعرف شوارع العاصمة ولا خطوط الترام بعد؛ ستسأل الناس عن كل طريق.",
+        "en": "Unfamiliar with Cairo's districts and tram lines; relies heavily on asking locals."
+      },
+      "kind": "flaw",
+      "pointCost": -1,
+      "tags": ["blank_wayfinding"],
+      "modifiers": []
+    },
+    {
+      "id": "spendthrift",
+      "label": { "ar": "مبذّر", "en": "Spendthrift" },
+      "description": {
+        "ar": "يدك فرطة في القهوة والمظاهر؛ تزيد مصاريفك الأسبوعية وتوفّر لك نقطتين.",
+        "en": "Overspends on cafes and appearances; raises weekly upkeep and refunds 2 points."
+      },
+      "kind": "flaw",
+      "pointCost": -2,
+      "tags": ["high_upkeep"],
+      "modifiers": [
+        { "stat": "stewardship", "op": "add", "value": -1 },
+        { "stat": "weekly_expense_multiplier", "op": "mul", "value": 1.2 }
+      ]
+    },
+    {
+      "id": "absent_minded",
+      "label": { "ar": "شارد الذهن", "en": "Absent-Minded" },
+      "description": {
+        "ar": "تنسى التفاصيل الورقية أحياناً؛ تقلل الفطنة وتوفّر نقطة.",
+        "en": "Occasionally misses paperwork details; lowers intellect and refunds 1 point."
+      },
+      "kind": "flaw",
+      "pointCost": -1,
+      "opposites": ["meticulous_clerk", "quick_witted"],
+      "tags": [],
+      "modifiers": [
+        { "stat": "intellect", "op": "add", "value": -1 }
+      ]
+    }
+  ],
+  "civilGrades": [
+    {
+      "id": "grade_9",
+      "rankOrder": 1,
+      "label": { "ar": "الدرجة التاسعة (كاتب مساعد)", "en": "Civil Grade 9 (Junior Clerk)" },
+      "minAnnualSalary": 48,
+      "modifiers": []
+    },
+    {
+      "id": "grade_8",
+      "rankOrder": 2,
+      "label": { "ar": "الدرجة الثامنة الكتابية", "en": "Civil Grade 8 (Clerical)" },
+      "minAnnualSalary": 72,
+      "promotionTrigger": { "statGte": ["intellect", 3] },
+      "modifiers": []
+    },
+    {
+      "id": "grade_7",
+      "rankOrder": 3,
+      "label": { "ar": "الدرجة السابعة", "en": "Civil Grade 7" },
+      "minAnnualSalary": 120,
+      "promotionTrigger": { "statGte": ["intellect", 4] },
+      "modifiers": []
+    },
+    {
+      "id": "grade_6",
+      "rankOrder": 4,
+      "label": { "ar": "الدرجة السادسة (الفنية/العالية)", "en": "Civil Grade 6 (University Entry)" },
+      "minAnnualSalary": 180,
+      "promotionTrigger": {
+        "any": [
+          { "hasTag": "education_university" },
+          { "all": [{ "civilGradeAtLeast": "grade_7" }, { "statGte": ["intellect", 5] }] }
+        ]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "grade_5",
+      "rankOrder": 5,
+      "label": { "ar": "الدرجة الخامسة", "en": "Civil Grade 5" },
+      "minAnnualSalary": 260,
+      "promotionTrigger": {
+        "all": [{ "civilGradeAtLeast": "grade_6" }, { "statGte": ["intellect", 5] }]
+      },
+      "modifiers": []
+    },
+    {
+      "id": "grade_4",
+      "rankOrder": 6,
+      "label": { "ar": "الدرجة الرابعة", "en": "Civil Grade 4" },
+      "minAnnualSalary": 360,
+      "promotionTrigger": {
+        "all": [{ "civilGradeAtLeast": "grade_5" }, { "statGte": ["eloquence", 4] }]
+      },
+      "modifiers": []
+    },
+    {
+      "id": "grade_3",
+      "rankOrder": 7,
+      "label": { "ar": "الدرجة الثالثة", "en": "Civil Grade 3" },
+      "minAnnualSalary": 540,
+      "promotionTrigger": {
+        "all": [{ "civilGradeAtLeast": "grade_4" }, { "statGte": ["stewardship", 5] }]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "grade_2",
+      "rankOrder": 8,
+      "label": { "ar": "الدرجة الثانية", "en": "Civil Grade 2" },
+      "minAnnualSalary": 800,
+      "promotionTrigger": {
+        "all": [{ "civilGradeAtLeast": "grade_3" }, { "statGte": ["eloquence", 6] }]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "grade_1",
+      "rankOrder": 9,
+      "label": { "ar": "الدرجة الأولى", "en": "Civil Grade 1" },
+      "minAnnualSalary": 1200,
+      "promotionTrigger": {
+        "all": [
+          { "civilGradeAtLeast": "grade_2" },
+          { "socialTitleAtLeast": "bey_2nd" }
+        ]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 2 }
+      ]
+    },
+    {
+      "id": "director_general",
+      "rankOrder": 10,
+      "label": { "ar": "مدير عام", "en": "Director General" },
+      "minAnnualSalary": 1500,
+      "promotionTrigger": {
+        "all": [
+          { "civilGradeAtLeast": "grade_1" },
+          { "socialTitleAtLeast": "bey_1st" }
+        ]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 2 },
+        { "stat": "eloquence", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "undersecretary",
+      "rankOrder": 11,
+      "label": { "ar": "وكيل وزارة", "en": "Undersecretary of State" },
+      "minAnnualSalary": 1800,
+      "promotionTrigger": {
+        "all": [
+          { "civilGradeAtLeast": "director_general" },
+          { "socialTitleAtLeast": "bey_1st" },
+          { "statGte": ["eloquence", 7] }
+        ]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 3 },
+        { "stat": "eloquence", "op": "add", "value": 2 }
+      ]
+    }
+  ],
+  "socialTitles": [
+    {
+      "id": "none",
+      "rankOrder": 0,
+      "label": { "ar": "بلا لقب رسمي", "en": "No Formal Title" },
+      "honorific": { "ar": "الأستاذ / يا ابني", "en": "Mister" },
+      "acquisitionMode": "derived",
+      "modifiers": []
+    },
+    {
+      "id": "effendi",
+      "rankOrder": 1,
+      "label": { "ar": "أفندي", "en": "Effendi" },
+      "honorific": { "ar": "حضرة الأفندي", "en": "Effendi" },
+      "acquisitionMode": "derived",
+      "eligibilityTrigger": {
+        "any": [
+          { "hasTag": "effendi_eligible" },
+          { "civilGradeAtLeast": "grade_8" }
+        ]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "bey_2nd",
+      "rankOrder": 2,
+      "label": { "ar": "بك (الدرجة الثانية)", "en": "Bey (2nd Class)" },
+      "honorific": { "ar": "صاحب العزة", "en": "Sahib al-Izza (Bey 2nd Class)" },
+      "acquisitionMode": "royal_decree",
+      "eligibilityTrigger": {
+        "any": [
+          {
+            "all": [
+              { "annualSalaryGte": 800 },
+              { "civilGradeAtLeast": "grade_2" }
+            ]
+          },
+          {
+            "all": [
+              { "ownedUnitsGte": 3 },
+              { "philanthropyGte": 250 }
+            ]
+          }
+        ]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 2 },
+        { "stat": "eloquence", "op": "add", "value": 1 }
+      ]
+    },
+    {
+      "id": "bey_1st",
+      "rankOrder": 3,
+      "label": { "ar": "بك (الدرجة الأولى)", "en": "Bey (1st Class)" },
+      "honorific": { "ar": "حضرة صاحب العزة", "en": "Hadret Sahib al-Izza (Bey 1st Class)" },
+      "acquisitionMode": "royal_decree",
+      "eligibilityTrigger": {
+        "any": [
+          {
+            "all": [
+              { "annualSalaryGte": 1200 },
+              { "civilGradeAtLeast": "grade_1" }
+            ]
+          },
+          {
+            "all": [
+              { "ownedUnitsGte": 5 },
+              { "philanthropyGte": 600 },
+              { "socialTitleAtLeast": "bey_2nd" }
+            ]
+          }
+        ]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 3 },
+        { "stat": "eloquence", "op": "add", "value": 2 }
+      ]
+    },
+    {
+      "id": "pasha",
+      "rankOrder": 4,
+      "label": { "ar": "باشا", "en": "Pasha" },
+      "honorific": { "ar": "حضرة صاحب السعادة", "en": "Hadret Sahib al-Sa'ada (Pasha)" },
+      "acquisitionMode": "royal_decree",
+      "eligibilityTrigger": {
+        "any": [
+          {
+            "all": [
+              { "annualSalaryGte": 1800 },
+              { "civilGradeAtLeast": "undersecretary" }
+            ]
+          },
+          {
+            "all": [
+              { "ownedUnitsGte": 8 },
+              { "philanthropyGte": 1500 },
+              { "socialTitleAtLeast": "bey_1st" }
+            ]
+          }
+        ]
+      },
+      "modifiers": [
+        { "stat": "presence", "op": "add", "value": 5 },
+        { "stat": "eloquence", "op": "add", "value": 3 }
+      ]
+    }
+  ],
+  "appearanceUnlocks": [
+    {
+      "id": "attire_baladi_crisp",
+      "slot": "body",
+      "label": { "ar": "جلابية بلدي مكوية", "en": "Crisp Baladi Galabeya" },
+      "unlockTrigger": { "all": [] }
+    },
+    {
+      "id": "attire_effendi_suit",
+      "slot": "body",
+      "label": { "ar": "بدلة أفندي صوف ١٩٤٧", "en": "1947 Wool Effendi Suit" },
+      "unlockTrigger": {
+        "any": [
+          { "socialTitleAtLeast": "effendi" },
+          { "hasTag": "capital_mid" },
+          { "hasTag": "capital_high" }
+        ]
+      }
+    },
+    {
+      "id": "portrait_film_star_hair",
+      "slot": "head",
+      "label": { "ar": "تسريحة سينمائية وشارب أنيق", "en": "Matinee-Idol Hair & Groomed Mustache" },
+      "unlockTrigger": { "statGte": ["presence", 5] }
+    },
+    {
+      "id": "attire_soliman_pasha_tailored",
+      "slot": "body",
+      "label": { "ar": "بدلة مفصّلة من شارع سليمان باشا", "en": "Soliman Pasha Tailored Suit" },
+      "unlockTrigger": {
+        "any": [
+          { "statGte": ["presence", 6] },
+          { "hasTag": "appearance_elite" },
+          { "hasTag": "capital_high" }
+        ]
+      }
+    },
+    {
+      "id": "accessory_silver_cane",
+      "slot": "accessory",
+      "label": { "ar": "عصا بمقبض فضي وطربوش مخملي", "en": "Silver-Headed Cane & Velvet Tarboosh" },
+      "unlockTrigger": {
+        "any": [
+          { "socialTitleAtLeast": "bey_2nd" },
+          { "all": [{ "statGte": ["presence", 7] }, { "hasTag": "capital_high" }] }
+        ]
+      }
+    }
+  ]
+}
