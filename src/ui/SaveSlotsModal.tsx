@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { FolderOpen, Save, Trash2, X } from 'lucide-react';
+import { FolderOpen, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import strings from '../../content/i18n/strings.json';
 import { formatPiasters, formatShortDate, toArabicDigits } from '../sim/clock';
 import type { SaveSlotId } from '../sim/types';
@@ -24,6 +24,7 @@ export function SaveSlotsModal() {
     closeSaves,
     getSimulationSnapshot,
     restoreSimulationState,
+    startNewGame,
     pushNotice,
   } = useGameStore();
 
@@ -150,15 +151,25 @@ export function SaveSlotsModal() {
             <h2 className="saves-title">{t.saves.title}</h2>
             <p className="saves-subtitle">{t.saves.subtitle}</p>
           </div>
-          <button
-            type="button"
-            className="btn-chip"
-            onClick={closeSaves}
-            aria-label={t.actions.close}
-          >
-            <X size={16} />
-            <span>{t.actions.close}</span>
-          </button>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <button
+              type="button"
+              className="btn-chip btn-chip-active"
+              onClick={() => startNewGame(true)}
+            >
+              <RotateCcw size={15} />
+              <span>{isAr ? 'رحلة جديدة' : 'New Game'}</span>
+            </button>
+            <button
+              type="button"
+              className="btn-chip"
+              onClick={closeSaves}
+              aria-label={t.actions.close}
+            >
+              <X size={16} />
+              <span>{t.actions.close}</span>
+            </button>
+          </div>
         </header>
 
         {errorMsg && (

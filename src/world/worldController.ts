@@ -8,6 +8,7 @@ import { createHaraAlleyScene } from './scenes/haraAlleyScene';
 import { createHaraRoomScene } from './scenes/haraRoomScene';
 import { createStaircaseScene } from './scenes/staircaseScene';
 import { createStreetScene, type ManagedScene } from './scenes/streetScene';
+import { setGlobalPlayerVisuals } from './spriteFactory';
 import { createVillaGardenScene } from './scenes/villaGardenScene';
 import { createVillaSalonScene } from './scenes/villaSalonScene';
 
@@ -25,6 +26,7 @@ export class WorldController {
     });
 
     const initial = useGameStore.getState();
+    setGlobalPlayerVisuals(initial.getPlayerRuleSnapshot().resolvedVisuals);
     this.mountLocation(initial.location, initial.visualMode, initial.timeSlot);
 
     this.engine.runRenderLoop(() => {
@@ -48,6 +50,14 @@ export class WorldController {
       if (state.timeSlot !== prev.timeSlot) {
         this.activeScene?.setTimeSlot(state.timeSlot);
         cairoSoundscape.updateAmbience(state.location, state.timeSlot);
+      }
+      if (
+        state.playerRuleProfile !== prev.playerRuleProfile ||
+        state.activeRulePack !== prev.activeRulePack ||
+        state.piasters !== prev.piasters ||
+        state.propertyPortfolio !== prev.propertyPortfolio
+      ) {
+        setGlobalPlayerVisuals(state.getPlayerRuleSnapshot().resolvedVisuals);
       }
       if (isWorldInputLocked(state) && !isWorldInputLocked(prev)) {
         this.activeScene?.setInputDirection(0);

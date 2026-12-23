@@ -29,6 +29,7 @@ import { isWorldInputLocked } from '../sim/interactions';
 import { resolveNpcInteractLabel } from '../sim/knowledge';
 import type { InteractableId, NpcId } from '../sim/types';
 import { starterJobsCatalog, useGameStore } from '../store/gameStore';
+import { PlayerPortrait } from './PlayerPortrait';
 import type { WorldController } from '../world/worldController';
 
 interface HudProps {
@@ -92,7 +93,8 @@ export function Hud({ controller }: HudProps) {
     characterCreationOpen,
     rankSheetOpen,
   });
-  const effectiveTitle = getPlayerRuleSnapshot().effectiveTitle;
+  const ruleSnapshot = getPlayerRuleSnapshot();
+  const effectiveTitle = ruleSnapshot.effectiveTitle;
 
   const activeJob = activeJobId
     ? starterJobsCatalog.find((j) => j.id === activeJobId)
@@ -188,7 +190,16 @@ export function Hud({ controller }: HudProps) {
   return (
     <div className="hud-layer">
       <header className="hud-top">
-        <div className="hud-brand">
+        <div className="hud-brand" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <button
+            type="button"
+            className="hud-portrait-btn"
+            onClick={openRankSheet}
+            title={language === 'ar' ? 'ملف الشخصية والمظهر' : 'Character Dossier & Wardrobe'}
+          >
+            <PlayerPortrait visuals={ruleSnapshot.resolvedVisuals} size="sm" />
+          </button>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div className="brand-row">
             <span className="brand-title">{t.gameTitle}</span>
             <span className="brand-sep" aria-hidden="true">
@@ -220,6 +231,7 @@ export function Hud({ controller }: HudProps) {
                 <span className="meta-rent-due">{t.hud.rentDueBanner}</span>
               </>
             )}
+          </div>
           </div>
         </div>
 
