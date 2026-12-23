@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   Award,
   Crown,
@@ -42,6 +43,15 @@ export function RankSheetModal() {
     petitionRoyalTitle,
   } = useGameStore();
 
+  useEffect(() => {
+    if (!rankSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeRankSheet();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [rankSheetOpen, closeRankSheet]);
+
   if (!rankSheetOpen) return null;
 
   const pack = activeRulePack;
@@ -68,6 +78,9 @@ export function RankSheetModal() {
       role="dialog"
       aria-modal="true"
       aria-label={rs.ariaLabel}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeRankSheet();
+      }}
     >
       <div className="modal-card rules-modal-card">
         <header className="modal-header">

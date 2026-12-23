@@ -1,4 +1,5 @@
 import './styles/mainMenuAndSalon.css';
+import './styles/uiPolish.css';
 import { useCallback, useEffect, useState } from 'react';
 import { useGameStore } from './store/gameStore';
 import { BarberAndTailorModal } from './ui/BarberAndTailorModal';

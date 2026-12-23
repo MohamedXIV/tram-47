@@ -1,0 +1,511 @@
+/* ==========================================================================
+   T-30: Comprehensive 1947 Royal Cairo UI Polish & Unified Modal System
+   ========================================================================== */
+
+:root {
+  --ink: #f4eee3;
+  --ink-muted: #c4b8a3;
+  --surface-base: rgba(17, 14, 12, 0.92);
+  --surface-elevated: linear-gradient(170deg, rgba(27, 23, 19, 0.98), rgba(16, 13, 11, 0.99));
+  --surface-card: rgba(31, 26, 22, 0.78);
+  --surface-inset: rgba(12, 10, 8, 0.72);
+  --paper-dark: rgba(18, 15, 13, 0.9);
+  --border-gold: rgba(215, 198, 165, 0.3);
+  --border-gold-strong: rgba(218, 186, 124, 0.56);
+  --accent: #d4b886;
+  --accent-bright: #ecd29d;
+  --accent-burgundy: #7a2224;
+  --accent-emerald: #6bc48e;
+  --accent-warn: #e08c72;
+  --radius-sm: 7px;
+  --radius-md: 11px;
+  --radius-lg: 16px;
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.48);
+  --shadow-modal: 0 28px 68px rgba(0, 0, 0, 0.74), inset 0 1px 0 rgba(255, 240, 210, 0.08);
+}
+
+@keyframes backdropFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Custom Brass Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(12, 10, 8, 0.45);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 184, 134, 0.32);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 184, 134, 0.56);
+}
+
+.newsprint-sheet::-webkit-scrollbar-track {
+  background: rgba(184, 170, 144, 0.25);
+}
+
+.newsprint-sheet::-webkit-scrollbar-thumb {
+  background: rgba(92, 82, 67, 0.42);
+}
+
+/* Universal Button Polish & Disabled States */
+button:disabled,
+.btn-chip:disabled,
+.btn-primary:disabled,
+.btn-secondary:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+  transform: none !important;
+  filter: saturate(0.75);
+}
+
+.btn-chip:active:not(:disabled),
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-pad:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-chip-active {
+  background: rgba(212, 184, 134, 0.22);
+  border-color: var(--accent);
+  color: #fff6e4;
+  font-weight: 700;
+}
+
+/* Enhanced HUD Brand Card & Energy Meter */
+.hud-brand {
+  border-radius: var(--radius-md);
+  border-color: var(--border-gold);
+  box-shadow: var(--shadow-card);
+  padding: 9px 14px;
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+}
+
+.hud-brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.hud-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-energy-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hud-energy-bar {
+  width: 52px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  border: 1px solid rgba(215, 198, 165, 0.22);
+}
+
+.hud-energy-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.hud-energy-fill.energy-high {
+  background: var(--accent-emerald);
+}
+
+.hud-energy-fill.energy-mid {
+  background: var(--accent);
+}
+
+.hud-energy-fill.energy-low {
+  background: var(--accent-warn);
+}
+
+.hud-control-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: rgba(16, 14, 12, 0.72);
+  border: 1px solid rgba(215, 198, 165, 0.22);
+  backdrop-filter: blur(8px);
+}
+
+.hud-controls-sep {
+  width: 1px;
+  height: 22px;
+  background: rgba(215, 198, 165, 0.22);
+  margin: 0 2px;
+}
+
+.hud-btn-icon-only {
+  padding: 7px 9px;
+}
+
+/* Status Notice Polish */
+.notice-info {
+  border-color: var(--border-gold-strong);
+  color: var(--ink);
+}
+
+/* Dialogue Overlay Polish */
+.dialogue-card {
+  position: relative;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-gold-strong);
+  border-radius: var(--radius-lg);
+  padding: 18px 22px;
+  box-shadow: var(--shadow-modal);
+}
+
+.dialogue-card::before {
+  content: '';
+  position: absolute;
+  inset-inline: 24px;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+}
+
+.dialogue-speaker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dialogue-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  background: rgba(212, 184, 134, 0.14);
+  border: 1px solid rgba(212, 184, 134, 0.34);
+  color: var(--accent-bright);
+}
+
+.dialogue-badge-muted {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--ink-muted);
+}
+
+.dialogue-activity {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dialogue-inquiry-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(215, 198, 165, 0.16);
+  margin-top: 2px;
+}
+
+.dialogue-inquiry-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-inline-end: 4px;
+}
+
+/* Unified Modal Chrome (Character Creation, Rank Sheet, Settings, Shopfront) */
+.modal-backdrop {
+  background: rgba(8, 6, 5, 0.78);
+  backdrop-filter: blur(6px);
+  animation: backdropFade 0.18s ease-out;
+}
+
+.modal-card {
+  width: min(640px, 95vw);
+  max-height: calc(100vh - 36px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px 24px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-gold-strong);
+  box-shadow: var(--shadow-modal);
+  color: var(--ink);
+  animation: cardRise 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.modal-card.rules-modal-card {
+  width: min(940px, 95vw);
+  max-height: 90vh;
+}
+
+.modal-header,
+.rules-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(215, 198, 165, 0.22);
+}
+
+.rules-header {
+  padding: 18px 22px 14px;
+  background: rgba(212, 184, 134, 0.04);
+}
+
+.modal-title,
+.rules-title {
+  margin: 0;
+  font-family: 'Playfair Display', 'Amiri', Georgia, serif;
+  font-size: 1.42rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #fff8eb;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-subtitle {
+  margin: 3px 0 0;
+  font-size: 0.87rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.rules-kicker {
+  margin: 0 0 2px;
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.rules-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rules-points-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(212, 184, 134, 0.14);
+  border: 1px solid var(--border-gold-strong);
+  color: var(--accent-bright);
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+
+.rules-modal {
+  display: flex;
+  flex-direction: column;
+}
+
+.rules-body {
+  padding: 16px 22px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.rules-flaw-card {
+  border-color: rgba(214, 122, 92, 0.28);
+}
+
+.rules-flaw-card:hover {
+  border-color: rgba(224, 140, 114, 0.65);
+}
+
+.modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(215, 198, 165, 0.2);
+}
+
+/* Settings Form Polish */
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  border: 1px solid rgba(215, 198, 165, 0.18);
+}
+
+.settings-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.88rem;
+  color: var(--ink);
+}
+
+.settings-form input[type='text'],
+.settings-form input[type='password'],
+.settings-form input[type='url'],
+.settings-form select {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-gold);
+  background: var(--surface-inset);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+.settings-form input:focus,
+.settings-form select:focus,
+.rules-text-input:focus,
+.mods-json-textarea:focus {
+  outline: none;
+  border-color: var(--accent-bright);
+  box-shadow: 0 0 0 2px rgba(212, 184, 134, 0.22);
+}
+
+/* Shopfront Modal Polish */
+.shopfront-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.shopfront-balance-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(212, 184, 134, 0.1);
+  border: 1px solid var(--border-gold);
+  font-size: 0.94rem;
+}
+
+.shopfront-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.shopfront-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  border: 1px solid rgba(215, 198, 165, 0.2);
+}
+
+.shopfront-stat-card span {
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+
+.shopfront-stat-card strong {
+  font-size: 1.15rem;
+  color: var(--accent-bright);
+}
+
+.shopfront-desc {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+
+/* Newspaper Classifieds Semantic Polish */
+.classifieds-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.classified-employer {
+  font-weight: 700;
+  color: var(--newsprint-ink);
+}
+
+.classified-district {
+  color: var(--newsprint-muted);
+}
+
+/* Save Slots Panel Polish */
+.saves-panel {
+  border-radius: var(--radius-lg);
+  background: var(--surface-elevated);
+  border-color: var(--border-gold-strong);
+  box-shadow: var(--shadow-modal);
+}
+
+.save-slot-row {
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.save-slot-row:hover {
+  border-color: var(--border-gold-strong);
+  background: rgba(38, 32, 26, 0.86);
+}
+
+@media (max-width: 680px) {
+  .modal-card {
+    padding: 16px 16px;
+  }
+
+  .rules-header {
+    padding: 14px 16px 12px;
+  }
+
+  .rules-body {
+    padding: 14px 16px 18px;
+  }
+
+  .hud-controls-sep {
+    display: none;
+  }
+
+  .shopfront-stats {
+    grid-template-columns: 1fr;
+  }
+}
