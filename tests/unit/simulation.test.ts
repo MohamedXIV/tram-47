@@ -117,7 +117,7 @@ describe('Tram 47 Core Loop Simulation & Content Invariants', () => {
       timeSlot: 'morning',
       day: 7,
       mood: 'warm',
-      flags: ['employed', 'job_archives_clerk', 'rent_due'],
+      flags: ['employed', 'job_archives_clerk', 'rent_due', 'resides_effendiya_tram47'],
       seenLineIds: [],
       seed: 12,
     });
@@ -128,7 +128,7 @@ describe('Tram 47 Core Loop Simulation & Content Invariants', () => {
       timeSlot: 'night',
       day: 2,
       mood: 'warm',
-      flags: ['unemployed'],
+      flags: ['unemployed', 'resides_effendiya_tram47'],
       seenLineIds: [],
       seed: 12,
     });

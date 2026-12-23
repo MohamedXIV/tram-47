@@ -80,7 +80,7 @@ describe('Tram 47 Staircase Hub & Living Cast Schedules (T-13)', () => {
       timeSlot: 'morning',
       day: 1,
       mood: 'warm',
-      flags: ['unemployed'],
+      flags: ['unemployed', 'resides_effendiya_tram47'],
       beliefs: [],
       seenLineIds: [],
       completedInkScenes: [],

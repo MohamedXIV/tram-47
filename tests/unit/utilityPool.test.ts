@@ -19,7 +19,7 @@ describe('Tram 47 Utility Dialogue Pool (Layer C)', () => {
       location: 'street',
       timeSlot: 'evening',
       mood: 'warm',
-      flags: ['unemployed', 'visited_apartment'],
+      flags: ['unemployed', 'visited_apartment', 'resides_effendiya_tram47'],
       seenLineIds: [],
       seed: 47,
     });

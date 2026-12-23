@@ -168,7 +168,20 @@ describe('T-18 (D-13 & D-15): Symmetric Knowledge Fog-of-War & Diegetic Wayfindi
     expect(inquiry?.outcome).toBe('learned_transit');
     useGameStore.getState().closeDialogue();
 
-    // Closing dialogue also records mutual introduction
+    // T-28: Closing dialogue without explicit introduction does NOT leak the player's name
+    expect(
+      knowsFact(
+        useGameStore.getState().knowledgeLedger,
+        'amm_hassan',
+        'player',
+        'name'
+      )
+    ).toBe(false);
+
+    // Explicitly introducing oneself records mutual name knowledge
+    useGameStore.getState().talkToNpc('amm_hassan');
+    expect(useGameStore.getState().introduceSelfToCurrentNpc()).toBe(true);
+    useGameStore.getState().closeDialogue();
     expect(
       knowsFact(
         useGameStore.getState().knowledgeLedger,

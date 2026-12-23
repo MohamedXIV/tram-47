@@ -175,7 +175,7 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
       location: 'street',
       timeSlot: 'evening',
       day: 2,
-      flags: ['employed', 'met_amm_hassan_intro', 'owns_gramophone'],
+      flags: ['employed', 'met_amm_hassan_intro', 'owns_gramophone', 'resides_effendiya_tram47'],
       beliefs: [
         {
           observerId: 'amm_hassan',
