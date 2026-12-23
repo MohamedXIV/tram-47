@@ -15,8 +15,8 @@
       "cooldownDays": 2,
       "expression": "smile_warm",
       "text": {
-        "ar": "صباح الفل يا أفندي! الجورنال لسه واصل طازة من عند بائع الناصية، إن شاء الله تلاقي في باب الوظائف الخالية حاجة تليق بمقامك النهارده.",
-        "en": "Good morning, Effendi! The morning paper just arrived from the corner vendor—here's hoping today's classifieds hold a post worthy of you."
+        "ar": "صباح الفل {address}! الجورنال لسه واصل طازة من عند بائع الناصية، إن شاء الله تلاقي في باب الوظائف الخالية حاجة تليق بمقامك النهارده.",
+        "en": "Good morning, {address}! The morning paper just arrived from the corner vendor—here's hoping today's classifieds hold a post worthy of you."
       }
     },
     {
@@ -31,8 +31,8 @@
       "cooldownDays": 1,
       "expression": "knowing",
       "text": {
-        "ar": "ترام ٤٧ ده يا ابني مواعيده زي الساعة السويسري... بس لو اتأخرت عليه دقيقتين، هتستنى اللي بعده وانت بتشرب كوباية شاي على القهوة.",
-        "en": "Tram 47 runs like a Swiss watch, son—though if you miss it by two minutes, you'll have plenty of time for a glass of tea at the café."
+        "ar": "ترام ٤٧ ده {address} مواعيده زي الساعة السويسري... بس لو اتأخرت عليه دقيقتين، هتستنى اللي بعده وانت بتشرب كوباية شاي على القهوة.",
+        "en": "Tram 47 runs like a Swiss watch, {address}—though if you miss it by two minutes, you'll have plenty of time for a glass of tea at the café."
       }
     },
     {
@@ -42,14 +42,14 @@
       "conditions": {
         "locations": ["street"],
         "timeSlots": ["morning", "commute", "work", "evening", "night"],
-        "requiresFlags": ["visited_apartment"]
+        "requiresFlags": ["visited_apartment", "resides_effendiya_tram47"]
       },
       "weights": { "base": 14, "moodBonus": { "warm": 5 } },
       "cooldownDays": 2,
       "expression": "encouraging",
       "text": {
-        "ar": "إيه رأيك في الأوضة فوق؟ لسه فاضية شوية، بس بكرة تفرشها وتجيب راديو يملى العمارة غُنا، وأم كلثوم تسمّع الشارع كله!",
-        "en": "How do you like the room upstairs? A bit bare now, I know, but soon you'll furnish it and get a radio—fill the whole building with music!"
+        "ar": "إيه رأيك في الشقة فوق {address}؟ لسه فاضية شوية، بس بكرة تفرشها وتجيب راديو يملى العمارة غُنا، وأم كلثوم تسمّع الشارع كله!",
+        "en": "How do you like the flat upstairs, {address}? A bit bare now, I know, but soon you'll furnish it and get a radio—fill the whole building with music!"
       }
     },
     {
@@ -64,8 +64,8 @@
       "cooldownDays": 2,
       "expression": "curious",
       "text": {
-        "ar": "العمارة دي هادية وأهلها طيبين يا أفندي... الدور الأول فيه الست أمينة، والآنسة نادية بنتها بتركب الترام كل صبحية، هتتعرف على الكل في يومين.",
-        "en": "This building is quiet and full of good folk, Effendi. Madame Amina lives on the first floor, and her daughter Nadia catches the morning tram—you'll know everyone in two days."
+        "ar": "العمارة دي هادية وأهلها طيبين {address}... الدور الأول فيه الست أمينة، والآنسة نادية بتركب الترام كل صبحية، والحي هنا كله معرفة وأصول.",
+        "en": "This building is quiet and full of good folk, {address}. Madame Amina lives on the first floor, and Miss Nadia catches the morning tram—everyone around here is welcoming."
       }
     },
     {
@@ -92,14 +92,14 @@
       "conditions": {
         "locations": ["street"],
         "timeSlots": ["morning", "commute"],
-        "requiresFlags": ["employed"]
+        "requiresFlags": ["employed", "resides_effendiya_tram47"]
       },
       "weights": { "base": 16, "moodBonus": { "warm": 4 } },
       "cooldownDays": 1,
       "expression": "smile_warm",
       "text": {
-        "ar": "يا عيني عليك يا أفندي وانت رايح شغلك! ربنا يفتح عليك ويباركلك في يومك... وما تنساش تاخد مفتاحك عشان لما ترجع بالليل.",
-        "en": "Look at you heading off to work, Effendi! May the day treat you kindly—and don't forget your flat key for tonight."
+        "ar": "يا عيني عليك {address} وانت رايح شغلك! ربنا يفتح عليك ويباركلك في يومك... وما تنساش تاخد مفتاح شقتك عشان لما ترجع بالليل.",
+        "en": "Look at you heading off to work, {address}! May the day treat you kindly—and don't forget your flat key for tonight."
       }
     },
     {
@@ -149,8 +149,8 @@
       "cooldownDays": 2,
       "expression": "curious",
       "text": {
-        "ar": "بتشتغل في الجورنال يا أفندي؟ يا بختنا! لو كتبتوا حاجة حلوة عن شارع الحي وبوابه الغلبان ابقى احفظلي نسخة أوريها للست أمينة.",
-        "en": "Working at the press, Effendi? Lucky us! If you ever slip a good word about our street—and its humble doorman—save me a copy for Madame Amina."
+        "ar": "بتشتغل في الجورنال {address}؟ يا بختنا! لو كتبتوا حاجة حلوة عن شارع الحي وبوابه الغلبان ابقى احفظلي نسخة أوريها للست أمينة.",
+        "en": "Working at the press, {address}? Lucky us! If you ever slip a good word about our street—and its humble doorman—save me a copy for Madame Amina."
       }
     },
     {
@@ -182,8 +182,8 @@
       "cooldownDays": 1,
       "expression": "smile_warm",
       "text": {
-        "ar": "حمدالله على السلامة يا أفندي! خلصت الشغل وجيت في ميعادك... ساعة العصرية دي أحلى وقت تشرب فيه كوباية شاي وتريّح بالك.",
-        "en": "Welcome back, Effendi! Right on schedule from the office—late afternoon is the finest hour for a quiet cup of tea and resting your feet."
+        "ar": "حمدالله على السلامة {address}! خلصت الشغل وجيت في ميعادك... ساعة العصرية دي أحلى وقت تشرب فيه كوباية شاي وتريّح بالك.",
+        "en": "Welcome back, {address}! Right on schedule from the office—late afternoon is the finest hour for a quiet cup of tea and resting your feet."
       }
     },
     {
@@ -192,14 +192,32 @@
       "act": "comfort",
       "conditions": {
         "locations": ["street"],
-        "timeSlots": ["night"]
+        "timeSlots": ["night"],
+        "requiresFlags": ["resides_effendiya_tram47"]
       },
       "weights": { "base": 18, "moodBonus": { "warm": 5 } },
       "cooldownDays": 1,
       "expression": "smile_warm",
       "text": {
-        "ar": "تصبح على خير يا ابني... الفانوس والع والعمارة نامت، اطلع ارتاح على سريرك وبكرة يوم جديد ييجي برزقه وخيره.",
-        "en": "Good night, son. The doorway lamp is lit and the building is settling down—head upstairs for some rest; tomorrow brings a fresh morning of its own."
+        "ar": "تصبح على خير {address}... الفانوس والع والعمارة نامت، اطلع ارتاح على سريرك وبكرة يوم جديد ييجي برزقه وخيره.",
+        "en": "Good night, {address}. The doorway lamp is lit and the building is settling down—head upstairs for some rest; tomorrow brings a fresh morning of its own."
+      }
+    },
+    {
+      "id": "bawab_night_visitor_15",
+      "speaker": "amm_hassan",
+      "act": "comfort",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["night"],
+        "excludesFlags": ["resides_effendiya_tram47"]
+      },
+      "weights": { "base": 16, "moodBonus": { "warm": 4 } },
+      "cooldownDays": 1,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "مساء الخير {address}... الشارع هدي والفوانيس والعة، لو مروح بيتك خلي بالك من آخر ترام بالليل.",
+        "en": "Good evening, {address}. The street is calm and the doorway lamps are lit—if you are heading home, mind the last tram of the night."
       }
     },
     {
@@ -209,14 +227,14 @@
       "conditions": {
         "locations": ["street"],
         "timeSlots": ["morning", "commute", "work", "evening", "night"],
-        "requiresFlags": ["rent_due"]
+        "requiresFlags": ["rent_due", "resides_effendiya_tram47"]
       },
       "weights": { "base": 24, "moodBonus": { "warm": 4 } },
       "cooldownDays": 1,
       "expression": "knowing",
       "text": {
-        "ar": "بينّي وبينك يا أفندي، المالك سأل الصبح عن إيجار الأسبوع... أول ما تفتح الجورنال أو تظبط حسبتك تقدر تسدده وتريح دماغك من الكلام.",
-        "en": "Just between us, Effendi, the landlord stopped by this morning about the weekly rent. Whenever you're ready, settle it from the paper notice and sleep easy."
+        "ar": "بينّي وبينك {address}، المالك سأل الصبح عن إيجار الأسبوع... أول ما تفتح الجورنال أو تظبط حسبتك تقدر تسدده وتريح دماغك من الكلام.",
+        "en": "Just between us, {address}, the landlord stopped by this morning about the weekly rent. Whenever you're ready, settle it from the paper notice and sleep easy."
       }
     },
     {
@@ -226,14 +244,15 @@
       "conditions": {
         "locations": ["street"],
         "timeSlots": ["morning", "commute", "evening"],
+        "requiresFlags": ["resides_effendiya_tram47"],
         "minDay": 3
       },
       "weights": { "base": 15, "moodBonus": { "warm": 5 } },
       "cooldownDays": 2,
       "expression": "encouraging",
       "text": {
-        "ar": "والله وبقيت من أهل البيت يا أفندي! كلها كام يوم بس وصاحب القهوة والخبّاز بقوا يعرفوا سلامك من آخر الشارع.",
-        "en": "Why, you're practically one of the building's own now, Effendi! Only a few days in and the café keeper already knows your wave from down the street."
+        "ar": "والله وبقيت من أهل البيت {address}! كلها كام يوم بس وصاحب القهوة والخبّاز بقوا يعرفوا سلامك من آخر الشارع.",
+        "en": "Why, you're practically one of the building's own now, {address}! Only a few days in and the café keeper already knows your wave from down the street."
       }
     }
   ]

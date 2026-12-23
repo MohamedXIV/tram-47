@@ -1,10 +1,10 @@
 // Tram 47 — Layer A Authored Ink Scene (Arabic 1940s Egyptian Dialect)
-// Scene: First encounter with Nadia (morning Tram 47 commuter & neighbor).
+// Scene: First encounter with Nadia (morning Tram 47 commuter).
 
-صباح الخير! يظهر إننا مستنيين نفس الترام... أنت الساكن الجديد في الدور التاني، صح؟ أنا نادية. # speaker:nadia # expression:curious
+صباح الخير! يظهر إننا مستنيين نفس الترام... رايح وسط البلد أنت كمان؟ أنا نادية. # speaker:nadia # expression:curious
 
-* [أهلاً يا آنسة نادية! فعلاً لسه ناقل إمبارح، وباين إن ترام ٤٧ هيجمعنا كل صبح.]
-    يا مرحب بيك في العمارة! بس نصيحة من مجربة: الترام ده لو اتأخرت عنه دقيقة، الكمساري يبصلك بنظرة لوم تكفي الأسبوع كله. # expression:smile_warm # effect:add_flag:met_nadia # effect:rel:nadia:player:familiarity:12:affection:8 # effect:belief:nadia:player_lives_second_floor:true:told
+* [أهلاً يا آنسة نادية! فعلاً باخد ترام ٤٧ من هنا، وباين إن المشوار هيجمعنا كتير.]
+    يا أهلاً وسهلاً! بس نصيحة من مجربة: الترام ده لو اتأخرت عنه دقيقة، الكمساري يبصلك بنظرة لوم تكفي الأسبوع كله. # expression:smile_warm # effect:add_flag:met_nadia # effect:rel:nadia:player:familiarity:12:affection:8 # effect:belief:nadia:player_commutes_tram47:true:told
     -> closing
 
 * [تشرفت يا آنسة نادية! شايف معاكي كتاب... بتقري إيه في السكة؟]
@@ -12,5 +12,5 @@
     -> closing
 
 === closing ===
-فرصة سعيدة جداً يا أفندي... أكيد هنتقابل تاني على السلم أو عند المحطة. نهارك لطيف! # expression:smile_warm
+فرصة سعيدة جداً <<address>>... أكيد هنتقابل تاني عند المحطة. نهارك لطيف! # expression:smile_warm
 -> END

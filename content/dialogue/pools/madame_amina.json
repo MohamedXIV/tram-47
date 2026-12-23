@@ -7,14 +7,15 @@
       "act": "greet",
       "conditions": {
         "locations": ["staircase"],
-        "timeSlots": ["morning"]
+        "timeSlots": ["morning"],
+        "requiresFlags": ["resides_effendiya_tram47"]
       },
       "weights": { "base": 10, "moodBonus": { "warm": 4 } },
       "cooldownDays": 1,
       "expression": "smile_warm",
       "text": {
         "ar": "صباح الورد يا ابني! بسقي زرع السلم بدري قبل الشمس ما تحمى... لو احتجت أي حاجة في شقتك خبط على باب الدور الأول على طول.",
-        "en": "Good morning, dear! I am watering the landing plants before the sun gets warm—knock on the first-floor door anytime you need a hand."
+        "en": "Good morning, dear! I am watering the landing plants before the sun gets warm—knock on the first-floor door anytime you need a hand in your flat."
       }
     },
     {
@@ -23,14 +24,15 @@
       "act": "smalltalk",
       "conditions": {
         "locations": ["staircase"],
-        "timeSlots": ["evening"]
+        "timeSlots": ["evening"],
+        "requiresFlags": ["resides_effendiya_tram47"]
       },
       "weights": { "base": 11, "moodBonus": { "warm": 5 } },
       "cooldownDays": 1,
       "expression": "knowing",
       "text": {
-        "ar": "مساء النور يا أفندي! السلم بالليل بيبقى هادي وريحته ياسمين ونعناع... طمني، أخبار الشغل إيه النهارده؟",
-        "en": "Good evening, Effendi! The landing smells of jasmine and mint tea at dusk—tell me, how did your day treat you?"
+        "ar": "مساء النور {address}! السلم بالليل بيبقى هادي وريحته ياسمين ونعناع... طمني، أخبار الشغل إيه النهارده؟",
+        "en": "Good evening, {address}! The landing smells of jasmine and mint tea at dusk—tell me, how did your day treat you?"
       }
     },
     {
@@ -39,7 +41,8 @@
       "act": "smalltalk",
       "conditions": {
         "locations": ["street"],
-        "timeSlots": ["commute", "work"]
+        "timeSlots": ["commute", "work"],
+        "requiresFlags": ["resides_effendiya_tram47"]
       },
       "weights": { "base": 10, "moodBonus": { "warm": 3 } },
       "cooldownDays": 1,
@@ -64,6 +67,40 @@
       "text": {
         "ar": "الآنسة نادية بنت مهذبة ومثقفة جداً... بس دايماً مستعجلة على ترام الصبح، كويس إنكم اتعرفتوا على بعض!",
         "en": "Miss Nadia is such a thoughtful, cultured young lady—always dashing for the morning tram. I am so glad the two of you met!"
+      }
+    },
+    {
+      "id": "amina_stair_visitor_05",
+      "speaker": "madame_amina",
+      "act": "greet",
+      "conditions": {
+        "locations": ["staircase"],
+        "timeSlots": ["morning", "commute", "work", "evening", "night"],
+        "excludesFlags": ["resides_effendiya_tram47"]
+      },
+      "weights": { "base": 11, "moodBonus": { "warm": 4 } },
+      "cooldownDays": 1,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "أهلاً بك {address} في عمارتنا! بسقي زرع السلم كل يوم... لو بتسأل عن شقة للإيجار أو بتزور حد من السكان، عم حسن البواب تحت يدلك على طول.",
+        "en": "Welcome to our building, {address}! I tend the landing plants every day—if you are looking to lease a flat or visiting a neighbor, Amm Hassan downstairs will gladly help."
+      }
+    },
+    {
+      "id": "amina_street_visitor_06",
+      "speaker": "madame_amina",
+      "act": "smalltalk",
+      "conditions": {
+        "locations": ["street"],
+        "timeSlots": ["morning", "commute", "work", "evening", "night"],
+        "excludesFlags": ["resides_effendiya_tram47"]
+      },
+      "weights": { "base": 10, "moodBonus": { "warm": 3 } },
+      "cooldownDays": 1,
+      "expression": "encouraging",
+      "text": {
+        "ar": "نهارك سعيد {address}! شارعنا هنا هادي وجميل، ونازلة أجيب طلبات البيت وأبص على فاترينة معرض الزمالك في السكة.",
+        "en": "Good day, {address}! Our block is lovely and calm—I just stepped out for errands and to admire the window at Zamalek Furnishings."
       }
     }
   ]

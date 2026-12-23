@@ -775,3 +775,24 @@ export function deriveDistrictFlagsForProperty(
   }
   return cleaned;
 }
+
+/**
+ * T-28: Single source of truth for whether the player may enter or furnish
+ * an interior residential scene (hara_room, apartment, villa_salon).
+ * Access requires holding at least one un-sublet leased or owned property
+ * bound to that interior location.
+ */
+export function hasAccessToInteriorLocation(
+  portfolio: PropertyPortfolioState,
+  catalog: readonly PropertyUnit[],
+  interiorLocation: LocationId
+): boolean {
+  for (const holding of portfolio.holdings) {
+    if (holding.subletTenant !== null) continue;
+    const unit = getPropertyById(catalog, holding.propertyId);
+    if (unit?.sceneBinding.interiorLocation === interiorLocation) {
+      return true;
+    }
+  }
+  return false;
+}
