@@ -1,14 +1,16 @@
+import './styles/mainMenuAndSalon.css';
 import { useCallback, useEffect, useState } from 'react';
 import { useGameStore } from './store/gameStore';
-import { listSaveSlots } from './store/saveDb';
+import { BarberAndTailorModal } from './ui/BarberAndTailorModal';
 import { CanvasViewport } from './ui/CanvasViewport';
 import { CharacterCreationModal } from './ui/CharacterCreationModal';
-import { RankSheetModal } from './ui/RankSheetModal';
 import { DialogueOverlay } from './ui/DialogueOverlay';
 import { FurnitureShopModal } from './ui/FurnitureShopModal';
 import { Hud } from './ui/Hud';
+import { MainMenuOverlay } from './ui/MainMenuOverlay';
 import { NewspaperOverlay } from './ui/NewspaperOverlay';
 import { OfficeDeskOverlay } from './ui/OfficeDeskOverlay';
+import { RankSheetModal } from './ui/RankSheetModal';
 import { SaveSlotsModal } from './ui/SaveSlotsModal';
 import { SettingsModal } from './ui/SettingsModal';
 import { ShopfrontModal } from './ui/ShopfrontModal';
@@ -28,32 +30,9 @@ export function App() {
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
   }, [language]);
 
-  // First-launch onboarding: if there are no existing valid saves and the player
-  // has not yet configured their 1947 Cairo character, open Character Creation automatically.
+  // Show the 1947 Cairo Main Menu on initial application launch over the live 3D scene.
   useEffect(() => {
-    let cancelled = false;
-    void listSaveSlots()
-      .then((slots) => {
-        if (cancelled) return;
-        const hasValidSave = slots.some((slot) => slot.status === 'valid');
-        const state = useGameStore.getState();
-        if (
-          !hasValidSave &&
-          !state.hasCompletedOnboarding &&
-          state.day === 1 &&
-          state.shiftsCompleted === 0 &&
-          !state.characterCreationOpen
-        ) {
-          state.openCharacterCreation();
-        }
-      })
-      .catch(() => {
-        // Ignore IndexedDB unavailability in restricted environments
-      });
-
-    return () => {
-      cancelled = true;
-    };
+    useGameStore.getState().openMainMenu();
   }, []);
 
   return (
@@ -61,11 +40,13 @@ export function App() {
       <CanvasViewport onControllerReady={handleReady} />
       <Hud controller={controller} />
       <StatusNoticeBar />
+      <MainMenuOverlay />
       <DialogueOverlay />
       <NewspaperOverlay />
       <OfficeDeskOverlay />
       <FurnitureShopModal />
       <ShopfrontModal />
+      <BarberAndTailorModal />
       <SaveSlotsModal />
       <SettingsModal />
       <CharacterCreationModal />

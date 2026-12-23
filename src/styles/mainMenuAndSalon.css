@@ -1,0 +1,333 @@
+/* === 1947 Cairo Main Menu Overlay (T-29) === */
+.main-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(
+    circle at center,
+    rgba(16, 14, 12, 0.52) 0%,
+    rgba(12, 10, 9, 0.84) 100%
+  );
+  backdrop-filter: blur(5px);
+}
+
+.main-menu-card {
+  width: min(500px, 94vw);
+  padding: 32px 28px 24px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, rgba(28, 24, 20, 0.96), rgba(18, 15, 13, 0.98));
+  border: 1px solid rgba(212, 175, 106, 0.36);
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 210, 0.08);
+  color: #f4ece0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.main-menu-emblem {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(212, 175, 106, 0.14);
+  border: 1px solid rgba(212, 175, 106, 0.45);
+  color: #e6c687;
+  margin-bottom: 4px;
+}
+
+.main-menu-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #d6b87c;
+}
+
+.main-menu-title {
+  margin: 0;
+  font-size: 2.3rem;
+  line-height: 1.1;
+  font-weight: 800;
+  color: #fff8eb;
+}
+
+.main-menu-subtitle {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: rgba(244, 236, 224, 0.78);
+  max-width: 38ch;
+}
+
+.main-menu-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.main-menu-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  text-align: start;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.main-menu-btn:hover {
+  transform: translateY(-1px);
+}
+
+.main-menu-btn-primary {
+  background: linear-gradient(135deg, #c99d4b, #a87b2d);
+  border-color: rgba(255, 232, 180, 0.5);
+  color: #18130d;
+}
+
+.main-menu-btn-primary:hover {
+  background: linear-gradient(135deg, #d7ac5c, #b78939);
+}
+
+.main-menu-btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4ece0;
+}
+
+.main-menu-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.11);
+  border-color: rgba(212, 175, 106, 0.4);
+}
+
+.main-menu-btn-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.main-menu-btn-copy strong {
+  font-size: 0.98rem;
+}
+
+.main-menu-btn-copy span {
+  font-size: 0.79rem;
+  opacity: 0.84;
+}
+
+.main-menu-footer {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* === Barber & Tailor Salon Modal (T-29) === */
+.salon-modal {
+  width: min(860px, 95vw);
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: #1a1613;
+  color: #f3eadc;
+  border: 1px solid rgba(212, 175, 106, 0.34);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.salon-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.salon-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(243, 234, 220, 0.8);
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.salon-tab-btn.is-active {
+  background: rgba(212, 175, 106, 0.18);
+  border-color: rgba(212, 175, 106, 0.55);
+  color: #f6dfb0;
+}
+
+.salon-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.salon-barber-card.is-famous {
+  border-color: rgba(212, 175, 106, 0.55);
+  background: linear-gradient(180deg, rgba(212, 175, 106, 0.08), rgba(255, 255, 255, 0.02));
+}
+
+.salon-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.salon-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.1);
+  color: #efe5d5;
+}
+
+.salon-tier-badge.tier-3 {
+  background: rgba(212, 175, 106, 0.24);
+  color: #f4d28b;
+  border: 1px solid rgba(212, 175, 106, 0.45);
+}
+
+.salon-district-tag {
+  font-size: 0.76rem;
+  color: rgba(243, 234, 220, 0.68);
+}
+
+.salon-regular-tag {
+  font-size: 0.73rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(92, 184, 128, 0.18);
+  color: #9ce0b5;
+}
+
+.salon-barber-name {
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+  color: #fff6e8;
+}
+
+.salon-haircut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.salon-haircut-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.salon-haircut-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.salon-perk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.salon-discovery-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(212, 175, 106, 0.1);
+  border: 1px dashed rgba(212, 175, 106, 0.4);
+  color: #e6c98e;
+  font-size: 0.85rem;
+}
+
+.salon-tailor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.salon-tailor-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.salon-tailor-card.is-equipped {
+  border-color: rgba(212, 175, 106, 0.55);
+  background: rgba(212, 175, 106, 0.08);
+}
+
+.salon-tailor-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.salon-owned-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #9ce0b5;
+}
+
+.salon-price-pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #f4d28b;
+}
+
+.salon-tailor-title {
+  margin: 0;
+  font-size: 0.96rem;
+  color: #fff6e8;
+}
+
+.salon-tailor-actions {
+  margin-top: auto;
+  padding-top: 6px;
+}
