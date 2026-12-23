@@ -12,19 +12,31 @@ import {
   evaluateInteractionGate,
   getInteractablesForLocation,
 } from '../../src/sim/interactions';
+import {
+  advancePlaceStage,
+  askNpcAboutPlace,
+  createInitialKnowledgeLedger,
+  getJobOfficePlaceId,
+} from '../../src/sim/knowledge';
+import {
+  buildNpcDailyPlan,
+  simulateOffscreenWorldTick,
+} from '../../src/sim/lifeMatrix';
 import { getNpcsInLocation } from '../../src/sim/schedules';
 import { useGameStore } from '../../src/store/gameStore';
 
-describe('T-29.5: Data-Driven ContentRegistry & Mod Overlays', () => {
+describe('T-29.5 & T-29.6: Data-Driven ContentRegistry & Mod Overlays', () => {
   afterEach(() => {
     resetContentRegistry();
   });
 
-  it('loads all base Cairo 1947 actors, locations, interactables, and dialogue pools from JSON', () => {
+  it('loads all base Cairo 1947 actors, locations, interactables, wayfinding, lifeMatrix, and dialogue pools from JSON', () => {
     const reg = getActiveContentRegistry();
     expect(Object.keys(reg.namedActorsById).length).toBeGreaterThanOrEqual(7);
     expect(Object.keys(reg.locationsById).length).toBeGreaterThanOrEqual(7);
     expect(reg.staticInteractables.length).toBeGreaterThanOrEqual(22);
+    expect(Object.keys(reg.wayfindingPlacesById).length).toBeGreaterThanOrEqual(11);
+    expect(reg.offscreenBeats.length).toBeGreaterThanOrEqual(4);
     expect(reg.dialoguePoolsByNpcId['nadia']).toBeDefined();
     expect(reg.dialoguePoolsByNpcId['moallem_abdo']).toBeDefined();
     expect(getLocationDef('apartment')?.canFurnish).toBe(true);
@@ -34,7 +46,7 @@ describe('T-29.5: Data-Driven ContentRegistry & Mod Overlays', () => {
     });
   });
 
-  it('allows a Mod JSON patch to add a brand-new NPC with schedule and dialogue pool without TypeScript edits', () => {
+  it('allows a Mod JSON patch to add a brand-new NPC with schedule, life goals, and dialogue pool without TypeScript edits', () => {
     applyContentModPatches([
       {
         modId: 'mod_soliman_pasha_salon',
@@ -63,8 +75,8 @@ describe('T-29.5: Data-Driven ContentRegistry & Mod Overlays', () => {
               homeDistrict: 'abdeen_downtown',
               workDistrict: 'abdeen_downtown',
               familiarDistricts: ['abdeen_downtown', 'garden_city_zamalek'],
-              knownTransitPlaces: ['street', 'villa_garden'],
-              knownLocalPlaces: ['street'],
+              knownTransitPlaces: ['street', 'villa_garden', 'opera_square_mod'],
+              knownLocalPlaces: ['street', 'opera_square_mod'],
             },
             components: {
               lifeMatrix: { enabled: true, autonomyWeight: 0.8 },
@@ -77,6 +89,55 @@ describe('T-29.5: Data-Driven ContentRegistry & Mod Overlays', () => {
                 activity: 'trimming_moustaches',
               },
             },
+          },
+        ],
+        wayfindingPlaces: [
+          {
+            id: 'opera_square_mod',
+            districtId: 'abdeen_downtown',
+            name: { ar: 'ميدان الأوبرا الخديوية', en: 'Khedivial Opera Square' },
+            streetClue: { ar: 'قرب دار الأوبرا', en: 'Near the Opera House' },
+            transitDirections: {
+              ar: 'اركب ترام ٤٧ وانزل عند العتبة وامشي دقيقتين للأوبرا.',
+              en: 'Ride Tram 47 to Ataba and walk two minutes to the Opera.',
+            },
+            localDirections: {
+              ar: 'قدام تمثال إبراهيم باشا مباشرة.',
+              en: 'Right in front of Ibrahim Pasha statue.',
+            },
+          },
+        ],
+        jobOfficePlaces: {
+          opera_usher_mod: 'opera_square_mod',
+        },
+        goalRotations: {
+          monsieur_antoine_npc: [
+            {
+              mood: 'focused',
+              goal: {
+                ar: 'تجهيز عطر الكولونيا الباريسي لزبائن الصالون.',
+                en: 'Preparing Parisian cologne for salon patrons.',
+              },
+              busySlot: 'morning',
+              busyActivity: {
+                ar: 'يشحذ أمواس الحلاقة بدقة.',
+                en: 'Stropping straight razors with care.',
+              },
+            },
+          ],
+        },
+        offscreenBeats: [
+          {
+            slot: 'night',
+            location: 'street',
+            actors: ['monsieur_antoine_npc', 'amm_hassan'],
+            summary: {
+              ar: 'مسيو أنطوان وعم حسن تبادلا أخبار صالونات وسط البلد.',
+              en: 'Monsieur Antoine and Amm Hassan traded downtown salon news.',
+            },
+            proposition: 'salon_gossip_shared',
+            propositionValue: 'new_cologne_shipment',
+            relationshipDelta: { familiarity: 2 },
           },
         ],
         dialoguePools: {
@@ -107,6 +168,38 @@ describe('T-29.5: Data-Driven ContentRegistry & Mod Overlays', () => {
 
     expect(getNamedActor('monsieur_antoine_npc')?.id).toBe('monsieur_antoine_npc');
     expect(getNpcFormalName('monsieur_antoine_npc').ar).toBe('مسيو أنطوان');
+    expect(getJobOfficePlaceId('opera_usher_mod')).toBe('opera_square_mod');
+
+    const plan = buildNpcDailyPlan('monsieur_antoine_npc', 1);
+    expect(plan.slots.morning.location).toBe('street');
+    expect(plan.slots.morning.availability).toBe('busy_brief');
+    expect(plan.slots.work.availability).toBe('offscreen');
+
+    const ledger = advancePlaceStage(
+      createInitialKnowledgeLedger(),
+      'player',
+      'opera_square_mod',
+      'heard_clue',
+      'newspaper',
+      1
+    );
+    const transitRes = askNpcAboutPlace({
+      ledger,
+      npcId: 'monsieur_antoine_npc',
+      placeId: 'opera_square_mod',
+      day: 1,
+    });
+    expect(transitRes.outcome).toBe('learned_transit');
+
+    const tick = simulateOffscreenWorldTick({
+      day: 1,
+      timeSlot: 'night',
+      playerLocation: 'hara_room',
+      events: [],
+      beliefs: [],
+      relationships: [],
+    });
+    expect(tick.generatedBeat?.proposition).toBe('salon_gossip_shared');
 
     const morningStreetNpcs = getNpcsInLocation('street', 'morning');
     expect(morningStreetNpcs.some((n) => n.npcId === 'monsieur_antoine_npc')).toBe(

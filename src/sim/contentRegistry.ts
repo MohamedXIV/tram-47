@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import cairoCastRaw from '../../content/npcs/cairo_cast.json';
+import lifeMatrixRaw from '../../content/sim/life_matrix.json';
 import worldLocationsRaw from '../../content/world/locations.json';
+import wayfindingRaw from '../../content/world/wayfinding.json';
 import {
   BilingualTextSchema,
   DialoguePoolSchema,
@@ -20,6 +22,14 @@ const rawDialoguePoolModules = import.meta.glob<unknown>(
   '../../content/dialogue/pools/*.json',
   { eager: true, import: 'default' }
 );
+
+const TimeSlotSchema = z.enum([
+  'morning',
+  'commute',
+  'work',
+  'evening',
+  'night',
+]);
 
 const Point2DSchema = z.object({
   x: z.number(),
@@ -51,6 +61,8 @@ const ActorIdentitySchema = z.object({
   observableDescriptor: BilingualTextSchema,
   knownFullLabel: BilingualTextSchema,
   roleLabel: BilingualTextSchema,
+  interactPromptUnknown: BilingualTextSchema.optional(),
+  interactPromptKnown: BilingualTextSchema.optional(),
 });
 
 const ActorKnowledgeProfileSchema = z.object({
@@ -173,10 +185,67 @@ export const WorldLocationsCatalogSchema = z.object({
   interactables: z.array(InteractableDefinitionSchema),
 });
 
+export const WayfindingPlaceSchema = z.object({
+  id: z.string().min(1),
+  districtId: z.string().min(1),
+  name: BilingualTextSchema,
+  streetClue: BilingualTextSchema,
+  transitDirections: BilingualTextSchema,
+  localDirections: BilingualTextSchema,
+});
+
+export const WayfindingRepliesSchema = z.object({
+  alreadyVisited: BilingualTextSchema,
+  npcDoesNotKnowTransit: BilingualTextSchema,
+  npcKnowsTransitOnly: BilingualTextSchema,
+  actorDoesNotKnowTransit: BilingualTextSchema,
+  actorKnowsTransitOnly: BilingualTextSchema,
+});
+
+export const WayfindingCatalogSchema = z.object({
+  schemaVersion: z.string().min(1),
+  jobOfficePlaces: z.record(z.string(), z.string().min(1)),
+  replies: WayfindingRepliesSchema,
+  places: z.array(WayfindingPlaceSchema),
+});
+
+export const LifeMatrixGoalTemplateSchema = z.object({
+  mood: z.enum(['focused', 'warm', 'preoccupied', 'tired']),
+  goal: BilingualTextSchema,
+  busySlot: TimeSlotSchema,
+  busyActivity: BilingualTextSchema,
+});
+
+export const OffscreenBeatDefSchema = z.object({
+  slot: TimeSlotSchema,
+  location: z.string().min(1),
+  actors: z.tuple([z.string().min(1), z.string().min(1)]),
+  summary: BilingualTextSchema,
+  proposition: z.string().min(1),
+  propositionValue: z.string().min(1),
+  relationshipDelta: z.object({
+    familiarity: z.number().optional(),
+    affection: z.number().optional(),
+    trust: z.number().optional(),
+    respect: z.number().optional(),
+  }),
+});
+
+export const LifeMatrixCatalogSchema = z.object({
+  schemaVersion: z.string().min(1),
+  defaultGoalRotation: z.array(LifeMatrixGoalTemplateSchema).min(1),
+  goalRotations: z.record(z.string(), z.array(LifeMatrixGoalTemplateSchema).min(1)),
+  offscreenBeats: z.array(OffscreenBeatDefSchema),
+});
+
 export type NamedActorRecord = z.infer<typeof NamedActorRecordSchema>;
 export type BackgroundTemplateRecord = z.infer<typeof BackgroundTemplateSchema>;
 export type CastCatalog = z.infer<typeof CastCatalogSchema>;
 export type WorldLocationsCatalog = z.infer<typeof WorldLocationsCatalogSchema>;
+export type WayfindingPlaceRecord = z.infer<typeof WayfindingPlaceSchema>;
+export type WayfindingRepliesRecord = z.infer<typeof WayfindingRepliesSchema>;
+export type LifeMatrixGoalTemplate = z.infer<typeof LifeMatrixGoalTemplateSchema>;
+export type OffscreenBeatDef = z.infer<typeof OffscreenBeatDefSchema>;
 
 export interface ContentModPatch {
   modId: string;
@@ -185,6 +254,10 @@ export interface ContentModPatch {
   locations?: LocationDefinition[];
   interactables?: InteractableDefinition[];
   dialoguePools?: Record<NpcId, DialoguePool>;
+  wayfindingPlaces?: WayfindingPlaceRecord[];
+  jobOfficePlaces?: Record<string, string>;
+  goalRotations?: Record<string, LifeMatrixGoalTemplate[]>;
+  offscreenBeats?: OffscreenBeatDef[];
 }
 
 export interface ContentRegistry {
@@ -196,6 +269,12 @@ export interface ContentRegistry {
   staticInteractables: InteractableDefinition[];
   staticInteractablesById: Record<string, InteractableDefinition>;
   dialoguePoolsByNpcId: Record<string, DialoguePool>;
+  wayfindingPlacesById: Record<string, WayfindingPlaceRecord>;
+  jobOfficePlaces: Record<string, string>;
+  wayfindingReplies: WayfindingRepliesRecord;
+  defaultGoalRotation: LifeMatrixGoalTemplate[];
+  goalRotationsByNpcId: Record<string, LifeMatrixGoalTemplate[]>;
+  offscreenBeats: OffscreenBeatDef[];
   appliedModIds: string[];
 }
 
@@ -240,10 +319,21 @@ export function buildContentRegistry(
 ): ContentRegistry {
   const baseCast = CastCatalogSchema.parse(cairoCastRaw);
   const baseWorld = WorldLocationsCatalogSchema.parse(worldLocationsRaw);
+  const baseWayfinding = WayfindingCatalogSchema.parse(wayfindingRaw);
+  const baseLifeMatrix = LifeMatrixCatalogSchema.parse(lifeMatrixRaw);
+
   let namedActors = [...baseCast.namedActors];
   let backgroundTemplates = [...baseCast.backgroundTemplates];
   let locations: LocationDefinition[] = [...baseWorld.locations];
   let interactables: InteractableDefinition[] = [...baseWorld.interactables];
+  let wayfindingPlaces: WayfindingPlaceRecord[] = [...baseWayfinding.places];
+  const jobOfficePlaces: Record<string, string> = {
+    ...baseWayfinding.jobOfficePlaces,
+  };
+  const goalRotationsByNpcId: Record<string, LifeMatrixGoalTemplate[]> = {
+    ...baseLifeMatrix.goalRotations,
+  };
+  let offscreenBeats: OffscreenBeatDef[] = [...baseLifeMatrix.offscreenBeats];
   const dialoguePoolsByNpcId: Record<string, DialoguePool> =
     buildBaseDialoguePools();
   const appliedModIds: string[] = [];
@@ -279,6 +369,31 @@ export function buildContentRegistry(
         dialoguePoolsByNpcId[npcId] = DialoguePoolSchema.parse(pool);
       }
     }
+    if (patch.wayfindingPlaces?.length) {
+      const parsed = patch.wayfindingPlaces.map((p) =>
+        WayfindingPlaceSchema.parse(p)
+      );
+      wayfindingPlaces = mergeById(wayfindingPlaces, parsed);
+    }
+    if (patch.jobOfficePlaces) {
+      for (const [jobId, placeId] of Object.entries(patch.jobOfficePlaces)) {
+        jobOfficePlaces[jobId] = placeId;
+      }
+    }
+    if (patch.goalRotations) {
+      for (const [npcId, goals] of Object.entries(patch.goalRotations)) {
+        goalRotationsByNpcId[npcId] = z
+          .array(LifeMatrixGoalTemplateSchema)
+          .min(1)
+          .parse(goals);
+      }
+    }
+    if (patch.offscreenBeats?.length) {
+      const parsed = patch.offscreenBeats.map((b) =>
+        OffscreenBeatDefSchema.parse(b)
+      );
+      offscreenBeats = [...offscreenBeats, ...parsed];
+    }
   }
 
   const namedActorsById: Record<string, NamedActorRecord> = {};
@@ -302,6 +417,11 @@ export function buildContentRegistry(
     staticInteractablesById[item.id] = item;
   }
 
+  const wayfindingPlacesById: Record<string, WayfindingPlaceRecord> = {};
+  for (const place of wayfindingPlaces) {
+    wayfindingPlacesById[place.id] = place;
+  }
+
   return {
     namedActorsById,
     scheduledNpcIds,
@@ -311,6 +431,12 @@ export function buildContentRegistry(
     staticInteractables: interactables,
     staticInteractablesById,
     dialoguePoolsByNpcId,
+    wayfindingPlacesById,
+    jobOfficePlaces,
+    wayfindingReplies: baseWayfinding.replies,
+    defaultGoalRotation: baseLifeMatrix.defaultGoalRotation,
+    goalRotationsByNpcId,
+    offscreenBeats,
     appliedModIds,
   };
 }
@@ -377,4 +503,36 @@ export function getNpcScheduleEntry(
     }
   | undefined {
   return activeContentRegistry.namedActorsById[npcId]?.schedule?.[timeSlot];
+}
+
+export function getWayfindingPlace(
+  placeId: string
+): WayfindingPlaceRecord | undefined {
+  return activeContentRegistry.wayfindingPlacesById[placeId];
+}
+
+export function getAllWayfindingPlaces(): WayfindingPlaceRecord[] {
+  return Object.values(activeContentRegistry.wayfindingPlacesById);
+}
+
+export function getJobOfficePlace(jobId: string | null): string | null {
+  if (!jobId) return null;
+  return activeContentRegistry.jobOfficePlaces[jobId] ?? null;
+}
+
+export function getWayfindingReplies(): WayfindingRepliesRecord {
+  return activeContentRegistry.wayfindingReplies;
+}
+
+export function getNpcGoalRotation(
+  npcId: string
+): readonly LifeMatrixGoalTemplate[] {
+  return (
+    activeContentRegistry.goalRotationsByNpcId[npcId] ??
+    activeContentRegistry.defaultGoalRotation
+  );
+}
+
+export function getOffscreenBeats(): readonly OffscreenBeatDef[] {
+  return activeContentRegistry.offscreenBeats;
 }
