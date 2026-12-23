@@ -1,3 +1,7 @@
+import {
+  getActiveContentRegistry,
+  resolveLocationSpawnPosition,
+} from './contentRegistry';
 import { getNpcPresenceAtTime, getNpcsInLocation } from './schedules';
 import type {
   ActiveDialogue,
@@ -11,212 +15,27 @@ import type {
   TimeSlot,
 } from './types';
 
-export const SPAWN_POSITIONS: Record<LocationId, Point2D> = {
-  hara_alley: { x: -1.4, z: 0.4 },
-  hara_room: { x: -1.2, z: -0.4 },
-  street: { x: -4.2, z: 0.4 },
-  staircase: { x: -2.4, z: 0.35 },
-  apartment: { x: -1.4, z: -0.6 },
-  villa_garden: { x: -3.2, z: 0.4 },
-  villa_salon: { x: -1.4, z: -0.5 },
-};
-
-export const RETURN_TO_STREET_POSITION: Point2D = { x: -1.5, z: 0.4 };
-export const RETURN_TO_STAIRCASE_FROM_APT_POSITION: Point2D = { x: 2.3, z: 0.35 };
-export const RETURN_TO_HARA_FROM_ROOM_POSITION: Point2D = { x: -1.8, z: 0.4 };
-
-const STATIC_INTERACTABLES: readonly InteractableDefinition[] = [
-  // Tier 1: Hara Sha'biya — 1947 Old Cairo Alley Landmarks
+/**
+ * Dynamic proxy over ContentRegistry location spawn positions for backwards compatibility.
+ */
+export const SPAWN_POSITIONS: Record<LocationId, Point2D> = new Proxy(
+  {} as Record<LocationId, Point2D>,
   {
-    id: 'hara_room_door',
-    location: 'hara_alley',
-    kind: 'door',
-    position: { x: -1.8, z: 0.4 },
-    interactionRadius: 1.8,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'hara_news_board',
-    location: 'hara_alley',
-    kind: 'object',
-    position: { x: 2.6, z: 0.85 },
-    interactionRadius: 1.9,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'hara_tram_gate',
-    location: 'hara_alley',
-    kind: 'transit',
-    position: { x: 5.8, z: 0.4 },
-    interactionRadius: 2.0,
-    supportedChannels: ['in_person'],
-  },
-  // Tier 1: Hara Rooftop Room Landmarks
-  {
-    id: 'hara_exit_door',
-    location: 'hara_room',
-    kind: 'door',
-    position: { x: -2.6, z: -0.6 },
-    interactionRadius: 1.65,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'hara_bed',
-    location: 'hara_room',
-    kind: 'bed',
-    position: { x: 1.6, z: 1.0 },
-    interactionRadius: 1.75,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'hara_newspaper_crate',
-    location: 'hara_room',
-    kind: 'object',
-    position: { x: -1.6, z: 1.4 },
-    interactionRadius: 1.75,
-    supportedChannels: ['in_person'],
-  },
-  // Tier 2: Effendiya Street — 1947 Cairo Sidewalk Landmarks
-  {
-    id: 'street_to_hara_gate',
-    location: 'street',
-    kind: 'transit',
-    position: { x: -8.2, z: 0.4 },
-    interactionRadius: 2.0,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'tram_stop',
-    location: 'street',
-    kind: 'transit',
-    position: { x: -6.2, z: 0.4 },
-    interactionRadius: 2.1,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'building_door',
-    location: 'street',
-    kind: 'door',
-    position: { x: -1.5, z: 0.4 },
-    interactionRadius: 1.8,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'newspaper_stand',
-    location: 'street',
-    kind: 'object',
-    position: { x: 3.4, z: 0.9 },
-    interactionRadius: 2.0,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'zamalek_shop',
-    location: 'street',
-    kind: 'shop',
-    position: { x: 7.2, z: 0.9 },
-    interactionRadius: 2.1,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'neighborhood_shopfront',
-    location: 'street',
-    kind: 'shop',
-    position: { x: 9.4, z: 0.9 },
-    interactionRadius: 2.2,
-    supportedChannels: ['in_person'],
-  },
-  // Tier 2: Staircase — 1947 Building Landing Hub
-  {
-    id: 'staircase_street_door',
-    location: 'staircase',
-    kind: 'door',
-    position: { x: -3.2, z: 0.35 },
-    interactionRadius: 1.75,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'staircase_apt_door',
-    location: 'staircase',
-    kind: 'door',
-    position: { x: 3.1, z: 0.35 },
-    interactionRadius: 1.85,
-    supportedChannels: ['in_person'],
-  },
-  // Tier 2: Apartment — Second-Floor Flat Landmarks
-  {
-    id: 'apt_exit_door',
-    location: 'apartment',
-    kind: 'door',
-    position: { x: -2.9, z: -0.8 },
-    interactionRadius: 1.65,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'apt_bed',
-    location: 'apartment',
-    kind: 'bed',
-    position: { x: 1.6, z: 1.2 },
-    interactionRadius: 1.75,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'apt_newspaper_table',
-    location: 'apartment',
-    kind: 'object',
-    position: { x: -2.2, z: 1.6 },
-    interactionRadius: 1.75,
-    supportedChannels: ['in_person'],
-  },
-  // Tier 3: Garden City / Zamalek Villa Landmarks
-  {
-    id: 'villa_street_gate',
-    location: 'villa_garden',
-    kind: 'transit',
-    position: { x: -5.4, z: 0.4 },
-    interactionRadius: 2.0,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'villa_salon_door',
-    location: 'villa_garden',
-    kind: 'door',
-    position: { x: 2.2, z: 0.4 },
-    interactionRadius: 1.9,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'villa_exit_door',
-    location: 'villa_salon',
-    kind: 'door',
-    position: { x: -2.9, z: -0.8 },
-    interactionRadius: 1.7,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'villa_bed',
-    location: 'villa_salon',
-    kind: 'bed',
-    position: { x: 2.0, z: 1.2 },
-    interactionRadius: 1.8,
-    supportedChannels: ['in_person'],
-  },
-  {
-    id: 'villa_newspaper_desk',
-    location: 'villa_salon',
-    kind: 'object',
-    position: { x: -1.8, z: 1.5 },
-    interactionRadius: 1.8,
-    supportedChannels: ['in_person'],
-  },
-] as const;
-
-const NPC_INTERACTABLE_IDS = new Set<string>([
-  'moallem_abdo',
-  'umm_ibrahim',
-  'amm_hassan',
-  'madame_amina',
-  'nadia',
-]);
+    get(_target, prop: string | symbol) {
+      if (typeof prop !== 'string') return undefined;
+      return resolveLocationSpawnPosition(prop);
+    },
+    ownKeys() {
+      return Object.keys(getActiveContentRegistry().locationsById);
+    },
+    getOwnPropertyDescriptor(_target, prop: string | symbol) {
+      if (typeof prop !== 'string') return undefined;
+      const loc = getActiveContentRegistry().locationsById[prop];
+      if (!loc) return undefined;
+      return { configurable: true, enumerable: true, value: { ...loc.spawnPosition } };
+    },
+  }
+);
 
 export interface WorldLockInput {
   activeDialogue: ActiveDialogue | null;
@@ -256,30 +75,43 @@ export function distance2D(a: Point2D, b: Point2D): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
+function resolveDynamicPosition(
+  item: InteractableDefinition,
+  furniture?: readonly FurnitureItem[]
+): InteractableDefinition {
+  if (item.dynamicPositionFurnitureId && furniture) {
+    const piece = furniture.find(
+      (f) => f.id === item.dynamicPositionFurnitureId
+    );
+    if (piece) {
+      return {
+        ...item,
+        position: { x: piece.x, z: piece.z },
+      };
+    }
+  }
+  return item;
+}
+
+function isKnownNpcId(id: string): boolean {
+  const registry = getActiveContentRegistry();
+  return Boolean(registry.namedActorsById[id]?.schedule);
+}
+
 /**
  * Store Truth; Derive Semantics:
- * Resolves live interactables for a location, deriving NPC presence from daily
- * schedules and the apartment newspaper position from radio_table coordinates.
+ * Resolves live interactables for a location purely from ContentRegistry
+ * (static interactables + scheduled NPCs + furniture-linked positions).
  */
 export function getInteractablesForLocation(
   location: LocationId,
   furniture?: readonly FurnitureItem[],
   timeSlot: TimeSlot = 'morning'
 ): InteractableDefinition[] {
-  const statics = STATIC_INTERACTABLES.filter(
-    (item) => item.location === location
-  ).map((item) => {
-    if (item.id === 'apt_newspaper_table' && furniture) {
-      const radioTable = furniture.find((f) => f.id === 'radio_table');
-      if (radioTable) {
-        return {
-          ...item,
-          position: { x: radioTable.x, z: radioTable.z },
-        };
-      }
-    }
-    return item;
-  });
+  const registry = getActiveContentRegistry();
+  const statics = registry.staticInteractables
+    .filter((item) => item.location === location)
+    .map((item) => resolveDynamicPosition(item, furniture));
 
   const npcs: InteractableDefinition[] = getNpcsInLocation(
     location,
@@ -288,9 +120,11 @@ export function getInteractablesForLocation(
     id: placement.npcId,
     location: placement.location,
     kind: 'npc',
+    iconKey: 'message',
     position: placement.position,
     interactionRadius: placement.interactionRadius,
     supportedChannels: ['in_person'],
+    action: { type: 'talk_npc', npcId: placement.npcId },
   }));
 
   return [...statics, ...npcs];
@@ -301,31 +135,24 @@ export function getInteractableById(
   furniture?: readonly FurnitureItem[],
   timeSlot: TimeSlot = 'morning'
 ): InteractableDefinition | undefined {
-  if (NPC_INTERACTABLE_IDS.has(id)) {
+  if (isKnownNpcId(id)) {
     const placement = getNpcPresenceAtTime(id as NpcId, timeSlot);
     if (!placement) return undefined;
     return {
       id,
       location: placement.location,
       kind: 'npc',
+      iconKey: 'message',
       position: placement.position,
       interactionRadius: placement.interactionRadius,
       supportedChannels: ['in_person'],
+      action: { type: 'talk_npc', npcId: id },
     };
   }
 
-  const base = STATIC_INTERACTABLES.find((item) => item.id === id);
+  const base = getActiveContentRegistry().staticInteractablesById[id];
   if (!base) return undefined;
-  if (base.id === 'apt_newspaper_table' && furniture) {
-    const radioTable = furniture.find((f) => f.id === 'radio_table');
-    if (radioTable) {
-      return {
-        ...base,
-        position: { x: radioTable.x, z: radioTable.z },
-      };
-    }
-  }
-  return base;
+  return resolveDynamicPosition(base, furniture);
 }
 
 export function isWithinInteractionRange(
@@ -391,7 +218,7 @@ export function evaluateInteractionGate(
   );
 
   if (!interactable) {
-    if (NPC_INTERACTABLE_IDS.has(params.interactableId)) {
+    if (isKnownNpcId(params.interactableId)) {
       return { allowed: false, reason: 'not_present' };
     }
     return { allowed: false, reason: 'unknown_interactable' };

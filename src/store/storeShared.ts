@@ -1,8 +1,4 @@
-import ammHassanRaw from '../../content/dialogue/pools/amm_hassan.json';
-import madameAminaRaw from '../../content/dialogue/pools/madame_amina.json';
-import moallemAbdoRaw from '../../content/dialogue/pools/moallem_abdo.json';
-import nadiaRaw from '../../content/dialogue/pools/nadia.json';
-import ummIbrahimRaw from '../../content/dialogue/pools/umm_ibrahim.json';
+import { getActiveContentRegistry } from '../sim/contentRegistry';
 import storyletsRaw from '../../content/dialogue/storylets/neighborhood_storylets.json';
 import furnitureShopRaw from '../../content/items/furniture_shop.json';
 import officeContentRaw from '../../content/jobs/office_dossiers.json';
@@ -14,7 +10,6 @@ import type { ByokSettings } from '../narrative/byokRealizer';
 import type { InkSceneRunner } from '../narrative/inkRunner';
 import {
   type DialoguePool,
-  DialoguePoolSchema,
   FurnitureShopCatalogSchema,
   JobCatalogSchema,
   NewspaperContentSchema,
@@ -89,19 +84,28 @@ export type StoreSet = (
 ) => void;
 export type StoreGet = () => GameStoreState;
 
-export const moallemAbdoPool = DialoguePoolSchema.parse(moallemAbdoRaw);
-export const ummIbrahimPool = DialoguePoolSchema.parse(ummIbrahimRaw);
-export const ammHassanPool = DialoguePoolSchema.parse(ammHassanRaw);
-export const madameAminaPool = DialoguePoolSchema.parse(madameAminaRaw);
-export const nadiaPool = DialoguePoolSchema.parse(nadiaRaw);
-
-export const npcDialoguePools: Record<NpcId, DialoguePool> = {
-  moallem_abdo: moallemAbdoPool,
-  umm_ibrahim: ummIbrahimPool,
-  amm_hassan: ammHassanPool,
-  madame_amina: madameAminaPool,
-  nadia: nadiaPool,
-};
+/**
+ * Live proxy over ContentRegistry dialogue pools (auto-discovered from
+ * content/dialogue/pools/*.json + active mod patches).
+ */
+export const npcDialoguePools: Record<NpcId, DialoguePool> = new Proxy(
+  {} as Record<NpcId, DialoguePool>,
+  {
+    get(_target, prop: string | symbol) {
+      if (typeof prop !== 'string') return undefined;
+      return getActiveContentRegistry().dialoguePoolsByNpcId[prop];
+    },
+    ownKeys() {
+      return Object.keys(getActiveContentRegistry().dialoguePoolsByNpcId);
+    },
+    getOwnPropertyDescriptor(_target, prop: string | symbol) {
+      if (typeof prop !== 'string') return undefined;
+      const val = getActiveContentRegistry().dialoguePoolsByNpcId[prop];
+      if (!val) return undefined;
+      return { configurable: true, enumerable: true, value: val };
+    },
+  }
+);
 
 export const neighborhoodStorylets = StoryletCatalogSchema.parse(storyletsRaw);
 export const starterJobsCatalog: JobDefinition[] =
@@ -116,39 +120,6 @@ export const wardrobeAndBarbersCatalog: WardrobeAndBarbersCatalog =
   WardrobeAndBarbersCatalogSchema.parse(wardrobeAndBarbersRaw);
 
 export const storeSeq = { notice: 1, event: 1 };
-
-// Active ephemeral runtime handles (never serialized into Dexie saves)
-export const NPC_INTRO_SELF_FLAGS: Partial<Record<NpcId, readonly string[]>> = {
-  moallem_abdo: ['met_moallem_abdo'],
-  amm_hassan: ['met_amm_hassan_intro'],
-  nadia: ['met_nadia'],
-  madame_amina: ['met_madame_amina'],
-};
-
-export const NPC_FORMAL_NAMES: Record<NpcId, { ar: string; en: string }> = {
-  moallem_abdo: { ar: 'المعلم عبده', en: 'Moallem Abdo' },
-  umm_ibrahim: { ar: 'أم إبراهيم', en: 'Umm Ibrahim' },
-  amm_hassan: { ar: 'عم حسن', en: 'Amm Hassan' },
-  madame_amina: { ar: 'الست أمينة', en: 'Madame Amina' },
-  nadia: { ar: 'نادية', en: 'Nadia' },
-};
-
-export const LOCKED_INTERIOR_NOTICES: Partial<
-  Record<LocationId, { ar: string; en: string }>
-> = {
-  hara_room: {
-    ar: 'باب الغرفة مغلق — لا تملك أو تستأجر غرفة في حارة السيدة زينب حالياً.',
-    en: 'The room door is locked — you do not currently lease or own a room in El-Sayeda Zeinab.',
-  },
-  apartment: {
-    ar: 'باب الشقة مغلق — لم تستأجر أو تشتري شقة في حي الأفندية بعد. تصفّح إعلانات العقارات في الجورنال.',
-    en: 'The flat door is locked — you have not leased or bought an Effendiya apartment yet. Check the Newspaper property listings.',
-  },
-  villa_salon: {
-    ar: 'باب صالون الفيلا مغلق — لم تستأجر أو تشتري فيلا في الزمالك بعد.',
-    en: 'The villa salon doors are locked — you have not leased or bought a Zamalek villa yet.',
-  },
-};
 
 export function resolveVocativeAddressForNpc(params: {
   socialTitle: SocialTitleDefinition;

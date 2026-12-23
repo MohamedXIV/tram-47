@@ -12,14 +12,7 @@ export const SAVE_SCHEMA_VERSION = 3;
 export const MANUAL_SAVE_SLOT_IDS: readonly SaveSlotId[] = [1, 2, 3] as const;
 
 export const FurnitureItemSchema = z.object({
-  id: z.enum([
-    'radio_table',
-    'armchair',
-    'rug',
-    'brass_lamp',
-    'bookshelf',
-    'gramophone',
-  ]),
+  id: z.string().min(1),
   x: z.number().finite(),
   z: z.number().finite(),
 });

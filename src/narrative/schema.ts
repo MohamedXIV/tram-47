@@ -9,15 +9,7 @@ export const DistrictIdSchema = z.enum([
   'garden_city_zamalek',
 ]);
 
-export const LocationSchema = z.enum([
-  'hara_alley',
-  'hara_room',
-  'street',
-  'staircase',
-  'apartment',
-  'villa_garden',
-  'villa_salon',
-]);
+export const LocationSchema = z.string().min(1);
 
 export const TimeSlotSchema = z.enum([
   'morning',
@@ -287,7 +279,7 @@ export const FurnitureShopCatalogSchema = z.object({
   items: z
     .array(
       z.object({
-        id: z.enum(['brass_lamp', 'bookshelf', 'gramophone']),
+        id: z.string().min(1),
         pricePiasters: z.number().int().positive(),
         defaultX: z.number().finite(),
         defaultZ: z.number().finite(),

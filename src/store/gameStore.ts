@@ -25,12 +25,8 @@ import {
 } from './storeShared';
 
 export {
-  ammHassanPool,
   extractSimulationState,
   furnitureShopCatalog,
-  madameAminaPool,
-  moallemAbdoPool,
-  nadiaPool,
   neighborhoodStorylets,
   newspaperContent,
   npcDialoguePools,
@@ -38,7 +34,6 @@ export {
   propertyCatalog,
   resolveVocativeAddressForNpc,
   starterJobsCatalog,
-  ummIbrahimPool,
   wardrobeAndBarbersCatalog,
   type GameStoreState,
 } from './storeShared';

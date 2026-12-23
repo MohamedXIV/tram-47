@@ -1,3 +1,4 @@
+import { getActiveContentRegistry, type NamedActorRecord } from './contentRegistry';
 import type { DistrictId } from './propertyMarket';
 import type { WayfindingPlaceId } from './knowledge';
 import type { BilingualText, LocationId, NpcId, TimeSlot } from './types';
@@ -6,15 +7,8 @@ import type { ActorRuleProfile } from './rules/types';
 /**
  * D-14: 3-Tier Composed Cast (Composition over Inheritance)
  *
- * Every character in 1947 Cairo is a composed ActorEntity rather than a rigid
- * class hierarchy:
- *  - Core NPCs: full LifeMatrix + deep memory + authored Ink/Storylet scenes.
- *  - Secondary NPCs: district anchors (bawwab, ahwagy, tram conductor, broker)
- *    with broad transit/local knowledge.
- *  - Generated Background NPCs: deterministic modular paper-doll passersby
- *    seeded by (day, timeSlot, location) with realistic home/work district
- *    familiarity. They stay lightweight & recyclable, and can be promoted
- *    to Secondary or Core purely by attaching components.
+ * Pure data-driven actor engine reading named actors and background templates
+ * from ContentRegistry (`content/npcs/cairo_cast.json` + active mod patches).
  */
 
 export type ActorTier = 'core' | 'secondary' | 'background';
@@ -79,433 +73,85 @@ export interface ActorEntity {
   components: ActorComponents;
 }
 
-export type SecondaryAnchorId = 'usta_mahmoud' | 'sayed_effendi';
+export type SecondaryAnchorId = string;
 export type NamedActorId = NpcId | SecondaryAnchorId;
 
-export const NAMED_CAST_ACTORS: Record<NamedActorId, ActorEntity> = {
-  nadia: {
-    id: 'nadia',
-    tier: 'core',
-    appearance: {
-      archetype: 'lady_modern',
-      headVariant: 'head_nadia_01',
-      bodyVariant: 'coat_1947_tailored',
-      hatVariant: 'none',
-      paletteHint: 'warm_cream_navy',
-    },
+function toActorEntity(record: NamedActorRecord): ActorEntity {
+  return {
+    id: record.id,
+    tier: record.tier,
+    appearance: { ...record.appearance },
     identity: {
-      observableDescriptor: {
-        ar: 'شابة تقرأ كتاباً عند المحطة',
-        en: 'Young Woman Reading at the Stop',
-      },
-      knownFullLabel: { ar: 'نادية', en: 'Nadia' },
-      roleLabel: { ar: 'أمينة مكتبة وجارة', en: 'Librarian & Commuter' },
+      observableDescriptor: { ...record.identity.observableDescriptor },
+      knownFullLabel: { ...record.identity.knownFullLabel },
+      roleLabel: { ...record.identity.roleLabel },
     },
     knowledgeProfile: {
-      homeDistrict: 'effendiya_tram47',
-      workDistrict: 'abdeen_downtown',
-      familiarDistricts: ['effendiya_tram47', 'abdeen_downtown', 'garden_city_zamalek'],
+      homeDistrict: record.knowledgeProfile.homeDistrict as DistrictId,
+      workDistrict: record.knowledgeProfile.workDistrict as DistrictId,
+      familiarDistricts: [...record.knowledgeProfile.familiarDistricts] as DistrictId[],
       knownTransitPlaces: [
-        'street',
-        'office_archives',
-        'office_accounts',
-        'office_press',
-        'villa_garden',
-      ],
-      knownLocalPlaces: ['street', 'staircase', 'office_press', 'office_archives'],
-    },
-    components: {
-      lifeMatrix: { enabled: true, autonomyWeight: 1.0 },
-    },
-  },
-  madame_amina: {
-    id: 'madame_amina',
-    tier: 'core',
-    appearance: {
-      archetype: 'lady_modern',
-      headVariant: 'head_amina_01',
-      bodyVariant: 'dress_1947_bourgeois',
-      hatVariant: 'none',
-      paletteHint: 'burgundy_pearl',
-    },
-    identity: {
-      observableDescriptor: {
-        ar: 'سيدة أنيقة على السلم',
-        en: 'Well-Dressed Lady on the Landing',
-      },
-      knownFullLabel: { ar: 'مدام أمينة', en: 'Madame Amina' },
-      roleLabel: { ar: 'جارة الدور الثاني', en: 'Second-Floor Neighbor' },
-    },
-    knowledgeProfile: {
-      homeDistrict: 'effendiya_tram47',
-      workDistrict: 'garden_city_zamalek',
-      familiarDistricts: ['effendiya_tram47', 'garden_city_zamalek', 'abdeen_downtown'],
-      knownTransitPlaces: [
-        'street',
-        'villa_garden',
-        'zamalek_furnishings',
-        'office_accounts',
-      ],
+        ...record.knowledgeProfile.knownTransitPlaces,
+      ] as WayfindingPlaceId[],
       knownLocalPlaces: [
-        'staircase',
-        'apartment',
-        'zamalek_furnishings',
-        'villa_garden',
-        'villa_salon',
-      ],
+        ...record.knowledgeProfile.knownLocalPlaces,
+      ] as WayfindingPlaceId[],
     },
     components: {
-      lifeMatrix: { enabled: true, autonomyWeight: 0.95 },
+      ...(record.components.lifeMatrix
+        ? { lifeMatrix: { ...record.components.lifeMatrix } }
+        : {}),
+      ...(record.components.districtAnchor
+        ? { districtAnchor: { ...record.components.districtAnchor } }
+        : {}),
     },
-  },
-  amm_hassan: {
-    id: 'amm_hassan',
-    tier: 'core',
-    appearance: {
-      archetype: 'baladi',
-      headVariant: 'head_hassan_01',
-      bodyVariant: 'galabeya_coat_bawwab',
-      hatVariant: 'galabeya_cap',
-      paletteHint: 'slate_indigo_ochre',
+  };
+}
+
+/**
+ * Dynamic view of all named actors in the active ContentRegistry.
+ */
+export function getAllNamedActors(): Record<string, ActorEntity> {
+  const registry = getActiveContentRegistry();
+  const out: Record<string, ActorEntity> = {};
+  for (const [id, rec] of Object.entries(registry.namedActorsById)) {
+    out[id] = toActorEntity(rec);
+  }
+  return out;
+}
+
+/**
+ * Backwards-compatible proxy exposing NAMED_CAST_ACTORS backed live by ContentRegistry.
+ */
+export const NAMED_CAST_ACTORS: Record<string, ActorEntity> = new Proxy(
+  {} as Record<string, ActorEntity>,
+  {
+    get(_target, prop: string | symbol) {
+      if (typeof prop !== 'string') return undefined;
+      return getNamedActor(prop);
     },
-    identity: {
-      observableDescriptor: {
-        ar: 'البواب عند مدخل العمارة',
-        en: 'The Building Doorman',
-      },
-      knownFullLabel: { ar: 'عم حسن (البواب)', en: 'Amm Hassan (Doorman)' },
-      roleLabel: { ar: 'بواب عمارة الأفندية', en: 'Effendiya Building Bawwab' },
+    ownKeys() {
+      return Object.keys(getActiveContentRegistry().namedActorsById);
     },
-    knowledgeProfile: {
-      homeDistrict: 'effendiya_tram47',
-      workDistrict: 'effendiya_tram47',
-      familiarDistricts: ['effendiya_tram47', 'abdeen_downtown', 'sayeda_zeinab'],
-      knownTransitPlaces: [
-        'street',
-        'hara_alley',
-        'office_archives',
-        'office_accounts',
-        'office_press',
-        'zamalek_furnishings',
-        'villa_garden',
-      ],
-      knownLocalPlaces: [
-        'street',
-        'staircase',
-        'apartment',
-        'office_archives',
-        'office_accounts',
-        'zamalek_furnishings',
-      ],
+    getOwnPropertyDescriptor(_target, prop: string | symbol) {
+      if (typeof prop !== 'string') return undefined;
+      const actor = getNamedActor(prop);
+      if (!actor) return undefined;
+      return { configurable: true, enumerable: true, value: actor };
     },
-    components: {
-      lifeMatrix: { enabled: true, autonomyWeight: 0.9 },
-      districtAnchor: { location: 'street', role: 'bawwab' },
-    },
-  },
-  moallem_abdo: {
-    id: 'moallem_abdo',
-    tier: 'secondary',
-    appearance: {
-      archetype: 'baladi',
-      headVariant: 'head_abdo_01',
-      bodyVariant: 'galabeya_vest_ahwagy',
-      hatVariant: 'galabeya_cap',
-      paletteHint: 'brass_umber',
-    },
-    identity: {
-      observableDescriptor: {
-        ar: 'صاحب القهوة البلدي',
-        en: 'The Local Ahwa Proprietor',
-      },
-      knownFullLabel: { ar: 'المعلم عبده', en: 'Moallem Abdo' },
-      roleLabel: { ar: 'صاحب قهوة الحارة', en: 'Hara Ahwa Proprietor' },
-    },
-    knowledgeProfile: {
-      homeDistrict: 'sayeda_zeinab',
-      workDistrict: 'sayeda_zeinab',
-      familiarDistricts: ['sayeda_zeinab', 'effendiya_tram47', 'abdeen_downtown'],
-      knownTransitPlaces: [
-        'hara_alley',
-        'street',
-        'office_archives',
-        'office_accounts',
-        'office_press',
-        'zamalek_furnishings',
-      ],
-      knownLocalPlaces: ['hara_alley', 'hara_room', 'street'],
-    },
-    components: {
-      lifeMatrix: { enabled: true, autonomyWeight: 0.7 },
-      districtAnchor: { location: 'hara_alley', role: 'ahwagy' },
-    },
-  },
-  umm_ibrahim: {
-    id: 'umm_ibrahim',
-    tier: 'secondary',
-    appearance: {
-      archetype: 'lady_traditional',
-      headVariant: 'head_umm_ibrahim_01',
-      bodyVariant: 'melaya_traditional_1947',
-      hatVariant: 'headscarf',
-      paletteHint: 'charcoal_rose',
-    },
-    identity: {
-      observableDescriptor: {
-        ar: 'سيدة من أهل الحارة',
-        en: 'A Woman from the Alley',
-      },
-      knownFullLabel: { ar: 'أم إبراهيم', en: 'Umm Ibrahim' },
-      roleLabel: { ar: 'جارة الحارة', en: 'Alley Neighbor' },
-    },
-    knowledgeProfile: {
-      homeDistrict: 'sayeda_zeinab',
-      workDistrict: 'sayeda_zeinab',
-      familiarDistricts: ['sayeda_zeinab'],
-      knownTransitPlaces: ['hara_alley', 'street'],
-      knownLocalPlaces: ['hara_alley', 'hara_room'],
-    },
-    components: {
-      lifeMatrix: { enabled: true, autonomyWeight: 0.65 },
-      districtAnchor: { location: 'hara_alley', role: 'neighbor_elder' },
-    },
-  },
-  usta_mahmoud: {
-    id: 'usta_mahmoud',
-    tier: 'secondary',
-    appearance: {
-      archetype: 'worker',
-      headVariant: 'head_conductor_01',
-      bodyVariant: 'tram_uniform_1947',
-      hatVariant: 'tarboush',
-      paletteHint: 'navy_brass',
-    },
-    identity: {
-      observableDescriptor: {
-        ar: 'كمساري ترام ٤٧',
-        en: 'Tram 47 Conductor',
-      },
-      knownFullLabel: { ar: 'الأسطى محمود (الكمساري)', en: 'Usta Mahmoud (Conductor)' },
-      roleLabel: { ar: 'كمساري خط ترام ٤٧', en: 'Tram 47 Line Conductor' },
-    },
-    knowledgeProfile: {
-      homeDistrict: 'bulaq',
-      workDistrict: 'effendiya_tram47',
-      familiarDistricts: [
-        'effendiya_tram47',
-        'abdeen_downtown',
-        'sayeda_zeinab',
-        'garden_city_zamalek',
-        'bulaq',
-      ],
-      knownTransitPlaces: [
-        'hara_alley',
-        'street',
-        'office_archives',
-        'office_accounts',
-        'office_press',
-        'zamalek_furnishings',
-        'villa_garden',
-      ],
-      knownLocalPlaces: ['street', 'office_archives', 'office_press'],
-    },
-    components: {
-      lifeMatrix: { enabled: true, autonomyWeight: 0.75 },
-      districtAnchor: { location: 'street', role: 'conductor' },
-    },
-  },
-  sayed_effendi: {
-    id: 'sayed_effendi',
-    tier: 'secondary',
-    appearance: {
-      archetype: 'effendi',
-      headVariant: 'head_broker_01',
-      bodyVariant: 'suit_linen_1947',
-      hatVariant: 'tarboush',
-      paletteHint: 'sand_espresso',
-    },
-    identity: {
-      observableDescriptor: {
-        ar: 'أفندي يحمل ملفات عقارية',
-        en: 'Effendi Carrying Property Dossiers',
-      },
-      knownFullLabel: { ar: 'سيد أفندي (السمسار)', en: 'Sayed Effendi (Broker)' },
-      roleLabel: { ar: 'سمسار عقارات القاهرة', en: 'Cairo Real-Estate Broker' },
-    },
-    knowledgeProfile: {
-      homeDistrict: 'abdeen_downtown',
-      workDistrict: 'garden_city_zamalek',
-      familiarDistricts: [
-        'abdeen_downtown',
-        'effendiya_tram47',
-        'garden_city_zamalek',
-        'abbasiya',
-      ],
-      knownTransitPlaces: [
-        'street',
-        'apartment',
-        'villa_garden',
-        'villa_salon',
-        'zamalek_furnishings',
-        'office_accounts',
-      ],
-      knownLocalPlaces: [
-        'apartment',
-        'villa_garden',
-        'villa_salon',
-        'zamalek_furnishings',
-        'office_accounts',
-      ],
-    },
-    components: {
-      lifeMatrix: { enabled: true, autonomyWeight: 0.7 },
-      districtAnchor: { location: 'villa_garden', role: 'broker' },
-    },
-  },
-};
+  }
+);
 
 export function getNamedActor(id: string): ActorEntity | undefined {
-  return (NAMED_CAST_ACTORS as Record<string, ActorEntity | undefined>)[id];
+  const rec = getActiveContentRegistry().namedActorsById[id];
+  return rec ? toActorEntity(rec) : undefined;
 }
 
 export function getActorsByTier(tier: ActorTier): ActorEntity[] {
-  return Object.values(NAMED_CAST_ACTORS).filter((actor) => actor.tier === tier);
+  return Object.values(getActiveContentRegistry().namedActorsById)
+    .filter((actor) => actor.tier === tier)
+    .map(toActorEntity);
 }
-
-interface BackgroundTemplate {
-  key: string;
-  appearance: ModularAppearanceComponent;
-  observableDescriptor: BilingualText;
-  knownFullLabel: BilingualText;
-  roleLabel: BilingualText;
-  homeDistrict: DistrictId;
-  workDistrict: DistrictId;
-  knownTransitPlaces: readonly WayfindingPlaceId[];
-  knownLocalPlaces: readonly WayfindingPlaceId[];
-}
-
-const BACKGROUND_TEMPLATES: readonly BackgroundTemplate[] = [
-  {
-    key: 'ministry_clerk',
-    appearance: {
-      archetype: 'effendi',
-      headVariant: 'bg_head_clerk',
-      bodyVariant: 'suit_wool_1947',
-      hatVariant: 'tarboush',
-      paletteHint: 'charcoal_ivory',
-    },
-    observableDescriptor: {
-      ar: 'موظف بالطربوش يسرع الخطى',
-      en: 'Tarboush-Wearing Clerk Hurrying By',
-    },
-    knownFullLabel: { ar: 'أحمد أفندي (موظف ديوان)', en: 'Ahmed Effendi (Ministry Clerk)' },
-    roleLabel: { ar: 'موظف حكومي', en: 'Government Clerk' },
-    homeDistrict: 'bulaq',
-    workDistrict: 'abdeen_downtown',
-    knownTransitPlaces: ['street', 'office_archives', 'office_accounts'],
-    knownLocalPlaces: ['office_archives'],
-  },
-  {
-    key: 'market_vendor',
-    appearance: {
-      archetype: 'baladi',
-      headVariant: 'bg_head_vendor',
-      bodyVariant: 'galabeya_everyday',
-      hatVariant: 'galabeya_cap',
-      paletteHint: 'ochre_linen',
-    },
-    observableDescriptor: {
-      ar: 'بائع خضار يجر عربته',
-      en: 'Produce Vendor Pushing a Cart',
-    },
-    knownFullLabel: { ar: 'العم سلامة (بائع السوق)', en: 'Amm Salama (Market Vendor)' },
-    roleLabel: { ar: 'بائع بالسوق', en: 'Market Vendor' },
-    homeDistrict: 'sayeda_zeinab',
-    workDistrict: 'sayeda_zeinab',
-    knownTransitPlaces: ['hara_alley', 'street'],
-    knownLocalPlaces: ['hara_alley', 'hara_room'],
-  },
-  {
-    key: 'university_student',
-    appearance: {
-      archetype: 'effendi',
-      headVariant: 'bg_head_student',
-      bodyVariant: 'jacket_student_1947',
-      hatVariant: 'tarboush',
-      paletteHint: 'navy_cream',
-    },
-    observableDescriptor: {
-      ar: 'طالب جامعي يحمل كتباً تحت إبطه',
-      en: 'University Student Carrying Books',
-    },
-    knownFullLabel: { ar: 'طارق (طالب بجامعة فؤاد)', en: 'Tarek (Fouad I Univ. Student)' },
-    roleLabel: { ar: 'طالب جامعي', en: 'University Student' },
-    homeDistrict: 'effendiya_tram47',
-    workDistrict: 'abdeen_downtown',
-    knownTransitPlaces: ['street', 'office_press', 'villa_garden'],
-    knownLocalPlaces: ['street', 'office_press'],
-  },
-  {
-    key: 'zamalek_shopper',
-    appearance: {
-      archetype: 'lady_modern',
-      headVariant: 'bg_head_lady',
-      bodyVariant: 'coat_afternoon_1947',
-      hatVariant: 'none',
-      paletteHint: 'sage_pearl',
-    },
-    observableDescriptor: {
-      ar: 'سيدة تحمل حقيبة تسوق أنيقة',
-      en: 'Lady Carrying a Neat Shopping Bag',
-    },
-    knownFullLabel: { ar: 'مدام سعاد', en: 'Madame Souad' },
-    roleLabel: { ar: 'ساكنة بالزمالك', en: 'Zamalek Resident' },
-    homeDistrict: 'garden_city_zamalek',
-    workDistrict: 'garden_city_zamalek',
-    knownTransitPlaces: ['villa_garden', 'zamalek_furnishings', 'street'],
-    knownLocalPlaces: ['villa_garden', 'zamalek_furnishings'],
-  },
-  {
-    key: 'courier_boy',
-    appearance: {
-      archetype: 'worker',
-      headVariant: 'bg_head_courier',
-      bodyVariant: 'shirt_vest_courier',
-      hatVariant: 'none',
-      paletteHint: 'khaki_brown',
-    },
-    observableDescriptor: {
-      ar: 'ساعي بريد يمشي بسرعة',
-      en: 'Postman Walking Briskly',
-    },
-    knownFullLabel: { ar: 'فوزي (ساعي البريد)', en: 'Fawzy (Mail Courier)' },
-    roleLabel: { ar: 'ساعي بريد', en: 'Mail Courier' },
-    homeDistrict: 'sayeda_zeinab',
-    workDistrict: 'abdeen_downtown',
-    knownTransitPlaces: ['hara_alley', 'street', 'office_archives', 'office_accounts', 'office_press'],
-    knownLocalPlaces: ['street', 'office_archives', 'office_accounts'],
-  },
-  {
-    key: 'heliopolis_visitor',
-    appearance: {
-      archetype: 'effendi',
-      headVariant: 'bg_head_visitor',
-      bodyVariant: 'suit_summer_1947',
-      hatVariant: 'tarboush',
-      paletteHint: 'ivory_slate',
-    },
-    observableDescriptor: {
-      ar: 'عابر سبيل يبدو غريباً عن الحي',
-      en: 'Passerby Who Looks Unfamiliar with the Street',
-    },
-    knownFullLabel: { ar: 'زائر من العباسية', en: 'Visitor from Abbasiya' },
-    roleLabel: { ar: 'زائر عابر', en: 'Passing Visitor' },
-    homeDistrict: 'abbasiya',
-    workDistrict: 'abbasiya',
-    knownTransitPlaces: [],
-    knownLocalPlaces: [],
-  },
-];
 
 function hashString(input: string): number {
   let hash = 2166136261;
@@ -515,12 +161,6 @@ function hashString(input: string): number {
   }
   return hash >>> 0;
 }
-
-const EXTERIOR_LOCATIONS = new Set<LocationId>([
-  'hara_alley',
-  'street',
-  'villa_garden',
-]);
 
 /**
  * Generates deterministic, lightweight, recyclable Background NPCs for exterior
@@ -532,24 +172,33 @@ export function generateBackgroundNpcsForLocation(
   location: LocationId,
   count = 2
 ): ActorEntity[] {
-  if (!EXTERIOR_LOCATIONS.has(location) || timeSlot === 'night') {
+  const registry = getActiveContentRegistry();
+  if (
+    !registry.exteriorLocationIds.has(location) ||
+    timeSlot === 'night' ||
+    registry.backgroundTemplates.length === 0
+  ) {
     return [];
   }
 
-  const clampedCount = Math.max(1, Math.min(count, 3));
+  const templates = registry.backgroundTemplates;
+  const clampedCount = Math.max(1, Math.min(count, Math.min(3, templates.length)));
   const seed = hashString(`${day}:${timeSlot}:${location}`);
   const picked: ActorEntity[] = [];
   const usedIndices = new Set<number>();
 
   for (let i = 0; i < clampedCount; i += 1) {
-    let idx = (seed + i * 7) % BACKGROUND_TEMPLATES.length;
+    let idx = (seed + i * 7) % templates.length;
     while (usedIndices.has(idx)) {
-      idx = (idx + 1) % BACKGROUND_TEMPLATES.length;
+      idx = (idx + 1) % templates.length;
     }
     usedIndices.add(idx);
-    const tpl = BACKGROUND_TEMPLATES[idx];
+    const tpl = templates[idx];
     const familiarDistricts = Array.from(
-      new Set<DistrictId>([tpl.homeDistrict, tpl.workDistrict])
+      new Set<DistrictId>([
+        tpl.homeDistrict as DistrictId,
+        tpl.workDistrict as DistrictId,
+      ])
     );
 
     picked.push({
@@ -562,11 +211,11 @@ export function generateBackgroundNpcsForLocation(
         roleLabel: { ...tpl.roleLabel },
       },
       knowledgeProfile: {
-        homeDistrict: tpl.homeDistrict,
-        workDistrict: tpl.workDistrict,
+        homeDistrict: tpl.homeDistrict as DistrictId,
+        workDistrict: tpl.workDistrict as DistrictId,
         familiarDistricts,
-        knownTransitPlaces: [...tpl.knownTransitPlaces],
-        knownLocalPlaces: [...tpl.knownLocalPlaces],
+        knownTransitPlaces: [...tpl.knownTransitPlaces] as WayfindingPlaceId[],
+        knownLocalPlaces: [...tpl.knownLocalPlaces] as WayfindingPlaceId[],
       },
       components: {
         recyclable: {
