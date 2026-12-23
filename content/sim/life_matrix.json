@@ -1,0 +1,211 @@
+{
+  "schemaVersion": "1.0.0",
+  "defaultGoalRotation": [
+    {
+      "mood": "warm",
+      "goal": {
+        "ar": "قضاء مشاوير يومية هادئة في شوارع القاهرة.",
+        "en": "Going about quiet daily errands across Cairo."
+      },
+      "busySlot": "work",
+      "busyActivity": {
+        "ar": "منشغل بأمور العمل اليومية.",
+        "en": "Occupied with daily work errands."
+      }
+    }
+  ],
+  "goalRotations": {
+    "nadia": [
+      {
+        "mood": "focused",
+        "goal": {
+          "ar": "فهرسة مجلدات قديمة في مكتبة الديوان قبل الظهر.",
+          "en": "Cataloguing rare volumes at the ministry library before noon."
+        },
+        "busySlot": "commute",
+        "busyActivity": {
+          "ar": "تراجع ملاحظات الفهرسة قبل وصول الترام.",
+          "en": "Reviewing catalogue notes before the tram arrives."
+        }
+      },
+      {
+        "mood": "preoccupied",
+        "goal": {
+          "ar": "زيارة خالتها المريضة في الزمالك بعد الشغل.",
+          "en": "Visiting her unwell aunt in Zamalek after work."
+        },
+        "busySlot": "evening",
+        "busyActivity": {
+          "ar": "تستعد للخروج بسرعة لحق الترام.",
+          "en": "Hurrying to catch the evening tram."
+        }
+      },
+      {
+        "mood": "warm",
+        "goal": {
+          "ar": "شراء رواية جديدة من مكتبة وسط البلد.",
+          "en": "Picking up a new novel from a downtown bookshop."
+        },
+        "busySlot": "morning",
+        "busyActivity": {
+          "ar": "تقرأ مقالاً نقدياً بهدوء عند المحطة.",
+          "en": "Quietly reading a literary review at the stop."
+        }
+      }
+    ],
+    "madame_amina": [
+      {
+        "mood": "preoccupied",
+        "goal": {
+          "ar": "متابعة إصلاح مصباح السلم مع المالك.",
+          "en": "Following up with the landlord on the staircase lamp repair."
+        },
+        "busySlot": "morning",
+        "busyActivity": {
+          "ar": "تكتب مذكرة قصيرة لصاحب العمارة.",
+          "en": "Writing a brisk note to the building owner."
+        }
+      },
+      {
+        "mood": "warm",
+        "goal": {
+          "ar": "تحضير شاي النعناع لاستقبال قريبتها في العصر.",
+          "en": "Preparing mint tea for an afternoon family visit."
+        },
+        "busySlot": "evening",
+        "busyActivity": {
+          "ar": "ترتب صينية الشاي على البسطة.",
+          "en": "Arranging the tea tray on the landing."
+        }
+      }
+    ],
+    "amm_hassan": [
+      {
+        "mood": "focused",
+        "goal": {
+          "ar": "تلميع نحاس باب العمارة وفرز جوابات البريد.",
+          "en": "Polishing the brass door fittings and sorting the morning mail."
+        },
+        "busySlot": "morning",
+        "busyActivity": {
+          "ar": "يفرز مظاريف السكان بتركيز.",
+          "en": "Sorting tenant envelopes with focus."
+        }
+      },
+      {
+        "mood": "tired",
+        "goal": {
+          "ar": "تحصيل إيصالات المياه والكهرباء من الأدوار العليا.",
+          "en": "Collecting utility receipts from the upper floors."
+        },
+        "busySlot": "work",
+        "busyActivity": {
+          "ar": "يراجع دفتر الإيصالات على كرسيه.",
+          "en": "Checking the receipt ledger on his stool."
+        }
+      }
+    ],
+    "moallem_abdo": [
+      {
+        "mood": "focused",
+        "goal": {
+          "ar": "الاتفاق مع مورد البن على تسعيرة الأسبوع.",
+          "en": "Negotiating this week’s coffee bean price with the supplier."
+        },
+        "busySlot": "morning",
+        "busyActivity": {
+          "ar": "يفحص شوال البن الجديد أمام القهوة.",
+          "en": "Inspecting a fresh sack of coffee beans outside the ahwa."
+        }
+      },
+      {
+        "mood": "warm",
+        "goal": {
+          "ar": "تجهيز راديو القهوة لسهرة أم كلثوم.",
+          "en": "Tuning the ahwa radio for the evening broadcast."
+        },
+        "busySlot": "evening",
+        "busyActivity": {
+          "ar": "يضبط إبرة الراديو ويصب الشاي للزبائن.",
+          "en": "Tuning the radio dial and pouring tea for regulars."
+        }
+      }
+    ],
+    "umm_ibrahim": [
+      {
+        "mood": "focused",
+        "goal": {
+          "ar": "شراء مستلزمات البيت من سوق السيدة زينب بدري.",
+          "en": "Buying household groceries early at Sayeda Zeinab market."
+        },
+        "busySlot": "morning",
+        "busyActivity": {
+          "ar": "تتفقد قفة السوق قبل المشي.",
+          "en": "Checking her market basket before heading out."
+        }
+      },
+      {
+        "mood": "preoccupied",
+        "goal": {
+          "ar": "متابعة أخبار ابنها في طنطا من مكتب البريد.",
+          "en": "Checking the post office for news from her son in Tanta."
+        },
+        "busySlot": "evening",
+        "busyActivity": {
+          "ar": "تنتظر خطاباً عند عتبة البيت.",
+          "en": "Waiting for a letter by the doorstep."
+        }
+      }
+    ]
+  },
+  "offscreenBeats": [
+    {
+      "slot": "morning",
+      "location": "hara_alley",
+      "actors": ["moallem_abdo", "umm_ibrahim"],
+      "summary": {
+        "ar": "المعلم عبده وأم إبراهيم تناقشا في أسعار السكر والبن في سوق السيدة زينب.",
+        "en": "Moallem Abdo and Umm Ibrahim compared sugar and coffee prices in Sayeda Zeinab."
+      },
+      "proposition": "hara_market_prices_discussed",
+      "propositionValue": "sugar_prices_high",
+      "relationshipDelta": { "familiarity": 2, "trust": 1 }
+    },
+    {
+      "slot": "commute",
+      "location": "street",
+      "actors": ["amm_hassan", "nadia"],
+      "summary": {
+        "ar": "عم حسن سلّم نادية جواباً وصل لها قبل ما تركب ترام ٤٧.",
+        "en": "Amm Hassan handed Nadia an envelope before she boarded Tram 47."
+      },
+      "proposition": "nadia_received_morning_mail",
+      "propositionValue": "delivered_by_amm_hassan",
+      "relationshipDelta": { "familiarity": 2, "respect": 2 }
+    },
+    {
+      "slot": "work",
+      "location": "street",
+      "actors": ["amm_hassan", "madame_amina"],
+      "summary": {
+        "ar": "مدام أمينة وعم حسن اتفقا على موعد إصلاح لمبة السلم النحاسية.",
+        "en": "Madame Amina and Amm Hassan agreed on when to fix the brass staircase lamp."
+      },
+      "proposition": "staircase_lamp_repair_scheduled",
+      "propositionValue": "agreed_by_neighbors",
+      "relationshipDelta": { "familiarity": 2, "trust": 2 }
+    },
+    {
+      "slot": "evening",
+      "location": "staircase",
+      "actors": ["madame_amina", "nadia"],
+      "summary": {
+        "ar": "مدام أمينة ونادية تبادلتا أخبار الكتب وجيران العمارة على البسطة.",
+        "en": "Madame Amina and Nadia exchanged book notes and building news on the landing."
+      },
+      "proposition": "staircase_evening_chat",
+      "propositionValue": "shared_book_recommendation",
+      "relationshipDelta": { "familiarity": 3, "affection": 2 }
+    }
+  ]
+}
