@@ -6,17 +6,17 @@ import {
   Building2,
   Clock,
   Footprints,
+  Home,
   Languages,
   MessageCircle,
   Moon,
   Newspaper,
   Save,
+  Scissors,
   Settings,
   ShoppingBag,
   Store,
   SunMoon,
-  Home,
-  Scissors,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -139,7 +139,14 @@ export function Hud({ controller }: HudProps) {
     : undefined;
 
   const dayText = isAr ? toArabicDigits(day) : String(day);
-  const energyText = isAr ? toArabicDigits(energy) : String(energy);
+  const clampedEnergy = Math.max(0, Math.min(100, Math.round(energy)));
+  const energyText = isAr ? toArabicDigits(clampedEnergy) : String(clampedEnergy);
+  const energyTone =
+    clampedEnergy >= 60
+      ? 'energy-high'
+      : clampedEnergy >= 30
+        ? 'energy-mid'
+        : 'energy-low';
 
   const renderInteractablePrompt = (id: InteractableId) => {
     const def = getInteractableById(id, furniture, timeSlot);
@@ -199,115 +206,139 @@ export function Hud({ controller }: HudProps) {
   return (
     <div className="hud-layer">
       <header className="hud-top">
-        <div className="hud-brand" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <div className="hud-brand">
           <button
             type="button"
             className="hud-portrait-btn"
             onClick={openRankSheet}
-            title={language === 'ar' ? 'ملف الشخصية والمظهر' : 'Character Dossier & Wardrobe'}
+            title={t.hud.portraitTooltip}
+            aria-label={t.hud.portraitTooltip}
           >
             <PlayerPortrait visuals={ruleSnapshot.resolvedVisuals} size="sm" />
           </button>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <div className="brand-row">
-            <span className="brand-title">{t.gameTitle}</span>
-            <span className="brand-sep" aria-hidden="true">
-              ·
-            </span>
-            <span className="brand-meta tabular-nums">
-              {t.hud.dayLabel} {dayText} ({formatShortDate(day, language)})
-            </span>
-          </div>
-          <div className="brand-meta tabular-nums">
-            <span>{locationLabel}</span>
-            <span aria-hidden="true"> · </span>
-            <span>{t.timeSlots[timeSlot]}</span>
-            <span aria-hidden="true"> · </span>
-            <span>{formatPiasters(piasters, language)}</span>
-            <span aria-hidden="true"> · </span>
-            <span>
-              {t.hud.energyLabel} {energyText}%
-            </span>
-            <span aria-hidden="true"> · </span>
-            <span>
-              {activeJob ? activeJob.title[language] : t.hud.unemployedLabel}
-            </span>
-            <span aria-hidden="true"> · </span>
-            <span className="hud-title-badge">{effectiveTitle.label[language]}</span>
-            {rentOverdue && (
-              <>
-                <span aria-hidden="true"> · </span>
-                <span className="meta-rent-due">{t.hud.rentDueBanner}</span>
-              </>
-            )}
-          </div>
+          <div className="hud-brand-copy">
+            <div className="brand-row">
+              <span className="brand-title">{t.gameTitle}</span>
+              <span className="brand-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="brand-meta tabular-nums">
+                {t.hud.dayLabel} {dayText} ({formatShortDate(day, language)})
+              </span>
+            </div>
+            <div className="brand-meta hud-meta-row tabular-nums">
+              <span>{locationLabel}</span>
+              <span aria-hidden="true">·</span>
+              <span>{t.timeSlots[timeSlot]}</span>
+              <span aria-hidden="true">·</span>
+              <span>{formatPiasters(piasters, language)}</span>
+              <span aria-hidden="true">·</span>
+              <span className="hud-energy-wrap">
+                <span>
+                  {t.hud.energyLabel} {energyText}%
+                </span>
+                <span className="hud-energy-bar" aria-hidden="true">
+                  <span
+                    className={`hud-energy-fill ${energyTone}`}
+                    style={{ width: `${clampedEnergy}%` }}
+                  />
+                </span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {activeJob ? activeJob.title[language] : t.hud.unemployedLabel}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="hud-title-badge">{effectiveTitle.label[language]}</span>
+              {rentOverdue && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="meta-rent-due">{t.hud.rentDueBanner}</span>
+                </>
+              )}
+            </div>
           </div>
         </div>
 
         <nav className="hud-controls" aria-label="Game controls">
-          {canFurnish && !worldLocked && (
+          <div className="hud-control-group">
+            {canFurnish && !worldLocked && (
+              <button
+                type="button"
+                className={`btn-chip ${furnishMode ? 'btn-active' : ''}`}
+                onClick={toggleFurnishMode}
+              >
+                <Armchair size={14} />
+                <span>
+                  {furnishMode ? t.actions.exitFurnish : t.actions.furnishMode}
+                </span>
+              </button>
+            )}
+
+            <button type="button" className="btn-chip" onClick={openRankSheet}>
+              <Award size={14} />
+              <span>{t.hud.dossierBtn}</span>
+            </button>
+
+            <button type="button" className="btn-chip" onClick={openBarberSalon}>
+              <Scissors size={14} />
+              <span>{t.hud.barberTailorBtn}</span>
+            </button>
+
+            <span className="hud-controls-sep" aria-hidden="true" />
+
+            <button type="button" className="btn-chip" onClick={openSaves}>
+              <Save size={14} />
+              <span>{t.actions.openSaves}</span>
+            </button>
+
+            <button type="button" className="btn-chip" onClick={openSettings}>
+              <Settings size={14} />
+              <span>{t.actions.openSettings}</span>
+            </button>
+
             <button
               type="button"
-              className={`btn-chip ${furnishMode ? 'btn-active' : ''}`}
-              onClick={toggleFurnishMode}
+              className="btn-chip hud-btn-icon-only"
+              onClick={toggleSoundMuted}
+              aria-label={soundMuted ? t.actions.unmuteSound : t.actions.muteSound}
+              title={soundMuted ? t.actions.unmuteSound : t.actions.muteSound}
             >
-              <Armchair size={14} />
-              <span>
-                {furnishMode ? t.actions.exitFurnish : t.actions.furnishMode}
-              </span>
+              {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
             </button>
-          )}
 
-          <button type="button" className="btn-chip" onClick={openRankSheet}>
-            <Award size={14} />
-            <span>{isAr ? 'ملف الشخصية' : 'Dossier'}</span>
-          </button>
+            <button
+              type="button"
+              className="btn-chip hud-btn-icon-only"
+              onClick={toggleVisualMode}
+              aria-label={
+                visualMode === 'monochrome'
+                  ? t.visualMode.monochrome
+                  : t.visualMode.color
+              }
+              title={
+                visualMode === 'monochrome'
+                  ? t.visualMode.monochrome
+                  : t.visualMode.color
+              }
+            >
+              <SunMoon size={14} />
+            </button>
 
-          <button type="button" className="btn-chip" onClick={openBarberSalon}>
-            <Scissors size={14} />
-            <span>{isAr ? 'الحلاق والخياط' : 'Barber & Tailor'}</span>
-          </button>
+            <button
+              type="button"
+              className="btn-chip"
+              onClick={toggleLanguage}
+            >
+              <Languages size={14} />
+              <span>{t.actions.switchLang}</span>
+            </button>
 
-          <button type="button" className="btn-chip" onClick={openMainMenu}>
-            <Home size={14} />
-            <span>{isAr ? 'القائمة' : 'Menu'}</span>
-          </button>
-
-          <button type="button" className="btn-chip" onClick={openSaves}>
-            <Save size={14} />
-            <span>{t.actions.openSaves}</span>
-          </button>
-
-          <button type="button" className="btn-chip" onClick={openSettings}>
-            <Settings size={14} />
-            <span>{t.actions.openSettings}</span>
-          </button>
-
-          <button
-            type="button"
-            className="btn-chip"
-            onClick={toggleSoundMuted}
-            aria-label={soundMuted ? t.actions.unmuteSound : t.actions.muteSound}
-          >
-            {soundMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-            <span>
-              {soundMuted ? t.actions.unmuteSound : t.actions.muteSound}
-            </span>
-          </button>
-
-          <button type="button" className="btn-chip" onClick={toggleVisualMode}>
-            <SunMoon size={14} />
-            <span>
-              {visualMode === 'monochrome'
-                ? t.visualMode.monochrome
-                : t.visualMode.color}
-            </span>
-          </button>
-
-          <button type="button" className="btn-chip" onClick={toggleLanguage}>
-            <Languages size={14} />
-            <span>{t.actions.switchLang}</span>
-          </button>
+            <button type="button" className="btn-chip" onClick={openMainMenu}>
+              <Home size={14} />
+              <span>{t.hud.menuBtn}</span>
+            </button>
+          </div>
         </nav>
       </header>
 
@@ -373,9 +404,7 @@ export function Hud({ controller }: HudProps) {
                 </span>
                 <MessageCircle size={16} />
                 <span>
-                  {isAr
-                    ? `اسأل ${nearbyPasserby.identity.observableDescriptor.ar}`
-                    : `Ask ${nearbyPasserby.identity.observableDescriptor.en}`}
+                  {`${t.hud.askPasserbyPrefix} ${nearbyPasserby.identity.observableDescriptor[language]}`}
                 </span>
               </button>
             ) : null}

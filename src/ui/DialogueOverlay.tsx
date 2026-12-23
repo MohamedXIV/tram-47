@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import strings from '../../content/i18n/strings.json';
 import {
   getInquirablePlacesForPlayer,
@@ -20,9 +21,22 @@ export function DialogueOverlay() {
     introduceSelfToCurrentNpc,
   } = useGameStore();
 
+  const choices = activeDialogue?.choices ?? [];
+  const hasChoices = choices.length > 0;
+
+  useEffect(() => {
+    if (!activeDialogue || hasChoices) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDialogue();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeDialogue, hasChoices, closeDialogue]);
+
   if (!activeDialogue) return null;
 
   const t = strings[language];
+  const d = t.dialogue;
   const isPasserby = Boolean(
     activeDialogue.speakerActor && activeDialogue.speakerActor.tier === 'background'
   );
@@ -43,8 +57,6 @@ export function DialogueOverlay() {
   const activityText = activeDialogue.npcActivity?.[language] ?? null;
   const isBusyBrief = activeDialogue.npcAvailability === 'busy_brief';
 
-  const choices = activeDialogue.choices ?? [];
-  const hasChoices = choices.length > 0;
   const canStepInk =
     activeDialogue.layer === 'ink' && Boolean(activeDialogue.canContinue);
   const isPool =
@@ -70,45 +82,29 @@ export function DialogueOverlay() {
           <div className="dialogue-speaker">
             <span>{speakerName}</span>
             {isPasserby && (
-              <span
-                className="expression-pill"
-                style={{ marginInlineStart: '0.5rem', fontSize: '0.72rem' }}
-              >
-                {language === 'ar' ? 'عابر سبيل' : 'Passerby'}
+              <span className="dialogue-badge dialogue-badge-muted">
+                {d.passerbyBadge}
               </span>
             )}
             {!isPasserby && socialTierMeta && (
               <span
-                className="expression-pill"
+                className="dialogue-badge"
                 title={socialTierMeta.toneGuidance[language]}
-                style={{ marginInlineStart: '0.5rem', fontSize: '0.72rem' }}
               >
                 {socialTierMeta.label[language]}
               </span>
             )}
             {activeDialogue.realizedByByok && (
-              <span
-                className="expression-pill"
-                style={{ marginInlineStart: '0.5rem', fontSize: '0.7rem' }}
-              >
+              <span className="dialogue-badge dialogue-badge-muted">
                 BYOK 1947
               </span>
             )}
           </div>
 
           {activityText && (
-            <div
-              className="brand-meta"
-              style={{
-                fontSize: '0.78rem',
-                opacity: 0.85,
-                marginBottom: '0.4rem',
-              }}
-            >
+            <div className="dialogue-activity">
               {isBusyBrief
-                ? language === 'ar'
-                  ? `مشغول حالياً · ${activityText}`
-                  : `Currently busy · ${activityText}`
+                ? `${d.busyPrefix} · ${activityText}`
                 : activityText}
             </div>
           )}
@@ -131,14 +127,8 @@ export function DialogueOverlay() {
           ) : (
             <>
               {inquirablePlaces.length > 0 && !canStepInk && (
-                <div
-                  className="banter-choices"
-                  style={{ marginBottom: '0.5rem' }}
-                >
-                  <span
-                    className="expression-pill"
-                    style={{ alignSelf: 'center', fontSize: '0.72rem' }}
-                  >
+                <div className="dialogue-inquiry-bar">
+                  <span className="dialogue-inquiry-label">
                     {t.actions.askDirectionsLabel}
                   </span>
                   {inquirablePlaces.map((place) => (
@@ -171,9 +161,7 @@ export function DialogueOverlay() {
                         className="btn-secondary"
                         onClick={() => introduceSelfToCurrentNpc()}
                       >
-                        {language === 'ar'
-                          ? 'عرّف بنفسك'
-                          : 'Introduce Yourself'}
+                        {d.introduceSelf}
                       </button>
                     )}
                     {isPool && (

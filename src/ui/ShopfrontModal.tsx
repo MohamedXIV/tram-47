@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Store, X } from 'lucide-react';
 import strings from '../../content/i18n/strings.json';
 import { formatPiasters, toArabicDigits } from '../sim/clock';
@@ -24,6 +25,15 @@ export function ShopfrontModal() {
     operateCommercialProperty,
   } = useGameStore();
 
+  useEffect(() => {
+    if (!shopfrontOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeShopfront();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [shopfrontOpen, closeShopfront]);
+
   if (!shopfrontOpen) return null;
 
   const shopUnit = getPropertyById(
@@ -46,13 +56,16 @@ export function ShopfrontModal() {
       role="dialog"
       aria-modal="true"
       aria-label={shopUnit.name[language]}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeShopfront();
+      }}
     >
-      <div className="modal-card">
+      <div className="modal-card" dir={isAr ? 'rtl' : 'ltr'}>
         <header className="modal-header">
           <div>
             <h2 className="modal-title">
-              <Store size={18} style={{ display: 'inline', marginInlineEnd: 6 }} />
-              {shopUnit.name[language]}
+              <Store size={18} />
+              <span>{shopUnit.name[language]}</span>
             </h2>
             <p className="modal-subtitle">{shopUnit.streetAddress[language]}</p>
           </div>
@@ -66,22 +79,15 @@ export function ShopfrontModal() {
           </button>
         </header>
 
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.9rem',
-            marginTop: '0.85rem',
-          }}
-        >
-          <p className="tabular-nums" style={{ margin: 0 }}>
-            <strong>{t.shop.balanceLabel}</strong>{' '}
-            {formatPiasters(piasters, language)}
-          </p>
+        <div className="shopfront-body">
+          <div className="shopfront-balance-bar tabular-nums">
+            <span>{t.shop.balanceLabel}</span>
+            <strong>{formatPiasters(piasters, language)}</strong>
+          </div>
 
           {!holding ? (
             <>
-              <p style={{ margin: 0 }}>{shopUnit.description[language]}</p>
+              <p className="shopfront-desc">{shopUnit.description[language]}</p>
               <div className="dialogue-actions">
                 <button
                   type="button"
@@ -105,7 +111,7 @@ export function ShopfrontModal() {
             </>
           ) : holding.subletTenant ? (
             <>
-              <p style={{ margin: 0 }}>
+              <p className="shopfront-desc">
                 {t.newspaper.rentedOutToLabel}{' '}
                 <strong>{holding.subletTenant.tenantName[language]}</strong> (+
                 {formatPiasters(holding.subletTenant.weeklyRentInPiasters, language)}
@@ -123,24 +129,24 @@ export function ShopfrontModal() {
             </>
           ) : (
             <>
-              <div className="tabular-nums" style={{ display: 'flex', gap: '1.2rem' }}>
-                <span>
-                  {t.shopfront.stockLabel}{' '}
+              <div className="shopfront-stats tabular-nums">
+                <div className="shopfront-stat-card">
+                  <span>{t.shopfront.stockLabel}</span>
                   <strong>
                     {isAr
                       ? toArabicDigits(ops?.stockUnits ?? 0)
                       : (ops?.stockUnits ?? 0)}
                   </strong>
-                </span>
-                <span>
-                  {t.shopfront.reputationLabel}{' '}
+                </div>
+                <div className="shopfront-stat-card">
+                  <span>{t.shopfront.reputationLabel}</span>
                   <strong>
                     {isAr
                       ? toArabicDigits(ops?.reputation ?? 10)
                       : (ops?.reputation ?? 10)}
                     %
                   </strong>
-                </span>
+                </div>
               </div>
 
               <div className="dialogue-actions">

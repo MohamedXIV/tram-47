@@ -1,4 +1,6 @@
-/* === 1947 Cairo Main Menu Overlay (T-29) === */
+/* === 1947 Royal Cairo Main Menu & Salon Polish (T-30) === */
+
+/* Main Menu Overlay */
 .main-menu-backdrop {
   position: fixed;
   inset: 0;
@@ -8,62 +10,90 @@
   justify-content: center;
   padding: 20px;
   background: radial-gradient(
-    circle at center,
-    rgba(16, 14, 12, 0.52) 0%,
-    rgba(12, 10, 9, 0.84) 100%
+    circle at 50% 42%,
+    rgba(24, 19, 14, 0.56) 0%,
+    rgba(10, 8, 7, 0.88) 100%
   );
-  backdrop-filter: blur(5px);
+  backdrop-filter: blur(7px);
+  animation: backdropFade 0.22s ease-out;
 }
 
 .main-menu-card {
-  width: min(500px, 94vw);
-  padding: 32px 28px 24px;
-  border-radius: 16px;
-  background: linear-gradient(165deg, rgba(28, 24, 20, 0.96), rgba(18, 15, 13, 0.98));
-  border: 1px solid rgba(212, 175, 106, 0.36);
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 240, 210, 0.08);
-  color: #f4ece0;
+  position: relative;
+  width: min(520px, 94vw);
+  padding: 36px 32px 26px;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 50% 0%, rgba(212, 184, 134, 0.14), transparent 58%),
+    linear-gradient(168deg, rgba(28, 23, 19, 0.97), rgba(16, 13, 11, 0.99));
+  border: 1px solid var(--border-gold-strong);
+  box-shadow:
+    0 32px 72px rgba(0, 0, 0, 0.72),
+    inset 0 0 0 1px rgba(255, 240, 210, 0.06),
+    inset 0 1px 0 rgba(236, 206, 148, 0.18);
+  color: var(--ink);
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
+  animation: cardRise 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.main-menu-card::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: calc(var(--radius-lg) - 5px);
+  border: 1px solid rgba(212, 184, 134, 0.16);
+  pointer-events: none;
 }
 
 .main-menu-emblem {
-  width: 52px;
-  height: 52px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: rgba(212, 175, 106, 0.14);
-  border: 1px solid rgba(212, 175, 106, 0.45);
-  color: #e6c687;
+  background: radial-gradient(circle at 35% 30%, rgba(232, 198, 130, 0.28), rgba(212, 184, 134, 0.08));
+  border: 1px solid var(--border-gold-strong);
+  box-shadow: 0 0 24px rgba(212, 184, 134, 0.16);
+  color: var(--accent-bright);
   margin-bottom: 4px;
 }
 
 .main-menu-kicker {
   margin: 0;
   font-size: 0.78rem;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #d6b87c;
+  color: var(--accent);
 }
 
 .main-menu-title {
   margin: 0;
-  font-size: 2.3rem;
-  line-height: 1.1;
-  font-weight: 800;
-  color: #fff8eb;
+  font-family: 'Playfair Display', 'Amiri', Georgia, serif;
+  font-size: clamp(2.1rem, 4.5vw, 2.65rem);
+  line-height: 1.12;
+  font-weight: 700;
+  color: #fff9ee;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
 }
 
 .main-menu-subtitle {
-  margin: 0 0 10px;
-  font-size: 0.92rem;
-  line-height: 1.5;
-  color: rgba(244, 236, 224, 0.78);
-  max-width: 38ch;
+  margin: 0 0 6px;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  max-width: 39ch;
+}
+
+.main-menu-divider {
+  width: 112px;
+  height: 1px;
+  margin: 2px 0 6px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  opacity: 0.7;
 }
 
 .main-menu-actions {
@@ -71,59 +101,69 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .main-menu-btn {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
   padding: 13px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(215, 198, 165, 0.2);
   cursor: pointer;
   text-align: start;
-  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  font-family: inherit;
+  transition: transform 0.14s ease, border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
 }
 
 .main-menu-btn:hover {
   transform: translateY(-1px);
 }
 
+.main-menu-btn:active {
+  transform: translateY(0) scale(0.99);
+}
+
 .main-menu-btn-primary {
-  background: linear-gradient(135deg, #c99d4b, #a87b2d);
-  border-color: rgba(255, 232, 180, 0.5);
-  color: #18130d;
+  background: linear-gradient(135deg, #d6ac5a, #ad7f2f);
+  border-color: rgba(255, 236, 188, 0.62);
+  color: #16110b;
+  box-shadow: 0 8px 22px rgba(173, 127, 47, 0.28);
 }
 
 .main-menu-btn-primary:hover {
-  background: linear-gradient(135deg, #d7ac5c, #b78939);
+  background: linear-gradient(135deg, #e2ba6b, #bc8c3a);
+  box-shadow: 0 10px 26px rgba(188, 140, 58, 0.36);
 }
 
 .main-menu-btn-secondary {
-  background: rgba(255, 255, 255, 0.06);
-  color: #f4ece0;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--ink);
 }
 
 .main-menu-btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.11);
-  border-color: rgba(212, 175, 106, 0.4);
+  background: rgba(212, 184, 134, 0.11);
+  border-color: var(--border-gold-strong);
 }
 
 .main-menu-btn-copy {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .main-menu-btn-copy strong {
-  font-size: 0.98rem;
+  font-size: 0.99rem;
+  font-weight: 700;
 }
 
 .main-menu-btn-copy span {
-  font-size: 0.79rem;
+  font-size: 0.8rem;
   opacity: 0.84;
+  line-height: 1.35;
 }
 
 .main-menu-footer {
@@ -133,50 +173,60 @@
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 10px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 14px;
+  border-top: 1px solid rgba(215, 198, 165, 0.16);
 }
 
-/* === Barber & Tailor Salon Modal (T-29) === */
+/* === Barber & Tailor Salon Modal === */
 .salon-modal {
-  width: min(860px, 95vw);
+  width: min(880px, 95vw);
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  background: #1a1613;
-  color: #f3eadc;
-  border: 1px solid rgba(212, 175, 106, 0.34);
-  border-radius: 16px;
+  background: var(--surface-elevated);
+  color: var(--ink);
+  border: 1px solid var(--border-gold-strong);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--shadow-modal);
+  animation: cardRise 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .salon-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 10px 18px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
+  padding: 12px 22px;
+  border-bottom: 1px solid rgba(215, 198, 165, 0.16);
+  background: rgba(255, 255, 255, 0.025);
 }
 
 .salon-tab-btn {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: transparent;
-  color: rgba(243, 234, 220, 0.8);
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(215, 198, 165, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-muted);
   cursor: pointer;
+  font-family: inherit;
   font-weight: 600;
   font-size: 0.88rem;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.salon-tab-btn:hover {
+  background: rgba(212, 184, 134, 0.09);
+  border-color: var(--border-gold);
+  color: var(--ink);
 }
 
 .salon-tab-btn.is-active {
-  background: rgba(212, 175, 106, 0.18);
-  border-color: rgba(212, 175, 106, 0.55);
-  color: #f6dfb0;
+  background: rgba(212, 184, 134, 0.18);
+  border-color: var(--accent);
+  color: #f8e5bd;
 }
 
 .salon-stack {
@@ -185,9 +235,25 @@
   gap: 14px;
 }
 
+.salon-barber-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  border: 1px solid rgba(215, 198, 165, 0.2);
+}
+
 .salon-barber-card.is-famous {
-  border-color: rgba(212, 175, 106, 0.55);
-  background: linear-gradient(180deg, rgba(212, 175, 106, 0.08), rgba(255, 255, 255, 0.02));
+  border-color: var(--border-gold-strong);
+  background: linear-gradient(175deg, rgba(212, 184, 134, 0.1), rgba(24, 20, 17, 0.88));
+}
+
+.salon-barber-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .salon-badge-row {
@@ -195,43 +261,57 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .salon-tier-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 2px 8px;
+  padding: 2px 9px;
   border-radius: 999px;
   font-size: 0.74rem;
   font-weight: 700;
-  background: rgba(255, 255, 255, 0.1);
-  color: #efe5d5;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--ink);
+}
+
+.salon-tier-badge.tier-1 {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ink-muted);
+}
+
+.salon-tier-badge.tier-2 {
+  background: rgba(140, 176, 212, 0.16);
+  border-color: rgba(140, 176, 212, 0.35);
+  color: #c8def5;
 }
 
 .salon-tier-badge.tier-3 {
-  background: rgba(212, 175, 106, 0.24);
-  color: #f4d28b;
-  border: 1px solid rgba(212, 175, 106, 0.45);
+  background: rgba(212, 184, 134, 0.22);
+  color: var(--accent-bright);
+  border: 1px solid var(--border-gold-strong);
 }
 
 .salon-district-tag {
-  font-size: 0.76rem;
-  color: rgba(243, 234, 220, 0.68);
+  font-size: 0.78rem;
+  color: var(--ink-muted);
 }
 
 .salon-regular-tag {
-  font-size: 0.73rem;
-  padding: 2px 8px;
+  font-size: 0.74rem;
+  padding: 2px 9px;
   border-radius: 999px;
   background: rgba(92, 184, 128, 0.18);
+  border: 1px solid rgba(92, 184, 128, 0.34);
   color: #9ce0b5;
 }
 
 .salon-barber-name {
-  margin: 0 0 4px;
-  font-size: 1.02rem;
+  margin: 0;
+  font-family: 'Playfair Display', 'Amiri', Georgia, serif;
+  font-size: 1.12rem;
   color: #fff6e8;
 }
 
@@ -239,7 +319,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 10px;
-  margin-top: 10px;
+  margin-top: 4px;
 }
 
 .salon-haircut-item {
@@ -247,16 +327,23 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.09);
+  padding: 11px 13px;
+  border-radius: var(--radius-sm);
+  background: rgba(12, 10, 9, 0.45);
+  border: 1px solid rgba(215, 198, 165, 0.14);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.salon-haircut-item:hover {
+  border-color: var(--border-gold);
+  background: rgba(28, 24, 19, 0.65);
 }
 
 .salon-haircut-info {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .salon-perk-chips {
@@ -269,18 +356,19 @@
 .salon-discovery-hint {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 11px 14px;
-  border-radius: 10px;
-  background: rgba(212, 175, 106, 0.1);
-  border: 1px dashed rgba(212, 175, 106, 0.4);
-  color: #e6c98e;
-  font-size: 0.85rem;
+  gap: 10px;
+  padding: 12px 15px;
+  border-radius: var(--radius-md);
+  background: rgba(212, 184, 134, 0.09);
+  border: 1px dashed var(--border-gold-strong);
+  color: var(--accent-bright);
+  font-size: 0.87rem;
+  line-height: 1.45;
 }
 
 .salon-tailor-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
   gap: 12px;
 }
 
@@ -288,15 +376,21 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 15px;
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  border: 1px solid rgba(215, 198, 165, 0.18);
+  transition: border-color 0.15s ease, transform 0.14s ease;
+}
+
+.salon-tailor-card:hover {
+  border-color: var(--border-gold);
+  transform: translateY(-1px);
 }
 
 .salon-tailor-card.is-equipped {
-  border-color: rgba(212, 175, 106, 0.55);
-  background: rgba(212, 175, 106, 0.08);
+  border-color: var(--accent);
+  background: linear-gradient(175deg, rgba(212, 184, 134, 0.14), rgba(24, 20, 17, 0.88));
 }
 
 .salon-tailor-top {
@@ -310,24 +404,41 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: #9ce0b5;
 }
 
 .salon-price-pill {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 700;
-  color: #f4d28b;
+  color: var(--accent-bright);
 }
 
 .salon-tailor-title {
   margin: 0;
-  font-size: 0.96rem;
+  font-size: 0.98rem;
   color: #fff6e8;
 }
 
 .salon-tailor-actions {
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+  .main-menu-card {
+    padding: 28px 20px 22px;
+  }
+
+  .salon-tabs {
+    padding: 10px 14px;
+  }
+
+  .salon-haircut-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

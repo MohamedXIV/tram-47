@@ -60,6 +60,15 @@ export function MainMenuOverlay() {
     };
   }, [mainMenuOpen]);
 
+  useEffect(() => {
+    if (!mainMenuOpen || !hasCompletedOnboarding) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeMainMenu();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mainMenuOpen, hasCompletedOnboarding, closeMainMenu]);
+
   if (!mainMenuOpen) return null;
 
   const isAr = language === 'ar';
@@ -87,12 +96,13 @@ export function MainMenuOverlay() {
     >
       <div className="main-menu-card">
         <div className="main-menu-emblem" aria-hidden="true">
-          <TramFront size={26} />
+          <TramFront size={28} />
         </div>
 
         <p className="main-menu-kicker">{m.kicker}</p>
         <h1 className="main-menu-title">{m.title}</h1>
         <p className="main-menu-subtitle">{m.subtitle}</p>
+        <div className="main-menu-divider" aria-hidden="true" />
 
         <div className="main-menu-actions">
           {(canResumeSession || canContinueSave) && (
