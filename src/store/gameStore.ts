@@ -16,6 +16,7 @@ import {
   getJobOfficePlaceId,
   getPlaceStage,
   isPlaceStageAtLeast,
+  knowsFact,
   recordKnowledge,
   type DirectionInquiryResult,
   type KnowledgeEntry,
@@ -106,6 +107,7 @@ import {
   createInitialPropertyPortfolio,
   DEFAULT_STARTING_PROPERTY_ID,
   deriveDistrictFlagsForProperty,
+  hasAccessToInteriorLocation,
   getPropertyById,
   leasePropertyUnit,
   operateCommercialUnit,
@@ -169,6 +171,118 @@ let noticeSeq = 1;
 let eventSeq = 1;
 
 // Active ephemeral runtime handles (never serialized into Dexie saves)
+const NPC_INTRO_SELF_FLAGS: Partial<Record<NpcId, readonly string[]>> = {
+  moallem_abdo: ['met_moallem_abdo'],
+  amm_hassan: ['met_amm_hassan_intro'],
+  nadia: ['met_nadia'],
+  madame_amina: ['met_madame_amina'],
+};
+
+const NPC_FORMAL_NAMES: Record<NpcId, { ar: string; en: string }> = {
+  moallem_abdo: { ar: 'المعلم عبده', en: 'Moallem Abdo' },
+  umm_ibrahim: { ar: 'أم إبراهيم', en: 'Umm Ibrahim' },
+  amm_hassan: { ar: 'عم حسن', en: 'Amm Hassan' },
+  madame_amina: { ar: 'الست أمينة', en: 'Madame Amina' },
+  nadia: { ar: 'نادية', en: 'Nadia' },
+};
+
+const LOCKED_INTERIOR_NOTICES: Partial<
+  Record<LocationId, { ar: string; en: string }>
+> = {
+  hara_room: {
+    ar: 'باب الغرفة مغلق — لا تملك أو تستأجر غرفة في حارة السيدة زينب حالياً.',
+    en: 'The room door is locked — you do not currently lease or own a room in El-Sayeda Zeinab.',
+  },
+  apartment: {
+    ar: 'باب الشقة مغلق — لم تستأجر أو تشتري شقة في حي الأفندية بعد. تصفّح إعلانات العقارات في الجورنال.',
+    en: 'The flat door is locked — you have not leased or bought an Effendiya apartment yet. Check the Newspaper property listings.',
+  },
+  villa_salon: {
+    ar: 'باب صالون الفيلا مغلق — لم تستأجر أو تشتري فيلا في الزمالك بعد.',
+    en: 'The villa salon doors are locked — you have not leased or bought a Zamalek villa yet.',
+  },
+};
+
+export function resolveVocativeAddressForNpc(params: {
+  socialTitle: SocialTitleDefinition;
+  playerName: string;
+  npcKnowsPlayerName: boolean;
+}): { ar: string; en: string } {
+  const cleanName = params.npcKnowsPlayerName ? params.playerName.trim() : '';
+  const id = params.socialTitle.id;
+  if (id === 'pasha') {
+    return cleanName
+      ? { ar: `يا ${cleanName} باشا`, en: `${cleanName} Pasha` }
+      : { ar: 'يا باشا', en: 'Pasha' };
+  }
+  if (id === 'bey_1st' || id === 'bey_2nd') {
+    return cleanName
+      ? { ar: `يا ${cleanName} بيه`, en: `${cleanName} Bey` }
+      : { ar: 'يا بيه', en: 'Bey' };
+  }
+  if (id === 'effendi') {
+    return cleanName
+      ? { ar: `يا ${cleanName} أفندي`, en: `${cleanName} Effendi` }
+      : { ar: 'يا أفندي', en: 'Effendi' };
+  }
+  if (id === 'none') {
+    return cleanName
+      ? { ar: `يا أستاذ ${cleanName}`, en: cleanName }
+      : { ar: 'يا أستاذ', en: 'my friend' };
+  }
+  return cleanName
+    ? {
+        ar: `${params.socialTitle.honorific.ar} ${cleanName}`,
+        en: `${params.socialTitle.honorific.en} ${cleanName}`,
+      }
+    : {
+        ar: params.socialTitle.honorific.ar,
+        en: params.socialTitle.honorific.en,
+      };
+}
+
+function interpolateDialogueAddress(
+  text: { ar: string; en: string },
+  address: { ar: string; en: string }
+): { ar: string; en: string } {
+  return {
+    ar: text.ar.replace(/\{address\}|<<address>>/g, address.ar),
+    en: text.en.replace(/\{address\}|<<address>>/g, address.en),
+  };
+}
+
+function getCurrentDialogueAddress(
+  state: Pick<
+    GameStoreState,
+    | 'playerRuleProfile'
+    | 'piasters'
+    | 'propertyPortfolio'
+    | 'knowledgeLedger'
+    | 'activeRulePack'
+    | 'playerName'
+  >,
+  speakerId: string
+): { ar: string; en: string } {
+  const ctx = buildPlayerRuleContext({
+    profile: state.playerRuleProfile,
+    piasters: state.piasters,
+    propertyPortfolio: state.propertyPortfolio,
+    knowledgeLedger: state.knowledgeLedger,
+  });
+  const effectiveTitle = deriveEffectiveSocialTitle(ctx, state.activeRulePack);
+  const npcKnowsPlayerName = knowsFact(
+    state.knowledgeLedger,
+    speakerId,
+    'player',
+    'name'
+  );
+  return resolveVocativeAddressForNpc({
+    socialTitle: effectiveTitle,
+    playerName: state.playerName,
+    npcKnowsPlayerName,
+  });
+}
+
 let activeInkRunner: { sceneId: string; runner: InkSceneRunner } | null = null;
 let activeStorylet: Storylet | null = null;
 
@@ -360,6 +474,7 @@ interface GameStoreState {
   talkToNpc: (speakerId: NpcId) => void;
   talkToAmmHassan: () => void;
   askCurrentNpcAboutPlace: (placeId: WayfindingPlaceId) => DirectionInquiryResult | null;
+  introduceSelfToCurrentNpc: () => boolean;
   getBackgroundPassersby: () => ActorEntity[];
   talkToBackgroundPasserby: (actorId: string) => void;
   askBackgroundPasserbyAboutPlace: (
@@ -583,6 +698,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
       switch (id) {
         case 'hara_room_door':
+          if (
+            !hasAccessToInteriorLocation(
+              state.propertyPortfolio,
+              propertyCatalog,
+              'hara_room'
+            )
+          ) {
+            set({
+              statusNotice: {
+                id: noticeSeq++,
+                text: LOCKED_INTERIOR_NOTICES.hara_room![state.language],
+                tone: 'warning',
+              },
+            });
+            return false;
+          }
           get().setLocation('hara_room');
           return true;
 
@@ -607,6 +738,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           return true;
 
         case 'staircase_apt_door':
+          if (
+            !hasAccessToInteriorLocation(
+              state.propertyPortfolio,
+              propertyCatalog,
+              'apartment'
+            )
+          ) {
+            set({
+              statusNotice: {
+                id: noticeSeq++,
+                text: LOCKED_INTERIOR_NOTICES.apartment![state.language],
+                tone: 'warning',
+              },
+            });
+            return false;
+          }
           get().setLocation('apartment');
           return true;
 
@@ -619,6 +766,22 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           return true;
 
         case 'villa_salon_door':
+          if (
+            !hasAccessToInteriorLocation(
+              state.propertyPortfolio,
+              propertyCatalog,
+              'villa_salon'
+            )
+          ) {
+            set({
+              statusNotice: {
+                id: noticeSeq++,
+                text: LOCKED_INTERIOR_NOTICES.villa_salon![state.language],
+                tone: 'warning',
+              },
+            });
+            return false;
+          }
           get().setLocation('villa_salon');
           return true;
 
@@ -1807,7 +1970,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             lineId: `${resolution.sceneId}_0`,
             speakerId: step.speakerId,
             expression: step.expression,
-            text: { ar: step.text, en: step.text },
+            text: interpolateDialogueAddress({ ar: step.text, en: step.text }, getCurrentDialogueAddress(state, step.speakerId)),
             layer: 'ink',
             sceneId: resolution.sceneId,
             choices: step.choices.map((c) => ({
@@ -1836,7 +1999,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             lineId: st.id,
             speakerId: st.speaker,
             expression: st.expression,
-            text: st.opening,
+            text: interpolateDialogueAddress(st.opening, getCurrentDialogueAddress(state, st.speaker)),
             layer: 'storylet',
             sceneId: st.id,
             choices: st.choices.map((c, idx) => ({
@@ -1871,7 +2034,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           lineId: picked.id,
           speakerId: picked.speaker,
           expression: picked.expression,
-          text: picked.text,
+          text: interpolateDialogueAddress(picked.text, getCurrentDialogueAddress(state, picked.speaker)),
           layer: 'pool',
           realizedByByok: false,
           ...liveNpcMeta,
@@ -1884,6 +2047,70 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         picked.text[state.language],
         picked.expression
       );
+    },
+
+    introduceSelfToCurrentNpc: () => {
+      const state = get();
+      if (!state.activeDialogue) return false;
+      const speakerId = state.activeDialogue.speakerId as NpcId;
+      if (!npcDialoguePools[speakerId]) return false;
+
+      let nextKnowledge = recordKnowledge(state.knowledgeLedger, {
+        knowerId: 'player',
+        subjectId: speakerId,
+        factKind: 'name',
+        value: speakerId,
+        source: 'introduced',
+        learnedDay: state.day,
+      });
+      nextKnowledge = recordKnowledge(nextKnowledge, {
+        knowerId: speakerId,
+        subjectId: 'player',
+        factKind: 'name',
+        value: state.playerName.trim() || 'player',
+        source: 'introduced',
+        learnedDay: state.day,
+      });
+
+      const nextAddress = getCurrentDialogueAddress(
+        {
+          ...state,
+          knowledgeLedger: nextKnowledge,
+        },
+        speakerId
+      );
+      const npcFormal = NPC_FORMAL_NAMES[speakerId];
+      const slowBurn = applySlowBurnInteraction(
+        state.relationships,
+        state.dailySocialGains,
+        {
+          day: state.day,
+          npcId: speakerId,
+          requestedFamiliarity: 4,
+          requestedAffection: 2,
+          requestedTrust: 3,
+          requestedRespect: 2,
+        }
+      );
+
+      set({
+        knowledgeLedger: nextKnowledge,
+        relationships: slowBurn.relationships,
+        dailySocialGains: slowBurn.dailySocialGains,
+        activeDialogue: {
+          ...state.activeDialogue,
+          lineId: `${speakerId}_mutual_intro_${state.day}`,
+          expression: 'smile_warm',
+          text: {
+            ar: `تشرّفنا يا سيدي! أهلاً وسهلاً ${nextAddress.ar} — وأنا ${npcFormal.ar}، سعيد جداً بمعرفتك.`,
+            en: `Pleased to meet you, ${nextAddress.en}! I am ${npcFormal.en}—a genuine pleasure making your acquaintance.`,
+          },
+          choices: [],
+          canContinue: false,
+          realizedByByok: false,
+        },
+      });
+      return true;
     },
 
     selectDialogueChoice: (choiceIndex) => {
@@ -1921,7 +2148,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             lineId: `${sceneId}_choice_${choiceIndex}`,
             speakerId: step.speakerId,
             expression: step.expression,
-            text: { ar: step.text, en: step.text },
+            text: interpolateDialogueAddress({ ar: step.text, en: step.text }, getCurrentDialogueAddress(state, step.speakerId)),
             layer: 'ink',
             sceneId,
             choices: step.choices.map((c) => ({
@@ -1966,7 +2193,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             lineId: `${st.id}_${choice.id}`,
             speakerId: st.speaker,
             expression: choice.replyExpression,
-            text: choice.reply,
+            text: interpolateDialogueAddress(choice.reply, getCurrentDialogueAddress(state, st.speaker)),
             layer: 'storylet',
             sceneId: st.id,
             choices: [],
@@ -2015,7 +2242,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             lineId: `${sceneId}_cont_${state.dialogueSeed}`,
             speakerId: step.speakerId,
             expression: step.expression,
-            text: { ar: step.text, en: step.text },
+            text: interpolateDialogueAddress({ ar: step.text, en: step.text }, getCurrentDialogueAddress(state, step.speakerId)),
             layer: 'ink',
             sceneId,
             choices: step.choices.map((c) => ({
@@ -2055,7 +2282,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           lineId: picked.id,
           speakerId: picked.speaker,
           expression: picked.expression,
-          text: picked.text,
+          text: interpolateDialogueAddress(picked.text, getCurrentDialogueAddress(state, picked.speaker)),
           layer: 'pool',
           realizedByByok: false,
           socialTier: state.activeDialogue.socialTier,
@@ -2078,22 +2305,20 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (state.activeDialogue) {
         const npcId = state.activeDialogue.speakerId as NpcId;
         if (npcDialoguePools[npcId]) {
-          nextKnowledge = recordKnowledge(nextKnowledge, {
-            knowerId: 'player',
-            subjectId: npcId,
-            factKind: 'name',
-            value: npcId,
-            source: 'introduced',
-            learnedDay: state.day,
-          });
-          nextKnowledge = recordKnowledge(nextKnowledge, {
-            knowerId: npcId,
-            subjectId: 'player',
-            factKind: 'name',
-            value: 'player',
-            source: 'introduced',
-            learnedDay: state.day,
-          });
+          const introFlags = NPC_INTRO_SELF_FLAGS[npcId] ?? [];
+          const npcIntroducedSelf = introFlags.some((flag) =>
+            state.flags.includes(flag)
+          );
+          if (npcIntroducedSelf) {
+            nextKnowledge = recordKnowledge(nextKnowledge, {
+              knowerId: 'player',
+              subjectId: npcId,
+              factKind: 'name',
+              value: npcId,
+              source: 'introduced',
+              learnedDay: state.day,
+            });
+          }
         }
       }
       let nextRelationships = state.relationships;
@@ -2144,7 +2369,15 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
     toggleFurnishMode: () =>
       set((state) => {
-        if (state.location !== 'apartment' || isWorldInputLocked(state)) {
+        if (
+          state.location !== 'apartment' ||
+          isWorldInputLocked(state) ||
+          !hasAccessToInteriorLocation(
+            state.propertyPortfolio,
+            propertyCatalog,
+            'apartment'
+          )
+        ) {
           return state;
         }
         return {

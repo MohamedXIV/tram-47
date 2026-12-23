@@ -1,6 +1,7 @@
 import strings from '../../content/i18n/strings.json';
 import {
   getInquirablePlacesForPlayer,
+  knowsFact,
   resolveSpeakerDisplayName,
 } from '../sim/knowledge';
 import { SOCIAL_TIER_META } from '../sim/social';
@@ -16,6 +17,7 @@ export function DialogueOverlay() {
     continueDialogue,
     selectDialogueChoice,
     askCurrentNpcAboutPlace,
+    introduceSelfToCurrentNpc,
   } = useGameStore();
 
   if (!activeDialogue) return null;
@@ -48,6 +50,9 @@ export function DialogueOverlay() {
   const isPool =
     !isPasserby && (!activeDialogue.layer || activeDialogue.layer === 'pool');
   const inquirablePlaces = getInquirablePlacesForPlayer(knowledgeLedger);
+  const canIntroduceSelf =
+    !isPasserby &&
+    !knowsFact(knowledgeLedger, activeDialogue.speakerId, 'player', 'name');
 
   return (
     <div className="dialogue-backdrop" role="dialog" aria-live="polite">
@@ -160,6 +165,17 @@ export function DialogueOverlay() {
                   </button>
                 ) : (
                   <>
+                    {canIntroduceSelf && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => introduceSelfToCurrentNpc()}
+                      >
+                        {language === 'ar'
+                          ? 'عرّف بنفسك'
+                          : 'Introduce Yourself'}
+                      </button>
+                    )}
                     {isPool && (
                       <button
                         type="button"
