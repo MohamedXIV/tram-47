@@ -87,6 +87,7 @@ export function Hud({ controller }: HudProps) {
     lastReadPaperDay,
     knowledgeLedger,
     activeDialogue,
+    pendingProactivePrompt,
     newspaperOpen,
     officeOpen,
     shopOpen,
@@ -111,6 +112,8 @@ export function Hud({ controller }: HudProps) {
     getPlayerRuleSnapshot,
     toggleFurnishMode,
     selectFurniture,
+    respondToProactivePrompt,
+    dismissProactivePrompt,
   } = useGameStore();
 
   const t = strings[language];
@@ -200,6 +203,13 @@ export function Hud({ controller }: HudProps) {
     (t.locations as Record<string, string | undefined>)[location] ??
     locDef?.name[language] ??
     location;
+
+  const proactiveKicker =
+    pendingProactivePrompt?.reason === 'crush'
+      ? t.dialogue.proactiveKickerCrush
+      : pendingProactivePrompt?.reason === 'rumor'
+        ? t.dialogue.proactiveKickerRumor
+        : t.dialogue.proactiveKickerCheckin;
 
   if (mainMenuOpen) return null;
 
@@ -341,6 +351,41 @@ export function Hud({ controller }: HudProps) {
           </div>
         </nav>
       </header>
+
+      {!worldLocked && pendingProactivePrompt && (
+        <aside
+          className={`proactive-callout ${
+            pendingProactivePrompt.reason === 'crush'
+              ? 'proactive-callout-crush'
+              : ''
+          }`}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="proactive-callout-copy">
+            <span className="proactive-callout-kicker">{proactiveKicker}</span>
+            <span className="proactive-callout-text">
+              {pendingProactivePrompt.callout[language]}
+            </span>
+          </div>
+          <div className="proactive-callout-actions">
+            <button
+              type="button"
+              className="btn-primary"
+              onClick={() => respondToProactivePrompt()}
+            >
+              {t.dialogue.proactiveAnswer}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => dismissProactivePrompt()}
+            >
+              {t.dialogue.proactiveDismiss}
+            </button>
+          </div>
+        </aside>
+      )}
 
       {canFurnish && furnishMode && !worldLocked && (
         <div className="furnish-bar">

@@ -360,7 +360,14 @@
     "dialogue": {
       "passerbyBadge": "عابر سبيل",
       "busyPrefix": "مشغول حالياً",
-      "introduceSelf": "عرّف بنفسك"
+      "introduceSelf": "عرّف بنفسك",
+      "askRumorBtn": "إيه أخبار الحي؟",
+      "rumorBadge": "خبر الحي",
+      "proactiveAnswer": "تحدث معه",
+      "proactiveDismiss": "لاحقاً",
+      "proactiveKickerRumor": "خبر طازة في الشارع",
+      "proactiveKickerCrush": "لفتة دافئة",
+      "proactiveKickerCheckin": "تحية جيران"
     }
   },
   "en": {
@@ -724,7 +731,14 @@
     "dialogue": {
       "passerbyBadge": "Passerby",
       "busyPrefix": "Currently busy",
-      "introduceSelf": "Introduce Yourself"
+      "introduceSelf": "Introduce Yourself",
+      "askRumorBtn": "Any local news?",
+      "rumorBadge": "Local Word",
+      "proactiveAnswer": "Speak",
+      "proactiveDismiss": "Later",
+      "proactiveKickerRumor": "Fresh Word in the Quarter",
+      "proactiveKickerCrush": "Warm Moment",
+      "proactiveKickerCheckin": "Neighborly Greeting"
     }
   }
 }

@@ -5,7 +5,7 @@ import {
   knowsFact,
   resolveSpeakerDisplayName,
 } from '../sim/knowledge';
-import { SOCIAL_TIER_META } from '../sim/social';
+import { CRUSH_STAGE_META, SOCIAL_TIER_META } from '../sim/social';
 import { useGameStore } from '../store/gameStore';
 import { CharacterPortrait } from './CharacterPortrait';
 
@@ -18,6 +18,7 @@ export function DialogueOverlay() {
     continueDialogue,
     selectDialogueChoice,
     askCurrentNpcAboutPlace,
+    askCurrentNpcForRumor,
     introduceSelfToCurrentNpc,
   } = useGameStore();
 
@@ -54,13 +55,20 @@ export function DialogueOverlay() {
   const socialTierMeta = activeDialogue.socialTier
     ? SOCIAL_TIER_META[activeDialogue.socialTier]
     : null;
+  const crushMeta =
+    activeDialogue.crushStage && activeDialogue.crushStage !== 'none'
+      ? CRUSH_STAGE_META[activeDialogue.crushStage]
+      : null;
   const activityText = activeDialogue.npcActivity?.[language] ?? null;
   const isBusyBrief = activeDialogue.npcAvailability === 'busy_brief';
 
   const canStepInk =
     activeDialogue.layer === 'ink' && Boolean(activeDialogue.canContinue);
-  const isPool =
-    !isPasserby && (!activeDialogue.layer || activeDialogue.layer === 'pool');
+  const canChatMore =
+    !isPasserby &&
+    (!activeDialogue.layer ||
+      activeDialogue.layer === 'pool' ||
+      activeDialogue.layer === 'composed');
   const inquirablePlaces = getInquirablePlacesForPlayer(knowledgeLedger);
   const canIntroduceSelf =
     !isPasserby &&
@@ -92,6 +100,19 @@ export function DialogueOverlay() {
                 title={socialTierMeta.toneGuidance[language]}
               >
                 {socialTierMeta.label[language]}
+              </span>
+            )}
+            {!isPasserby && crushMeta && (
+              <span
+                className="dialogue-badge dialogue-badge-crush"
+                title={crushMeta.toneHint[language]}
+              >
+                {crushMeta.label[language]}
+              </span>
+            )}
+            {activeDialogue.rumorId && (
+              <span className="dialogue-badge dialogue-badge-rumor">
+                {d.rumorBadge}
               </span>
             )}
             {activeDialogue.realizedByByok && (
@@ -164,7 +185,16 @@ export function DialogueOverlay() {
                         {d.introduceSelf}
                       </button>
                     )}
-                    {isPool && (
+                    {!isPasserby && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => askCurrentNpcForRumor()}
+                      >
+                        {d.askRumorBtn}
+                      </button>
+                    )}
+                    {canChatMore && (
                       <button
                         type="button"
                         className="btn-secondary"
