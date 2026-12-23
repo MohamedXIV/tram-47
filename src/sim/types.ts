@@ -7,14 +7,17 @@ import type { ActorRuleProfile } from './rules/types';
 
 export type Language = 'ar' | 'en';
 export type VisualMode = 'monochrome' | 'color';
-export type LocationId =
-  | 'hara_alley'
-  | 'hara_room'
-  | 'street'
-  | 'staircase'
-  | 'apartment'
-  | 'villa_garden'
-  | 'villa_salon';
+
+/**
+ * Open, registry-backed identifiers (CK3-style data-driven IDs).
+ * Concrete entries are defined in content JSON packs and validated at runtime
+ * by ContentRegistry (supporting base packs + mod overlays without TS edits).
+ */
+export type LocationId = string;
+export type NpcId = string;
+export type InteractableId = string;
+export type FurnitureId = string;
+
 export type TimeSlot = 'morning' | 'commute' | 'work' | 'evening' | 'night';
 export type SaveSlotId = 1 | 2 | 3;
 
@@ -26,44 +29,9 @@ export const TIME_SLOTS: readonly TimeSlot[] = [
   'night',
 ] as const;
 
-export type NpcId =
-  | 'moallem_abdo'
-  | 'umm_ibrahim'
-  | 'amm_hassan'
-  | 'madame_amina'
-  | 'nadia';
 export type ExpressionId = 'smile_warm' | 'curious' | 'knowing' | 'encouraging';
 
 export type InteractionChannel = 'in_person' | 'phone';
-
-export type InteractableId =
-  | 'hara_room_door'
-  | 'hara_tram_gate'
-  | 'hara_news_board'
-  | 'moallem_abdo'
-  | 'umm_ibrahim'
-  | 'hara_exit_door'
-  | 'hara_bed'
-  | 'hara_newspaper_crate'
-  | 'tram_stop'
-  | 'building_door'
-  | 'street_to_hara_gate'
-  | 'amm_hassan'
-  | 'madame_amina'
-  | 'nadia'
-  | 'newspaper_stand'
-  | 'zamalek_shop'
-  | 'neighborhood_shopfront'
-  | 'staircase_street_door'
-  | 'staircase_apt_door'
-  | 'apt_exit_door'
-  | 'apt_bed'
-  | 'apt_newspaper_table'
-  | 'villa_salon_door'
-  | 'villa_street_gate'
-  | 'villa_exit_door'
-  | 'villa_bed'
-  | 'villa_newspaper_desk';
 
 export type InteractableKind =
   | 'door'
@@ -73,9 +41,48 @@ export type InteractableKind =
   | 'object'
   | 'bed';
 
+export type InteractableModalTarget =
+  | 'newspaper'
+  | 'shop'
+  | 'shopfront'
+  | 'barber_salon';
+
+export type InteractableAction =
+  | {
+      type: 'portal';
+      targetLocation: LocationId;
+      requiresPropertyAccess?: LocationId;
+      lockedNotice?: BilingualText;
+    }
+  | {
+      type: 'talk_npc';
+      npcId: NpcId;
+    }
+  | {
+      type: 'open_modal';
+      modal: InteractableModalTarget;
+    }
+  | {
+      type: 'transit_work';
+    }
+  | {
+      type: 'sleep_rest';
+    };
+
 export interface Point2D {
   x: number;
   z: number;
+}
+
+export interface LocationDefinition {
+  id: LocationId;
+  name: BilingualText;
+  isExterior: boolean;
+  canFurnish?: boolean;
+  onVisitFlag?: string;
+  spawnPosition: Point2D;
+  returnPositions?: Record<string, Point2D>;
+  lockedNotice?: BilingualText;
 }
 
 export interface InteractableDefinition {
@@ -85,15 +92,11 @@ export interface InteractableDefinition {
   position: Point2D;
   interactionRadius: number;
   supportedChannels: readonly InteractionChannel[];
+  action?: InteractableAction;
+  iconKey?: string;
+  label?: BilingualText;
+  dynamicPositionFurnitureId?: FurnitureId;
 }
-
-export type FurnitureId =
-  | 'radio_table'
-  | 'armchair'
-  | 'rug'
-  | 'brass_lamp'
-  | 'bookshelf'
-  | 'gramophone';
 
 export type DossierDecision = 'approve' | 'reject';
 
@@ -109,7 +112,7 @@ export interface FurnitureItem {
 }
 
 export interface FurnitureShopItem {
-  id: Exclude<FurnitureId, 'radio_table' | 'armchair' | 'rug'>;
+  id: FurnitureId;
   pricePiasters: number;
   defaultX: number;
   defaultZ: number;

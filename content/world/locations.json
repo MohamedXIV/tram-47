@@ -1,0 +1,315 @@
+{
+  "schemaVersion": "1.0.0",
+  "locations": [
+    {
+      "id": "hara_alley",
+      "name": { "ar": "حارة السيدة زينب", "en": "El-Sayeda Zeinab Alley" },
+      "isExterior": true,
+      "canFurnish": false,
+      "spawnPosition": { "x": -1.4, "z": 0.4 },
+      "returnPositions": {
+        "hara_room": { "x": -1.8, "z": 0.4 }
+      }
+    },
+    {
+      "id": "hara_room",
+      "name": { "ar": "غرفة السطوح", "en": "Rooftop Room" },
+      "isExterior": false,
+      "canFurnish": false,
+      "spawnPosition": { "x": -1.2, "z": -0.4 },
+      "returnPositions": {},
+      "lockedNotice": {
+        "ar": "باب الغرفة مغلق — لا تملك أو تستأجر غرفة في حارة السيدة زينب حالياً.",
+        "en": "The room door is locked — you do not currently lease or own a room in El-Sayeda Zeinab."
+      }
+    },
+    {
+      "id": "street",
+      "name": { "ar": "شارع الأفندية — محطة ترام ٤٧", "en": "Effendiya Street — Tram 47 Stop" },
+      "isExterior": true,
+      "canFurnish": false,
+      "spawnPosition": { "x": -4.2, "z": 0.4 },
+      "returnPositions": {
+        "*": { "x": -1.5, "z": 0.4 }
+      }
+    },
+    {
+      "id": "staircase",
+      "name": { "ar": "سلم عمارة الأفندية", "en": "Effendiya Building Staircase" },
+      "isExterior": false,
+      "canFurnish": false,
+      "spawnPosition": { "x": -2.4, "z": 0.35 },
+      "returnPositions": {
+        "apartment": { "x": 2.3, "z": 0.35 }
+      }
+    },
+    {
+      "id": "apartment",
+      "name": { "ar": "شقة حي الأفندية", "en": "Effendiya Flat" },
+      "isExterior": false,
+      "canFurnish": true,
+      "onVisitFlag": "visited_apartment",
+      "spawnPosition": { "x": -1.4, "z": -0.6 },
+      "returnPositions": {},
+      "lockedNotice": {
+        "ar": "باب الشقة مغلق — لم تستأجر أو تشتري شقة في حي الأفندية بعد. تصفّح إعلانات العقارات في الجورنال.",
+        "en": "The flat door is locked — you have not leased or bought an Effendiya apartment yet. Check the Newspaper property listings."
+      }
+    },
+    {
+      "id": "villa_garden",
+      "name": { "ar": "حديقة فيلا الزمالك", "en": "Zamalek Villa Garden" },
+      "isExterior": true,
+      "canFurnish": false,
+      "spawnPosition": { "x": -3.2, "z": 0.4 },
+      "returnPositions": {}
+    },
+    {
+      "id": "villa_salon",
+      "name": { "ar": "صالون فيلا الزمالك", "en": "Zamalek Villa Salon" },
+      "isExterior": false,
+      "canFurnish": false,
+      "spawnPosition": { "x": -1.4, "z": -0.5 },
+      "returnPositions": {},
+      "lockedNotice": {
+        "ar": "باب صالون الفيلا مغلق — لم تستأجر أو تشتري فيلا في الزمالك بعد.",
+        "en": "The villa salon doors are locked — you have not leased or bought a Zamalek villa yet."
+      }
+    }
+  ],
+  "interactables": [
+    {
+      "id": "hara_room_door",
+      "location": "hara_alley",
+      "kind": "door",
+      "iconKey": "building",
+      "position": { "x": -1.8, "z": 0.4 },
+      "interactionRadius": 1.8,
+      "supportedChannels": ["in_person"],
+      "action": {
+        "type": "portal",
+        "targetLocation": "hara_room",
+        "requiresPropertyAccess": "hara_room"
+      }
+    },
+    {
+      "id": "hara_news_board",
+      "location": "hara_alley",
+      "kind": "object",
+      "iconKey": "newspaper",
+      "position": { "x": 2.6, "z": 0.85 },
+      "interactionRadius": 1.9,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "open_modal", "modal": "newspaper" }
+    },
+    {
+      "id": "hara_tram_gate",
+      "location": "hara_alley",
+      "kind": "transit",
+      "iconKey": "footprints",
+      "position": { "x": 5.8, "z": 0.4 },
+      "interactionRadius": 2.0,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "street" }
+    },
+    {
+      "id": "hara_exit_door",
+      "location": "hara_room",
+      "kind": "door",
+      "iconKey": "footprints",
+      "position": { "x": -2.6, "z": -0.6 },
+      "interactionRadius": 1.65,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "hara_alley" }
+    },
+    {
+      "id": "hara_bed",
+      "location": "hara_room",
+      "kind": "bed",
+      "iconKey": "bed",
+      "position": { "x": 1.6, "z": 1.0 },
+      "interactionRadius": 1.75,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "sleep_rest" }
+    },
+    {
+      "id": "hara_newspaper_crate",
+      "location": "hara_room",
+      "kind": "object",
+      "iconKey": "newspaper",
+      "position": { "x": -1.6, "z": 1.4 },
+      "interactionRadius": 1.75,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "open_modal", "modal": "newspaper" }
+    },
+    {
+      "id": "street_to_hara_gate",
+      "location": "street",
+      "kind": "transit",
+      "iconKey": "footprints",
+      "position": { "x": -8.2, "z": 0.4 },
+      "interactionRadius": 2.0,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "hara_alley" }
+    },
+    {
+      "id": "tram_stop",
+      "location": "street",
+      "kind": "transit",
+      "iconKey": "briefcase",
+      "position": { "x": -6.2, "z": 0.4 },
+      "interactionRadius": 2.1,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "transit_work" }
+    },
+    {
+      "id": "building_door",
+      "location": "street",
+      "kind": "door",
+      "iconKey": "building",
+      "position": { "x": -1.5, "z": 0.4 },
+      "interactionRadius": 1.8,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "staircase" }
+    },
+    {
+      "id": "newspaper_stand",
+      "location": "street",
+      "kind": "object",
+      "iconKey": "newspaper",
+      "position": { "x": 3.4, "z": 0.9 },
+      "interactionRadius": 2.0,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "open_modal", "modal": "newspaper" }
+    },
+    {
+      "id": "zamalek_shop",
+      "location": "street",
+      "kind": "shop",
+      "iconKey": "shopping_bag",
+      "position": { "x": 7.2, "z": 0.9 },
+      "interactionRadius": 2.1,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "open_modal", "modal": "shop" }
+    },
+    {
+      "id": "neighborhood_shopfront",
+      "location": "street",
+      "kind": "shop",
+      "iconKey": "store",
+      "position": { "x": 9.4, "z": 0.9 },
+      "interactionRadius": 2.2,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "open_modal", "modal": "shopfront" }
+    },
+    {
+      "id": "staircase_street_door",
+      "location": "staircase",
+      "kind": "door",
+      "iconKey": "footprints",
+      "position": { "x": -3.2, "z": 0.35 },
+      "interactionRadius": 1.75,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "street" }
+    },
+    {
+      "id": "staircase_apt_door",
+      "location": "staircase",
+      "kind": "door",
+      "iconKey": "building",
+      "position": { "x": 3.1, "z": 0.35 },
+      "interactionRadius": 1.85,
+      "supportedChannels": ["in_person"],
+      "action": {
+        "type": "portal",
+        "targetLocation": "apartment",
+        "requiresPropertyAccess": "apartment"
+      }
+    },
+    {
+      "id": "apt_exit_door",
+      "location": "apartment",
+      "kind": "door",
+      "iconKey": "footprints",
+      "position": { "x": -2.9, "z": -0.8 },
+      "interactionRadius": 1.65,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "staircase" }
+    },
+    {
+      "id": "apt_bed",
+      "location": "apartment",
+      "kind": "bed",
+      "iconKey": "bed",
+      "position": { "x": 1.6, "z": 1.2 },
+      "interactionRadius": 1.75,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "sleep_rest" }
+    },
+    {
+      "id": "apt_newspaper_table",
+      "location": "apartment",
+      "kind": "object",
+      "iconKey": "newspaper",
+      "position": { "x": -2.2, "z": 1.6 },
+      "interactionRadius": 1.75,
+      "supportedChannels": ["in_person"],
+      "dynamicPositionFurnitureId": "radio_table",
+      "action": { "type": "open_modal", "modal": "newspaper" }
+    },
+    {
+      "id": "villa_street_gate",
+      "location": "villa_garden",
+      "kind": "transit",
+      "iconKey": "footprints",
+      "position": { "x": -5.4, "z": 0.4 },
+      "interactionRadius": 2.0,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "street" }
+    },
+    {
+      "id": "villa_salon_door",
+      "location": "villa_garden",
+      "kind": "door",
+      "iconKey": "building",
+      "position": { "x": 2.2, "z": 0.4 },
+      "interactionRadius": 1.9,
+      "supportedChannels": ["in_person"],
+      "action": {
+        "type": "portal",
+        "targetLocation": "villa_salon",
+        "requiresPropertyAccess": "villa_salon"
+      }
+    },
+    {
+      "id": "villa_exit_door",
+      "location": "villa_salon",
+      "kind": "door",
+      "iconKey": "footprints",
+      "position": { "x": -2.9, "z": -0.8 },
+      "interactionRadius": 1.7,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "villa_garden" }
+    },
+    {
+      "id": "villa_bed",
+      "location": "villa_salon",
+      "kind": "bed",
+      "iconKey": "bed",
+      "position": { "x": 2.0, "z": 1.2 },
+      "interactionRadius": 1.8,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "sleep_rest" }
+    },
+    {
+      "id": "villa_newspaper_desk",
+      "location": "villa_salon",
+      "kind": "object",
+      "iconKey": "newspaper",
+      "position": { "x": -1.8, "z": 1.5 },
+      "interactionRadius": 1.8,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "open_modal", "modal": "newspaper" }
+    }
+  ]
+}
