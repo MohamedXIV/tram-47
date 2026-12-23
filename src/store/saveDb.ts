@@ -127,6 +127,14 @@ export const ActorRuleProfileSchema = z.object({
   philanthropyTotal: z.number().nonnegative(),
   extraTags: z.array(z.string()).optional(),
   temporaryModifiers: z.array(ActiveModifierSchema).optional(),
+  equippedAppearances: z
+    .object({
+      head: z.string().min(1).optional(),
+      body: z.string().min(1).optional(),
+      hat: z.string().min(1).optional(),
+      accessory: z.string().min(1).optional(),
+    })
+    .optional(),
 });
 
 export const SimulationSnapshotSchema = z.object({
@@ -162,6 +170,7 @@ export const SimulationSnapshotSchema = z.object({
     dailySocialGains: z.array(DailySocialGainEntrySchema).default([]),
     playerName: z.string().optional(),
     playerRuleProfile: ActorRuleProfileSchema.optional(),
+    hasCompletedOnboarding: z.boolean().optional(),
   }),
 });
 
@@ -253,6 +262,7 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       knowledgeLedger: (state.knowledgeLedger ?? []).map((k) => ({ ...k })),
       dailySocialGains: (state.dailySocialGains ?? []).map((g) => ({ ...g })),
       playerName: state.playerName,
+      hasCompletedOnboarding: state.hasCompletedOnboarding,
       playerRuleProfile: state.playerRuleProfile
         ? {
             ...state.playerRuleProfile,
@@ -266,6 +276,9 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
                   ...m,
                   sourceLabel: m.sourceLabel ? { ...m.sourceLabel } : undefined,
                 }))
+              : undefined,
+            equippedAppearances: state.playerRuleProfile.equippedAppearances
+              ? { ...state.playerRuleProfile.equippedAppearances }
               : undefined,
           }
         : undefined,

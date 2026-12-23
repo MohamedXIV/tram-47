@@ -12,6 +12,7 @@ import {
 } from './registry';
 import type {
   ActorRuleProfile,
+  AppearanceSlot,
   AppearanceUnlockDefinition,
   RuleEvaluationContext,
   RulePack,
@@ -26,6 +27,7 @@ export interface CharacterCreationDraft {
   /** Base attribute allocations before credential/trait modifiers. */
   baseAttributes: Record<string, number>;
   traits: string[];
+  equippedAppearances?: Partial<Record<AppearanceSlot, string>>;
 }
 
 export type CreationValidationErrorCode =
@@ -271,6 +273,18 @@ export function buildInitialPlayerProfile(
       draft.baseAttributes[attr.id] ?? pack.creationConfig.baseAttributeValue;
   }
 
+  const unlockedSet = new Set(preview.unlockedAppearances.map((a) => a.id));
+  const sanitizedEquipped: Partial<Record<AppearanceSlot, string>> = {};
+  if (draft.equippedAppearances) {
+    for (const [slot, id] of Object.entries(draft.equippedAppearances) as Array<
+      [AppearanceSlot, string | undefined]
+    >) {
+      if (id === 'none' || (id && unlockedSet.has(id))) {
+        sanitizedEquipped[slot] = id;
+      }
+    }
+  }
+
   const profile: ActorRuleProfile = {
     baseAttributes,
     credentialId: draft.credentialId,
@@ -279,6 +293,8 @@ export function buildInitialPlayerProfile(
     civilGradeId: preview.startingGradeId,
     annualSalary: preview.startingAnnualSalary,
     philanthropyTotal: 0,
+    equippedAppearances:
+      Object.keys(sanitizedEquipped).length > 0 ? sanitizedEquipped : undefined,
   };
 
   return {

@@ -138,9 +138,12 @@ export const SocialTitleDefinitionSchema = z.object({
   modifiers: z.array(ModifierSchema).default([]),
 });
 
+export const AppearanceSlotSchema = z.enum(['head', 'body', 'hat', 'accessory']);
+export type AppearanceSlot = z.infer<typeof AppearanceSlotSchema>;
+
 export const AppearanceUnlockDefinitionSchema = z.object({
   id: z.string().min(1),
-  slot: z.enum(['head', 'body', 'hat', 'accessory']),
+  slot: AppearanceSlotSchema,
   label: BilingualTextSchema,
   unlockTrigger: TriggerNodeSchema,
 });
@@ -207,6 +210,8 @@ export interface ActorRuleProfile {
   philanthropyTotal: number;
   extraTags?: string[];
   temporaryModifiers?: ActiveModifier[];
+  /** Equipped unlocked appearance IDs keyed by slot ('none' explicitly unequips). */
+  equippedAppearances?: Partial<Record<AppearanceSlot, string>>;
 }
 
 export interface RuleEvaluationContext {

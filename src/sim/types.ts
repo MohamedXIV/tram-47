@@ -284,4 +284,5 @@ export interface SimulationState {
   dailySocialGains?: DailySocialGainEntry[];
   playerName?: string;
   playerRuleProfile?: ActorRuleProfile;
+  hasCompletedOnboarding?: boolean;
 }
