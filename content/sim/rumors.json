@@ -1,0 +1,84 @@
+{
+  "schemaVersion": "1.0.0",
+  "ambientRumors": [
+    {
+      "id": "rumor_salon_antoine",
+      "topic": "famous_barber",
+      "subjectId": "barber_monsieur_antoine",
+      "initialHolders": ["amm_hassan", "madame_amina"],
+      "unlocksBarberId": "barber_monsieur_antoine",
+      "heat": 75,
+      "tags": ["barber", "downtown", "grooming"],
+      "text": {
+        "ar": "بيقولوا «صالون أنطوان» في شارع سليمان باشا بقى قبلة الأفندية والبكوات—اللي بيحلق هناك بيخرج بهيبة تانية خالص.",
+        "en": "People say Salon Antoine on Soliman Pasha Street is where all the rising effendis and beys go—one trim there changes a man's whole bearing."
+      }
+    },
+    {
+      "id": "rumor_khawaga_constantin",
+      "topic": "famous_barber",
+      "subjectId": "barber_khawaga_constantin",
+      "initialHolders": ["nadia"],
+      "unlocksBarberId": "barber_khawaga_constantin",
+      "heat": 70,
+      "tags": ["barber", "zamalek", "grooming"],
+      "text": {
+        "ar": "سمعت عن «صالون الخواجة قسطنطين» في الزمالك؟ بيقصوا قصّات سينمائية على الموضة الجديدة، حتى موظفين الوزارات بقوا يسألوا على عنوانه.",
+        "en": "Have you heard about Khawaga Constantin's salon in Zamalek? They do cinema-sharp cuts—even ministry officials have been asking for the address."
+      }
+    },
+    {
+      "id": "rumor_tram47_rush",
+      "topic": "neighborhood_life",
+      "subjectId": "tram_47",
+      "initialHolders": ["moallem_abdo", "umm_ibrahim"],
+      "heat": 60,
+      "tags": ["tram", "commute"],
+      "text": {
+        "ar": "ترام ٤٧ النهارده مزدحم شوية عند العتبة، بس الكمسري الجديد راجل طيب وبيستنى الناس اللي بتجري تلحق العربية.",
+        "en": "Tram 47 is running crowded near Ataba today, though the new conductor is a kind soul who actually waits for runners."
+      }
+    },
+    {
+      "id": "rumor_abdeen_cinema",
+      "topic": "culture",
+      "subjectId": "cairo_cinema",
+      "initialHolders": ["nadia", "madame_amina"],
+      "heat": 65,
+      "tags": ["cinema", "culture"],
+      "text": {
+        "ar": "فيلم جديد بيتعرض في سينما وسط البلد الأسبوع ده، وكل شباب الحي بيتكلموا عن الموسيقى بتاعته.",
+        "en": "A new Egyptian film opened downtown this week, and half the quarter is already humming its soundtrack."
+      }
+    }
+  ],
+  "eventTemplates": {
+    "job_hired": {
+      "topic": "player_career",
+      "heat": 85,
+      "tags": ["player", "career"],
+      "text": {
+        "ar": "الناس في الحي بدأت تتكلم إن فيه ساكن جديد اتعيّن في وظيفة محترمة ({{detail}}) وبيركب ترام ٤٧ كل صبح.",
+        "en": "Word around the quarter is that a newcomer just landed a respectable post ({{detail}}) and rides Tram 47 every morning."
+      }
+    },
+    "famous_barber_visit": {
+      "topic": "player_style",
+      "heat": 80,
+      "tags": ["player", "grooming"],
+      "text": {
+        "ar": "شوفت الهندام الجديد؟ فيه كلام إنك بقيت زبون عند {{detail}} — شكلك بقى يفتح النفس بجد!",
+        "en": "Have you seen that sharp new look? Word is you have been visiting {{detail}}—it really turns heads!"
+      }
+    },
+    "property_acquired": {
+      "topic": "player_status",
+      "heat": 90,
+      "tags": ["player", "property"],
+      "text": {
+        "ar": "الخبر انتشر في السلم والشارع: فيه خطوة كبيرة حصلت بخصوص {{detail}} — ما شاء الله، خطوة محترمة!",
+        "en": "News has already made the rounds from the staircase to the street about {{detail}}—quite a milestone!"
+      }
+    }
+  }
+}

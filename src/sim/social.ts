@@ -2,11 +2,11 @@ import { adjustRelationship, getRelationship } from './ledgers';
 import type { BilingualText, RelationshipRecord } from './types';
 
 /**
- * D-15: Slow-Burn Social Progression
+ * D-15: Slow-Burn Social Progression & T-31 Slow-Burn Crush Derivation
  *
  * Eliminates Day-1 dropped boundaries and instant intimacy:
- * - SocialTier is strictly derived from stored RelationshipRecord (Store Truth; Derive Semantics).
- * - Daily impression caps prevent spamming conversations to speedrun friendship.
+ * - SocialTier and CrushStage are strictly derived from stored RelationshipRecord (Store Truth; Derive Semantics).
+ * - Daily impression caps prevent spamming conversations to speedrun friendship or romance.
  * - Early tiers (stranger / recognized) enforce polite 1947 Cairo formal distance.
  */
 
@@ -23,6 +23,115 @@ export type SocialRegister =
   | 'warm_courteous'
   | 'hospitable'
   | 'intimate_trusted';
+
+export type CrushStage =
+  | 'none'
+  | 'noticed'
+  | 'fond'
+  | 'smitten'
+  | 'mutual_spark';
+
+export const CRUSH_STAGE_ORDER: Record<CrushStage, number> = {
+  none: 0,
+  noticed: 1,
+  fond: 2,
+  smitten: 3,
+  mutual_spark: 4,
+};
+
+export interface CrushStageMeta {
+  stage: CrushStage;
+  label: BilingualText;
+  toneHint: BilingualText;
+}
+
+export const CRUSH_STAGE_META: Record<CrushStage, CrushStageMeta> = {
+  none: {
+    stage: 'none',
+    label: { ar: 'عادي', en: 'Platonic' },
+    toneHint: {
+      ar: 'مودة جيران ومعارف طبيعية.',
+      en: 'Natural neighborhood camaraderie.',
+    },
+  },
+  noticed: {
+    stage: 'noticed',
+    label: { ar: 'لفتة دافئة', en: 'Warm Notice' },
+    toneHint: {
+      ar: 'ابتسامة خفيفة واهتمام ملحوظ بعد أيام من اللقاءات.',
+      en: 'Subtle warmth and lingering attention after several days.',
+    },
+  },
+  fond: {
+    stage: 'fond',
+    label: { ar: 'مودة خاصة', en: 'Growing Fondness' },
+    toneHint: {
+      ar: 'إعجاب صريح ومهذب ينتظر صدفة اللقاء في شوارع القاهرة.',
+      en: 'Quiet, genuine fondness hoping to cross paths again.',
+    },
+  },
+  smitten: {
+    stage: 'smitten',
+    label: { ar: 'إعجاب عميق', en: 'Smitten' },
+    toneHint: {
+      ar: 'مشاعر واضحة وودّ خاص يتجاوز المجاملة اليومية.',
+      en: 'Unmistakable warmth that goes well beyond everyday courtesy.',
+    },
+  },
+  mutual_spark: {
+    stage: 'mutual_spark',
+    label: { ar: 'شرارة متبادلة', en: 'Mutual Spark' },
+    toneHint: {
+      ar: 'تجاوب دافئ ومتبادل بينكما بصدق ولطف.',
+      en: 'A reciprocated, heartfelt spark shared between you.',
+    },
+  },
+};
+
+/**
+ * Pure slow-burn derivation of CrushStage.
+ * Strictly gated by `romanceEligible` (from cairo_cast.json) and multi-day earned stats.
+ * Impossible on Day 1 due to DAILY_SOCIAL_CAPS (max +8 familiarity, +6 affection/day).
+ */
+export function deriveCrushStage(
+  record: RelationshipRecord,
+  romanceEligible: boolean
+): CrushStage {
+  if (!romanceEligible) return 'none';
+  if (
+    record.familiarity >= 80 &&
+    record.affection >= 55 &&
+    record.trust >= 38 &&
+    record.tags.includes('warm_spark')
+  ) {
+    return 'mutual_spark';
+  }
+  if (
+    record.familiarity >= 70 &&
+    record.affection >= 42 &&
+    record.trust >= 28
+  ) {
+    return 'smitten';
+  }
+  if (
+    record.familiarity >= 48 &&
+    record.affection >= 26 &&
+    record.trust >= 15
+  ) {
+    return 'fond';
+  }
+  if (record.familiarity >= 25 && record.affection >= 12) {
+    return 'noticed';
+  }
+  return 'none';
+}
+
+export function isCrushStageAtLeast(
+  current: CrushStage,
+  minimum: CrushStage
+): boolean {
+  return CRUSH_STAGE_ORDER[current] >= CRUSH_STAGE_ORDER[minimum];
+}
 
 export interface DailySocialGainEntry {
   day: number;
@@ -265,7 +374,9 @@ export function applySlowBurnInteraction(
 
   // Keep only the most recent 14 days of daily social caps to prevent unbounded growth.
   const pruned = dailySocialGains.filter(
-    (entry) => entry.day >= input.day - 14 && !(entry.day === input.day && entry.npcId === input.npcId)
+    (entry) =>
+      entry.day >= input.day - 14 &&
+      !(entry.day === input.day && entry.npcId === input.npcId)
   );
   const nextDailyGains = [...pruned, updatedToday];
 

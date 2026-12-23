@@ -98,7 +98,9 @@
           "interactionRadius": 1.9,
           "activity": "returning_from_work"
         }
-      }
+      },
+      "dialogueVoice": "commuter_spirited",
+      "romanceEligible": true
     },
     {
       "id": "madame_amina",
@@ -204,7 +206,9 @@
           "interactionRadius": 1.9,
           "activity": "evening_mint_tea"
         }
-      }
+      },
+      "dialogueVoice": "effendi_neighbor",
+      "romanceEligible": false
     },
     {
       "id": "amm_hassan",
@@ -327,7 +331,9 @@
           "interactionRadius": 2.0,
           "activity": "lantern_watch"
         }
-      }
+      },
+      "dialogueVoice": "doorman_watchful",
+      "romanceEligible": false
     },
     {
       "id": "moallem_abdo",
@@ -446,7 +452,9 @@
           "interactionRadius": 2.0,
           "activity": "closing_lanterns"
         }
-      }
+      },
+      "dialogueVoice": "ahwa_sage",
+      "romanceEligible": false
     },
     {
       "id": "umm_ibrahim",
@@ -529,7 +537,9 @@
           "interactionRadius": 1.95,
           "activity": "doorstep_chat"
         }
-      }
+      },
+      "dialogueVoice": "neighborhood_matron",
+      "romanceEligible": false
     },
     {
       "id": "usta_mahmoud",
@@ -602,7 +612,9 @@
           "location": "street",
           "role": "conductor"
         }
-      }
+      },
+      "dialogueVoice": "default_cairo",
+      "romanceEligible": false
     },
     {
       "id": "sayed_effendi",
@@ -675,7 +687,9 @@
           "location": "villa_garden",
           "role": "broker"
         }
-      }
+      },
+      "dialogueVoice": "default_cairo",
+      "romanceEligible": false
     }
   ],
   "backgroundTemplates": [

@@ -1,0 +1,412 @@
+{
+  "schemaVersion": "1.0.0",
+  "openings": [
+    {
+      "id": "open_morning_formal",
+      "voices": ["any"],
+      "timeSlots": ["morning", "commute"],
+      "minTier": "stranger",
+      "maxTier": "recognized",
+      "weight": 10,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "صباح الخير {{address}}.",
+        "en": "Good morning, {{address}}."
+      }
+    },
+    {
+      "id": "open_evening_formal",
+      "voices": ["any"],
+      "timeSlots": ["evening", "night"],
+      "minTier": "stranger",
+      "maxTier": "recognized",
+      "weight": 10,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "مساء الخير {{address}}.",
+        "en": "Good evening, {{address}}."
+      }
+    },
+    {
+      "id": "open_work_formal",
+      "voices": ["any"],
+      "timeSlots": ["work"],
+      "minTier": "stranger",
+      "maxTier": "recognized",
+      "weight": 9,
+      "expression": "curious",
+      "text": {
+        "ar": "نهارك سعيد {{address}}.",
+        "en": "Good day, {{address}}."
+      }
+    },
+    {
+      "id": "open_warm_familiar",
+      "voices": ["any"],
+      "minTier": "acquaintance",
+      "weight": 12,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "أهلاً وسهلاً {{address}}، نورت المكان.",
+        "en": "Welcome, {{address}}—always good to run into you."
+      }
+    },
+    {
+      "id": "open_ahwa_sage",
+      "voices": ["ahwa_sage"],
+      "minTier": "stranger",
+      "weight": 13,
+      "expression": "knowing",
+      "text": {
+        "ar": "اتفضل استريح {{address}}، الشاي على النار والحي صاحي.",
+        "en": "Have a seat, {{address}}—the tea is steeping and the alley is wide awake."
+      }
+    },
+    {
+      "id": "open_doorman_watchful",
+      "voices": ["doorman_watchful"],
+      "minTier": "stranger",
+      "weight": 13,
+      "expression": "knowing",
+      "text": {
+        "ar": "أهلاً {{address}}، عيني على الشارع من الصبح وما يفوتنيش خبر.",
+        "en": "Greetings, {{address}}—I have been watching the avenue since dawn and nothing slips past me."
+      }
+    },
+    {
+      "id": "open_matron_warm",
+      "voices": ["neighborhood_matron", "effendi_neighbor"],
+      "minTier": "recognized",
+      "weight": 13,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "يا أهلاً {{address}}، لسه كنت بسأل نفسي عامل إيه النهارده.",
+        "en": "Oh, {{address}}—I was just wondering how your day was going."
+      }
+    },
+    {
+      "id": "open_crush_noticed",
+      "voices": ["any"],
+      "minCrush": "noticed",
+      "weight": 16,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "آه، {{address}}... كنت حاسة إني هقابلك هنا في الوقت ده.",
+        "en": "Oh, {{address}}... I had a feeling I might see you around here at this hour."
+      }
+    },
+    {
+      "id": "open_crush_fond",
+      "voices": ["any"],
+      "minCrush": "fond",
+      "weight": 20,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "أهلاً {{address}}... وجودك فعلاً بيغيّر جو {{location}} كله.",
+        "en": "Hello, {{address}}... seeing you genuinely brightens {{location}}."
+      }
+    },
+    {
+      "id": "open_crush_smitten",
+      "voices": ["any"],
+      "minCrush": "smitten",
+      "weight": 24,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "{{address}}! بصراحة كنت مستنية أشوفك النهارده قبل ما اليوم يعدي.",
+        "en": "{{address}}! Honestly, I was hoping to catch you before the day slipped away."
+      }
+    }
+  ],
+  "cores": [
+    {
+      "id": "core_rumor_share",
+      "topic": "rumor",
+      "voices": ["any"],
+      "weight": 22,
+      "expression": "knowing",
+      "text": {
+        "ar": "سمعت آخر كلام داير في الحي؟ {{rumorText}}",
+        "en": "Have you heard what people are saying around the quarter? {{rumorText}}"
+      }
+    },
+    {
+      "id": "core_rumor_whisper",
+      "topic": "rumor",
+      "voices": ["doorman_watchful", "neighborhood_matron", "ahwa_sage"],
+      "weight": 25,
+      "expression": "knowing",
+      "text": {
+        "ar": "بيني وبينك، الخبر لسه طازة: {{rumorText}}",
+        "en": "Between us, word just reached me: {{rumorText}}"
+      }
+    },
+    {
+      "id": "core_activity_busy",
+      "topic": "activity_remark",
+      "voices": ["any"],
+      "weight": 11,
+      "expression": "curious",
+      "text": {
+        "ar": "إيدي مشغولة شوية بـ{{activity}}، بس الكلام معاك دايماً خفيف على القلب.",
+        "en": "My hands are a bit full with {{activity}}, though a quick word with you is always welcome."
+      }
+    },
+    {
+      "id": "core_location_cairo_morning",
+      "topic": "location_mood",
+      "voices": ["any"],
+      "timeSlots": ["morning", "commute"],
+      "weight": 12,
+      "expression": "encouraging",
+      "text": {
+        "ar": "هواء الصبح في {{location}} ليه طعم تاني في أكتوبر، والناس كلها رايحة أشغالها بنشاط.",
+        "en": "October mornings in {{location}} have a crisp charm of their own, with everyone hurrying off with purpose."
+      }
+    },
+    {
+      "id": "core_location_cairo_evening",
+      "topic": "location_mood",
+      "voices": ["any"],
+      "timeSlots": ["evening", "night"],
+      "weight": 12,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "المساء في {{location}} هادي ورايق، تحس إن القاهرة بتاخد نفسها بعد زحمة النهار.",
+        "en": "Evenings in {{location}} settle into a gentle hush—like Cairo finally catching its breath after the rush."
+      }
+    },
+    {
+      "id": "core_player_career",
+      "topic": "player_career",
+      "voices": ["any"],
+      "requiresJob": true,
+      "minTier": "recognized",
+      "weight": 15,
+      "expression": "encouraging",
+      "text": {
+        "ar": "سمعت إنك ماشي كويس في شغلك كـ{{jobTitle}}—الالتزام في دواوين القاهرة بيفتح أبواب كتير.",
+        "en": "I heard you are settling in well as {{jobTitle}}—steady work opens real doors in Cairo."
+      }
+    },
+    {
+      "id": "core_barber_gossip",
+      "topic": "barber_gossip",
+      "voices": ["any"],
+      "weight": 14,
+      "expression": "knowing",
+      "text": {
+        "ar": "بيقولوا {{barberName}} عامل ضجة بين الأفندية اليومين دول—الهندام النظيف بيفرق في نظرة الناس من أول لحظة.",
+        "en": "Word has it {{barberName}} is the talk of the effendiya lately—a sharp trim changes how people greet you."
+      }
+    },
+    {
+      "id": "core_crush_noticed",
+      "topic": "crush_hint",
+      "voices": ["any"],
+      "minCrush": "noticed",
+      "weight": 18,
+      "expression": "curious",
+      "text": {
+        "ar": "مش عارفة ليه، بس كل مرة بنتكلم بحس إن الوقت بيعدي أسرع من العادي.",
+        "en": "I am not sure why, but whenever we talk the minutes seem to slip by faster than usual."
+      }
+    },
+    {
+      "id": "core_crush_fond",
+      "topic": "crush_hint",
+      "voices": ["any"],
+      "minCrush": "fond",
+      "weight": 22,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "بقيت أستنى صدفة لقائنا عند {{location}}... فيك هدوء وذوق قليل ما الواحد يلاقيه الأيام دي.",
+        "en": "I find myself looking forward to crossing paths in {{location}}... you have a quiet courtesy that is rare these days."
+      }
+    },
+    {
+      "id": "core_crush_smitten",
+      "topic": "crush_hint",
+      "voices": ["any"],
+      "minCrush": "smitten",
+      "weight": 26,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "لو فاضي بعد الدوام، إيه رأيك نتمشى شوية أو نشرب حاجة سوا؟ الكلام معاك بقى أحلى جزء في يومي.",
+        "en": "If you are free after work, would you like to take a quiet stroll or share tea? Talking with you has become the best part of my day."
+      }
+    }
+  ],
+  "closings": [
+    {
+      "id": "close_polite",
+      "voices": ["any"],
+      "minTier": "stranger",
+      "maxTier": "recognized",
+      "weight": 10,
+      "text": {
+        "ar": "ربنا ييسر لك يومك.",
+        "en": "May your day go smoothly."
+      }
+    },
+    {
+      "id": "close_warm_tea",
+      "voices": ["ahwa_sage", "neighborhood_matron", "effendi_neighbor"],
+      "minTier": "acquaintance",
+      "weight": 13,
+      "text": {
+        "ar": "عدّي علينا تاني لما تفضى، كوباية الشاي موجودة دايماً.",
+        "en": "Stop by again whenever you have a spare moment—there is always tea."
+      }
+    },
+    {
+      "id": "close_curious_hook",
+      "voices": ["any"],
+      "minTier": "recognized",
+      "weight": 12,
+      "text": {
+        "ar": "قولي إنت، ناوي تعمل إيه في بقية يومك؟",
+        "en": "Tell me, what do you have planned for the rest of the day?"
+      }
+    },
+    {
+      "id": "close_crush_lingering",
+      "voices": ["any"],
+      "minCrush": "fond",
+      "weight": 19,
+      "text": {
+        "ar": "خلي بالك من نفسك... وأشوفك قريب، مش كده؟",
+        "en": "Take good care of yourself... and I will see you soon, won't I?"
+      }
+    }
+  ],
+  "proactiveTemplates": [
+    {
+      "id": "proactive_rumor_share",
+      "reason": "rumor",
+      "callout": {
+        "ar": "{{speaker}} يشير لك بخبر طازة في الحي",
+        "en": "{{speaker}} waves you over with fresh neighborhood news"
+      },
+      "choices": [
+        {
+          "id": "pro_rumor_listen",
+          "label": {
+            "ar": "احكيلي، إيه اللي حصل؟",
+            "en": "Tell me—what happened?"
+          },
+          "reply": {
+            "ar": "بص يا سيدي، الموضوع كله بيتحكي في الشارع من الصبح... خليك متابع عشان الأخبار في القاهرة بتجري أسرع من الترام!",
+            "en": "Listen closely—people have been talking about it since morning. Keep your ears open, news in Cairo travels faster than Tram 47!"
+          },
+          "expression": "knowing",
+          "familiarityDelta": 3,
+          "affectionDelta": 2,
+          "trustDelta": 2,
+          "respectDelta": 1
+        },
+        {
+          "id": "pro_rumor_polite",
+          "label": {
+            "ar": "أشكرك على التنبيه، هآخد بالي.",
+            "en": "Thank you for the heads-up—I will keep that in mind."
+          },
+          "reply": {
+            "ar": "العفو {{address}}، الجيران لبعضيها دايماً.",
+            "en": "Think nothing of it, {{address}}—neighbors look out for one another."
+          },
+          "expression": "smile_warm",
+          "familiarityDelta": 2,
+          "affectionDelta": 1,
+          "trustDelta": 2,
+          "respectDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "proactive_crush_moment",
+      "reason": "crush",
+      "callout": {
+        "ar": "{{speaker}} يبتسم لك بدفء ويقترب للحديث معك",
+        "en": "{{speaker}} smiles warmly and steps over to talk with you"
+      },
+      "choices": [
+        {
+          "id": "pro_crush_reciprocate",
+          "label": {
+            "ar": "وجودك فعلاً بيفرحني، يسعدني نتكلم أكتر.",
+            "en": "Seeing you always brightens my day—I would love to talk more."
+          },
+          "reply": {
+            "ar": "بجد؟ كلامك ده فرحني جداً {{address}}... خلينا ما نقطعش الكلام أبداً، حتى لو وسط زحمة الأيام.",
+            "en": "Truly? That means more to me than you know, {{address}}... let's never let the busy days keep us from talking."
+          },
+          "expression": "smile_warm",
+          "familiarityDelta": 4,
+          "affectionDelta": 5,
+          "trustDelta": 3,
+          "respectDelta": 2,
+          "addTag": "warm_spark"
+        },
+        {
+          "id": "pro_crush_gentle",
+          "label": {
+            "ar": "ذوقك رقيق جداً، دايماً بتسعدني مقابلتك.",
+            "en": "You are always so thoughtful—it is lovely seeing you."
+          },
+          "reply": {
+            "ar": "ربنا يخليك {{address}}، أشوفك تاني قريب إن شاء الله.",
+            "en": "You are too kind, {{address}}—I hope we cross paths again soon."
+          },
+          "expression": "encouraging",
+          "familiarityDelta": 3,
+          "affectionDelta": 3,
+          "trustDelta": 2,
+          "respectDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "proactive_checkin",
+      "reason": "checkin",
+      "callout": {
+        "ar": "{{speaker}} يحيّيك ويود أن يطمئن على أحوالك",
+        "en": "{{speaker}} greets you and wants to check how you are doing"
+      },
+      "choices": [
+        {
+          "id": "pro_checkin_chat",
+          "label": {
+            "ar": "الحمد لله ماشي كويس، إنت أخبارك إيه؟",
+            "en": "Doing well, thank you—how have things been on your end?"
+          },
+          "reply": {
+            "ar": "دايماً يا رب {{address}}! اليوم هنا مليان حركة وبركة، وسعيد إني اطمنت عليك.",
+            "en": "Glad to hear it, {{address}}! Things stay lively around here, and I am glad to see you in good spirits."
+          },
+          "expression": "smile_warm",
+          "familiarityDelta": 3,
+          "affectionDelta": 2,
+          "trustDelta": 2,
+          "respectDelta": 1
+        },
+        {
+          "id": "pro_checkin_hurry",
+          "label": {
+            "ar": "كله تمام الحمد لله، بس ورايا مشوار سريع.",
+            "en": "All well, though I am on a quick errand right now."
+          },
+          "reply": {
+            "ar": "ولا يهمك {{address}}، ربنا يوفقك في مشوارك ونتقابل على رواقة.",
+            "en": "Of course, {{address}}—good luck with your errand and we will catch up properly soon."
+          },
+          "expression": "encouraging",
+          "familiarityDelta": 1,
+          "affectionDelta": 1,
+          "trustDelta": 1,
+          "respectDelta": 1
+        }
+      ]
+    }
+  ]
+}
