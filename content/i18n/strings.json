@@ -27,7 +27,12 @@
       "energyLabel": "الطاقة",
       "unemployedLabel": "بدون عمل",
       "rentDueBanner": "موعد الإيجار",
-      "unreadPaper": "جديد"
+      "unreadPaper": "جديد",
+      "portraitTooltip": "ملف الشخصية والمظهر",
+      "dossierBtn": "ملف الشخصية",
+      "barberTailorBtn": "الحلاق والخياط",
+      "menuBtn": "القائمة",
+      "askPasserbyPrefix": "اسأل"
     },
     "actions": {
       "switchLang": "EN",
@@ -351,6 +356,11 @@
       "petitionDecree": "التماس الإنعام",
       "royalTitlesHint": "استوفِ شروط الكادر الأعلى (٨٠٠/١٢٠٠/١٨٠٠ ج.م سنوياً) أو مسار الأعيان (عقارات مملوكة + تبرعات خيرية) لفتح رتبة البكوية والباشوية.",
       "donateHeading": "تبرع لأعمال الخير (رصيدك: {{cash}})"
+    },
+    "dialogue": {
+      "passerbyBadge": "عابر سبيل",
+      "busyPrefix": "مشغول حالياً",
+      "introduceSelf": "عرّف بنفسك"
     }
   },
   "en": {
@@ -381,7 +391,12 @@
       "energyLabel": "Energy",
       "unemployedLabel": "Seeking Work",
       "rentDueBanner": "Rent Due",
-      "unreadPaper": "New"
+      "unreadPaper": "New",
+      "portraitTooltip": "Character Dossier & Wardrobe",
+      "dossierBtn": "Dossier",
+      "barberTailorBtn": "Barber & Tailor",
+      "menuBtn": "Menu",
+      "askPasserbyPrefix": "Ask"
     },
     "actions": {
       "switchLang": "عربي",
@@ -705,6 +720,11 @@
       "petitionDecree": "Petition Decree",
       "royalTitlesHint": "Meet senior civil salary thresholds (800/1200/1800 EGP/yr) or the Notable path (owned properties + philanthropy) to unlock Bey & Pasha decrees.",
       "donateHeading": "Donate to Philanthropy (Cash: {{cash}})"
+    },
+    "dialogue": {
+      "passerbyBadge": "Passerby",
+      "busyPrefix": "Currently busy",
+      "introduceSelf": "Introduce Yourself"
     }
   }
 }

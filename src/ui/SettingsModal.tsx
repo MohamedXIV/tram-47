@@ -46,6 +46,15 @@ export function SettingsModal() {
     }
   }, [settingsOpen, byokSettings]);
 
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeSettings();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [settingsOpen, closeSettings]);
+
   if (!settingsOpen) return null;
 
   const t = strings[language];
@@ -151,6 +160,9 @@ export function SettingsModal() {
       role="dialog"
       aria-modal="true"
       aria-label={t.settings.title}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) closeSettings();
+      }}
     >
       <div className="modal-card rules-modal-card">
         <header className="modal-header">
