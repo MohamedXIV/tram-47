@@ -9,12 +9,12 @@ import {
 } from 'lucide-react';
 import { formatPiasters, toArabicDigits } from '../sim/clock';
 import {
-  DEFAULT_CAIRO_1947_RULE_PACK,
   getCivilGradeById,
   getCredentialById,
   getTraitById,
 } from '../sim/rules';
 import { useGameStore } from '../store/gameStore';
+import { PlayerPortrait } from './PlayerPortrait';
 
 function fmtNum(n: number, isAr: boolean): string {
   const s = String(n);
@@ -29,11 +29,13 @@ export function RankSheetModal() {
     rankSheetOpen,
     playerName,
     playerRuleProfile,
+    activeRulePack,
     piasters,
     propertyPortfolio,
     closeRankSheet,
     openCharacterCreation,
     getPlayerRuleSnapshot,
+    equipAppearance,
     requestCivilPromotion,
     donateToPhilanthropy,
     petitionRoyalTitle,
@@ -41,7 +43,7 @@ export function RankSheetModal() {
 
   if (!rankSheetOpen) return null;
 
-  const pack = DEFAULT_CAIRO_1947_RULE_PACK;
+  const pack = activeRulePack;
   const isAr = language === 'ar';
   const snapshot = getPlayerRuleSnapshot();
   const currentGrade = getCivilGradeById(pack, playerRuleProfile.civilGradeId);
@@ -66,7 +68,9 @@ export function RankSheetModal() {
     >
       <div className="modal-card rules-modal-card">
         <header className="modal-header">
-          <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <PlayerPortrait visuals={snapshot.resolvedVisuals} size="md" />
+            <div>
             <h2 className="modal-title">
               <Crown size={18} style={{ display: 'inline', marginInlineEnd: 6 }} />
               {playerName.trim()
@@ -79,6 +83,7 @@ export function RankSheetModal() {
               {currentCredential ? currentCredential.label[language] : ''}{' '}
               {currentGrade ? `· ${currentGrade.label[language]}` : ''}
             </p>
+            </div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
             <button
@@ -216,15 +221,36 @@ export function RankSheetModal() {
 
             <section className="rules-section">
               <h3 className="rules-section-title">
-                <span>{isAr ? 'عناصر المظهر المفتوحة' : 'Unlocked Appearance'}</span>
+                <span>
+                  {isAr
+                    ? 'خزانة المظهر والملابس (اضغط للارتداء)'
+                    : 'Wardrobe & Appearance (Click to Equip)'}
+                </span>
               </h3>
               {snapshot.unlockedAppearances.length > 0 ? (
                 <div className="rules-breakdown-chips">
-                  {snapshot.unlockedAppearances.map((item) => (
-                    <span key={item.id} className="rules-unlock-chip">
-                      {item.label[language]}
-                    </span>
-                  ))}
+                  {snapshot.unlockedAppearances.map((item) => {
+                    const isEquipped =
+                      snapshot.resolvedVisuals.equippedBySlot[item.slot] === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`rules-unlock-chip rules-unlock-btn ${isEquipped ? 'is-equipped' : ''}`}
+                        onClick={() =>
+                          equipAppearance(
+                            item.slot,
+                            item.slot === 'accessory' && isEquipped ? null : item.id
+                          )
+                        }
+                      >
+                        <span>
+                          {isEquipped ? '✓ ' : ''}
+                          {item.label[language]}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="rules-option-desc">

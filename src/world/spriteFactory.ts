@@ -13,8 +13,257 @@ import {
   type ModularCharacterRig,
   type ModularSpritesheetLayout,
 } from './modularCharacterRig';
+import type { ResolvedPlayerVisuals } from '../sim/rules';
 import { createPaintedShellPBRMaterial } from './pbrShellMaterial';
 import type { SpringBoneConfig } from './springBone';
+
+const DEFAULT_PLAYER_VISUALS: ResolvedPlayerVisuals = {
+  equippedBySlot: {},
+  bodyStyle: 'effendi_suit',
+  headStyle: 'classic',
+  hatStyle: 'tarboosh_classic',
+  hasSilverCane: false,
+  hasMonocle: false,
+  visualKey: 'effendi_suit|classic|tarboosh_classic',
+};
+
+let currentPlayerVisuals: ResolvedPlayerVisuals = DEFAULT_PLAYER_VISUALS;
+const playerVisualListeners = new Set<(visuals: ResolvedPlayerVisuals) => void>();
+
+/**
+ * Broadcasts updated player RulePack visuals (body attire, grooming, tarboosh, cane, monocle)
+ * to any active 3D scene player rig in real time.
+ */
+export function setGlobalPlayerVisuals(visuals: ResolvedPlayerVisuals): void {
+  if (visuals.visualKey === currentPlayerVisuals.visualKey) return;
+  currentPlayerVisuals = visuals;
+  for (const listener of playerVisualListeners) {
+    listener(visuals);
+  }
+}
+
+function drawPlayerCanvas(
+  ctx: CanvasRenderingContext2D,
+  visuals: ResolvedPlayerVisuals
+): void {
+  ctx.clearRect(0, 0, 256, 384);
+
+  if (visuals.bodyStyle === 'baladi_galabeya') {
+    // Crisp Baladi Galabeya + warm brown sediri vest
+    ctx.fillStyle = '#ece2cc';
+    ctx.beginPath();
+    ctx.moveTo(86, 124);
+    ctx.lineTo(170, 124);
+    ctx.lineTo(182, 356);
+    ctx.lineTo(74, 356);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#5e4633';
+    ctx.fillRect(86, 124, 32, 92);
+    ctx.fillRect(138, 124, 32, 92);
+
+    ctx.strokeStyle = '#9a7d55';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(128, 126);
+    ctx.lineTo(128, 182);
+    ctx.stroke();
+
+    ctx.fillStyle = '#2d231c';
+    ctx.beginPath();
+    ctx.ellipse(110, 360, 16, 8, 0, 0, Math.PI * 2);
+    ctx.ellipse(146, 360, 16, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const isTailored = visuals.bodyStyle === 'soliman_tailored';
+    // Trousers
+    ctx.fillStyle = isTailored ? '#161b24' : '#2d343e';
+    ctx.fillRect(102, 232, 22, 126);
+    ctx.fillRect(132, 232, 22, 126);
+
+    // Shoes
+    ctx.fillStyle = '#18181b';
+    ctx.beginPath();
+    ctx.ellipse(113, 360, 18, 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(145, 360, 18, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Jacket
+    ctx.fillStyle = isTailored ? '#1e2430' : '#4c5869';
+    ctx.fillRect(84, 126, 88, 114);
+
+    if (isTailored) {
+      ctx.strokeStyle = '#364154';
+      ctx.lineWidth = 2;
+      for (const px of [96, 108, 148, 160]) {
+        ctx.beginPath();
+        ctx.moveTo(px, 128);
+        ctx.lineTo(px, 236);
+        ctx.stroke();
+      }
+    }
+
+    // Crisp shirt V
+    ctx.fillStyle = '#f5f0e6';
+    ctx.beginPath();
+    ctx.moveTo(114, 126);
+    ctx.lineTo(142, 126);
+    ctx.lineTo(128, 178);
+    ctx.closePath();
+    ctx.fill();
+
+    // Silk tie
+    ctx.fillStyle = isTailored ? '#9a1d28' : '#7c2d2d';
+    ctx.fillRect(124, 132, 8, 42);
+
+    if (isTailored) {
+      // Ivory pocket square & gold watch chain
+      ctx.fillStyle = '#faf5ea';
+      ctx.fillRect(146, 154, 16, 10);
+      ctx.strokeStyle = '#d8ae4e';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(128, 198, 22, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+    }
+  }
+
+  // Head
+  ctx.fillStyle = '#dfb591';
+  ctx.beginPath();
+  ctx.arc(128, 92, 29, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Grooming / Eyes / Mustache
+  if (visuals.headStyle === 'film_star') {
+    ctx.fillStyle = '#1b1411';
+    ctx.beginPath();
+    ctx.arc(128, 84, 28, Math.PI, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(116, 86, 6, 6);
+    ctx.fillRect(134, 86, 6, 6);
+    ctx.strokeStyle = '#1b1411';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(114, 103);
+    ctx.quadraticCurveTo(128, 98, 142, 103);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = '#241c18';
+    ctx.fillRect(116, 86, 6, 6);
+    ctx.fillRect(134, 86, 6, 6);
+    ctx.fillRect(118, 102, 20, 4);
+  }
+
+  // Hat
+  if (visuals.hatStyle === 'taqiya_baladi') {
+    ctx.fillStyle = '#f2ead9';
+    ctx.beginPath();
+    ctx.arc(128, 69, 27, Math.PI, Math.PI * 2);
+    ctx.fill();
+  } else {
+    const isVelvet = visuals.hatStyle === 'tarboosh_velvet';
+    ctx.fillStyle = isVelvet ? '#7c121b' : '#8b1e24';
+    ctx.beginPath();
+    ctx.moveTo(100, 72);
+    ctx.lineTo(156, 72);
+    ctx.lineTo(148, isVelvet ? 28 : 34);
+    ctx.lineTo(108, isVelvet ? 28 : 34);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#18181b';
+    ctx.lineWidth = isVelvet ? 5 : 4;
+    ctx.beginPath();
+    ctx.moveTo(148, isVelvet ? 34 : 40);
+    ctx.lineTo(162, 70);
+    ctx.stroke();
+  }
+
+  // Accessories
+  if (visuals.hasMonocle) {
+    ctx.strokeStyle = '#e0b752';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(137, 89, 8, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (visuals.hasSilverCane) {
+    ctx.strokeStyle = '#181514';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(182, 206);
+    ctx.lineTo(198, 360);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(188, 202, 10, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  }
+}
+
+function drawPlayerCosmeticOverlayCanvas(
+  ctx: CanvasRenderingContext2D,
+  visuals: ResolvedPlayerVisuals
+): void {
+  ctx.clearRect(0, 0, 256, 384);
+
+  if (visuals.bodyStyle === 'soliman_tailored') {
+    // Ivory silk pocket square & subtle gold watch chain over the PBR suit
+    ctx.fillStyle = '#faf5ea';
+    ctx.fillRect(142, 152, 14, 9);
+    ctx.strokeStyle = '#e2b95b';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(128, 198, 20, 0.2 * Math.PI, 0.8 * Math.PI);
+    ctx.stroke();
+  }
+
+  if (visuals.hatStyle === 'tarboosh_velvet') {
+    // Velvet tarboosh crimson sheen highlight & braided tassel accent
+    ctx.fillStyle = 'rgba(138, 16, 28, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(104, 62);
+    ctx.lineTo(152, 62);
+    ctx.lineTo(146, 26);
+    ctx.lineTo(110, 26);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (visuals.hasMonocle) {
+    ctx.strokeStyle = '#e5be5c';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(137, 86, 7.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(229, 190, 92, 0.85)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(144, 90);
+    ctx.quadraticCurveTo(152, 114, 144, 144);
+    ctx.stroke();
+  }
+
+  if (visuals.hasSilverCane) {
+    ctx.strokeStyle = '#191615';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(182, 204);
+    ctx.lineTo(202, 360);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(188, 200, 10, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  }
+}
 
 export type CharacterSpriteVariant =
   | 'player'
@@ -102,18 +351,35 @@ function attachPbrCutoutFallback(
   pbrPlane.material = pbrMat;
   pbrPlane.isVisible = false;
 
+  let pbrLoaded = false;
+
+  const syncPbrWithVisuals = (visuals: ResolvedPlayerVisuals) => {
+    if (scene.isDisposed || !pbrLoaded) return;
+    const useDynamicSilhouette = visuals.bodyStyle === 'baladi_galabeya';
+    pbrPlane.isVisible = !useDynamicSilhouette;
+    fallbackPlane.isVisible = useDynamicSilhouette;
+    pbrMat.albedoColor =
+      visuals.bodyStyle === 'soliman_tailored'
+        ? new Color3(0.76, 0.8, 0.88)
+        : Color3.White();
+  };
+
   // Reveal seamlessly once the albedo PNG finishes loading to prevent a blank frame.
   albedo.onLoadObservable.addOnce(() => {
-    if (!scene.isDisposed) {
-      pbrPlane.isVisible = true;
-      fallbackPlane.isVisible = false;
-    }
+    pbrLoaded = true;
+    syncPbrWithVisuals(currentPlayerVisuals);
   });
+
+  playerVisualListeners.add(syncPbrWithVisuals);
 
   const observer = scene.onBeforeRenderObservable.add(() => {
     if (scene.isDisposed || !pbrPlane.isVisible) return;
     pbrPlane.position.y = fallbackPlane.position.y;
     pbrPlane.scaling.x = fallbackPlane.scaling.x < 0 ? -1 : 1;
+  });
+
+  scene.onDisposeObservable.add(() => {
+    playerVisualListeners.delete(syncPbrWithVisuals);
   });
 
   scene.onDisposeObservable.add(() => {
@@ -256,56 +522,7 @@ function drawCharacterTexture(
   ctx.clearRect(0, 0, 256, 384);
 
   if (variant === 'player') {
-    // 1947 Cairo Effendi in classic tailored suit & burgundy tarboosh
-    ctx.fillStyle = '#2d343e';
-    ctx.fillRect(102, 232, 22, 126);
-    ctx.fillRect(132, 232, 22, 126);
-
-    ctx.fillStyle = '#18181b';
-    ctx.beginPath();
-    ctx.ellipse(113, 360, 18, 9, 0, 0, Math.PI * 2);
-    ctx.ellipse(145, 360, 18, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#4c5869';
-    ctx.fillRect(84, 126, 88, 114);
-
-    ctx.fillStyle = '#f5f0e6';
-    ctx.beginPath();
-    ctx.moveTo(114, 126);
-    ctx.lineTo(142, 126);
-    ctx.lineTo(128, 178);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#7c2d2d';
-    ctx.fillRect(124, 132, 8, 42);
-
-    ctx.fillStyle = '#dfb591';
-    ctx.beginPath();
-    ctx.arc(128, 92, 29, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#241c18';
-    ctx.fillRect(116, 86, 6, 6);
-    ctx.fillRect(134, 86, 6, 6);
-    ctx.fillRect(118, 102, 20, 4);
-
-    ctx.fillStyle = '#8b1e24';
-    ctx.beginPath();
-    ctx.moveTo(100, 72);
-    ctx.lineTo(156, 72);
-    ctx.lineTo(148, 34);
-    ctx.lineTo(108, 34);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = '#18181b';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(148, 40);
-    ctx.lineTo(160, 68);
-    ctx.stroke();
+    drawPlayerCanvas(ctx, currentPlayerVisuals);
   } else if (variant === 'bawab') {
     // Amm Hassan (Doorman) in warm galabeya, dark vest & wrapped turban
     ctx.fillStyle = '#c8b89b';
@@ -550,6 +767,58 @@ export function createGrounded2DCharacter(
   shadow.material = shadowMat;
 
   if (variant === 'player') {
+    const overlayPlane = MeshBuilder.CreatePlane(
+      `${name}_cosmetic_overlay`,
+      { width: 1.15, height: 1.72 },
+      scene
+    );
+    overlayPlane.position.y = plane.position.y;
+    overlayPlane.position.z = -0.015;
+    overlayPlane.parent = root;
+
+    const overlayTex = new DynamicTexture(
+      `${name}_cosmetic_tex`,
+      { width: 256, height: 384 },
+      scene,
+      true
+    );
+    const overlayMat = new StandardMaterial(`${name}_cosmetic_mat`, scene);
+    overlayMat.diffuseTexture = overlayTex;
+    overlayMat.useAlphaFromDiffuseTexture = true;
+    overlayMat.specularColor = new Color3(0.08, 0.08, 0.08);
+    overlayMat.emissiveColor = new Color3(0.14, 0.13, 0.12);
+    overlayMat.backFaceCulling = false;
+    overlayPlane.material = overlayMat;
+
+    const applyVisualsToPlayer = (visuals: ResolvedPlayerVisuals) => {
+      if (scene.isDisposed) return;
+      const baseCtx = tex.getContext() as unknown as CanvasRenderingContext2D;
+      drawPlayerCanvas(baseCtx, visuals);
+      tex.hasAlpha = true;
+      tex.update();
+
+      const ovCtx = overlayTex.getContext() as unknown as CanvasRenderingContext2D;
+      drawPlayerCosmeticOverlayCanvas(ovCtx, visuals);
+      overlayTex.hasAlpha = true;
+      overlayTex.update();
+      overlayPlane.isVisible = visuals.bodyStyle !== 'baladi_galabeya';
+    };
+
+    applyVisualsToPlayer(currentPlayerVisuals);
+    playerVisualListeners.add(applyVisualsToPlayer);
+
+    const overlayObserver = scene.onBeforeRenderObservable.add(() => {
+      if (scene.isDisposed) return;
+      overlayPlane.position.y = plane.position.y;
+      overlayPlane.scaling.x = plane.scaling.x < 0 ? -1 : 1;
+    });
+
+    scene.onDisposeObservable.add(() => {
+      playerVisualListeners.delete(applyVisualsToPlayer);
+      scene.onBeforeRenderObservable.remove(overlayObserver);
+      overlayPlane.dispose(false, true);
+    });
+
     attachModularUpgradeIfAvailable(
       scene,
       name,

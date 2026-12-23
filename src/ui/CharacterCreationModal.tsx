@@ -2,13 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { Award, Check, Coins, GraduationCap, Sparkles, UserPlus, X } from 'lucide-react';
 import { toArabicDigits } from '../sim/clock';
 import {
-  DEFAULT_CAIRO_1947_RULE_PACK,
   createDefaultCharacterDraft,
   getCivilGradeById,
+  resolvePlayerVisuals,
   validateCharacterCreation,
+  type AppearanceSlot,
   type CharacterCreationDraft,
 } from '../sim/rules';
 import { useGameStore } from '../store/gameStore';
+import { PlayerPortrait } from './PlayerPortrait';
 
 function fmtNum(n: number, isAr: boolean): string {
   const s = String(n);
@@ -21,11 +23,13 @@ export function CharacterCreationModal() {
     characterCreationOpen,
     playerName,
     playerRuleProfile,
+    activeRulePack,
     closeCharacterCreation,
+    markOnboardingCompleted,
     applyCharacterCreation,
   } = useGameStore();
 
-  const pack = DEFAULT_CAIRO_1947_RULE_PACK;
+  const pack = activeRulePack;
   const cfg = pack.creationConfig;
   const isAr = language === 'ar';
 
@@ -41,16 +45,57 @@ export function CharacterCreationModal() {
         capitalTierId: playerRuleProfile.capitalTierId ?? pack.capitalTiers[0].id,
         baseAttributes: { ...playerRuleProfile.baseAttributes },
         traits: [...playerRuleProfile.traits],
+        equippedAppearances: playerRuleProfile.equippedAppearances
+          ? { ...playerRuleProfile.equippedAppearances }
+          : undefined,
       });
     }
-  }, [characterCreationOpen, playerName, playerRuleProfile, pack.capitalTiers]);
+  }, [characterCreationOpen, playerName, playerRuleProfile, pack]);
 
   const preview = useMemo(
     () => validateCharacterCreation(draft, pack),
     [draft, pack]
   );
 
+  const liveVisuals = useMemo(
+    () =>
+      resolvePlayerVisuals(
+        {
+          baseAttributes: draft.baseAttributes,
+          credentialId: draft.credentialId,
+          capitalTierId: draft.capitalTierId,
+          traits: draft.traits,
+          civilGradeId: preview.startingGradeId,
+          annualSalary: preview.startingAnnualSalary,
+          philanthropyTotal: 0,
+          equippedAppearances: draft.equippedAppearances,
+        },
+        preview.unlockedAppearances,
+        preview.startingSocialTitle.id,
+      ),
+    [draft, preview],
+  );
+
   if (!characterCreationOpen) return null;
+
+  const handleClose = () => {
+    markOnboardingCompleted();
+    closeCharacterCreation();
+  };
+
+  const handleEquipPreviewItem = (slot: AppearanceSlot, id: string) => {
+    setDraft((prev) => {
+      const current = liveVisuals.equippedBySlot[slot];
+      const nextVal = slot === 'accessory' && current === id ? 'none' : id;
+      return {
+        ...prev,
+        equippedAppearances: {
+          ...(prev.equippedAppearances ?? {}),
+          [slot]: nextVal,
+        },
+      };
+    });
+  };
 
   const positiveTraits = pack.traits.filter((tr) => tr.pointCost >= 0);
   const flawTraits = pack.traits.filter((tr) => tr.pointCost < 0);
@@ -118,17 +163,20 @@ export function CharacterCreationModal() {
           <button
             type="button"
             className="btn-secondary"
-            onClick={closeCharacterCreation}
+            onClick={handleClose}
             aria-label={isAr ? 'إغلاق' : 'Close'}
           >
             <X size={16} />
           </button>
         </header>
 
-        {/* Live Point Budget Bar */}
-        <div
-          className={`rules-budget-bar ${preview.pointsRemaining < 0 ? 'rules-budget-over' : ''}`}
-        >
+        {/* Live Portrait & Point Budget Banner */}
+        <div className="rules-portrait-banner">
+          <PlayerPortrait visuals={liveVisuals} size="md" />
+          <div
+            className={`rules-budget-bar ${preview.pointsRemaining < 0 ? 'rules-budget-over' : ''}`}
+            style={{ flex: 1, marginTop: 0 }}
+          >
           <div className="rules-budget-item tabular-nums">
             <span className="rules-muted">
               {isAr ? 'النقاط المتبقية' : 'Points Remaining'}
@@ -162,6 +210,8 @@ export function CharacterCreationModal() {
               {fmtNum(preview.startingMoney, isAr)} {isAr ? 'ج.م' : 'EGP'}
             </strong>
           </div>
+        </div>
+
         </div>
 
         <div className="rules-scroll-body">
@@ -405,12 +455,20 @@ export function CharacterCreationModal() {
             </h3>
             {preview.unlockedAppearances.length > 0 ? (
               <div className="rules-breakdown-chips">
-                {preview.unlockedAppearances.map((item) => (
-                  <span key={item.id} className="rules-unlock-chip">
-                    <Check size={12} />
-                    <span>{item.label[language]}</span>
-                  </span>
-                ))}
+                {preview.unlockedAppearances.map((item) => {
+                  const isEquipped = liveVisuals.equippedBySlot[item.slot] === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`rules-unlock-chip rules-unlock-btn ${isEquipped ? 'is-equipped' : ''}`}
+                      onClick={() => handleEquipPreviewItem(item.slot, item.id)}
+                    >
+                      <Check size={12} />
+                      <span>{item.label[language]}</span>
+                    </button>
+                  );
+                })}
               </div>
             ) : (
               <p className="rules-option-desc">
@@ -439,7 +497,7 @@ export function CharacterCreationModal() {
             <button
               type="button"
               className="btn-secondary"
-              onClick={closeCharacterCreation}
+              onClick={handleClose}
             >
               {isAr ? 'إلغاء' : 'Cancel'}
             </button>
