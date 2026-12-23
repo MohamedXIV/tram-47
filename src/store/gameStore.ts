@@ -23,6 +23,8 @@ import {
 } from '../sim/knowledge';
 import {
   DEFAULT_CAIRO_1947_RULE_PACK,
+  SAMPLE_ALEXANDRIA_1947_MOD_PATCH,
+  buildActiveRulePack,
   buildInitialPlayerProfile,
   buildPlayerRuleContext,
   createDefaultCharacterDraft,
@@ -33,11 +35,19 @@ import {
   evaluateAppearanceUnlocks,
   listEligiblePromotions,
   listEligibleRoyalTitles,
+  loadStoredModPatches,
+  parseRulePackModJson,
   resolveAllAttributes,
+  resolvePlayerVisuals,
+  saveStoredModPatches,
   type ActorRuleProfile,
+  type AppearanceSlot,
   type AppearanceUnlockDefinition,
   type CharacterCreationDraft,
   type CivilGradeDefinition,
+  type ResolvedPlayerVisuals,
+  type RulePack,
+  type RulePackPatch,
   type SocialTitleDefinition,
   type StatBreakdown,
 } from '../sim/rules';
@@ -197,6 +207,9 @@ function cloneRuleProfile(profile: ActorRuleProfile): ActorRuleProfile {
           sourceLabel: m.sourceLabel ? { ...m.sourceLabel } : undefined,
         }))
       : undefined,
+    equippedAppearances: profile.equippedAppearances
+      ? { ...profile.equippedAppearances }
+      : undefined,
   };
 }
 
@@ -242,6 +255,7 @@ export function extractSimulationState(state: GameStoreState): SimulationState {
     dailySocialGains: state.dailySocialGains.map((g) => ({ ...g })),
     playerName: state.playerName,
     playerRuleProfile: cloneRuleProfile(state.playerRuleProfile),
+    hasCompletedOnboarding: state.hasCompletedOnboarding,
   };
 }
 
@@ -278,6 +292,9 @@ interface GameStoreState {
   dailySocialGains: DailySocialGainEntry[];
   playerName: string;
   playerRuleProfile: ActorRuleProfile;
+  activeRulePack: RulePack;
+  activeModPatches: RulePackPatch[];
+  hasCompletedOnboarding: boolean;
   activeDialogue: ActiveDialogue | null;
   newspaperOpen: boolean;
   officeOpen: boolean;
@@ -363,12 +380,24 @@ interface GameStoreState {
   requestCivilPromotion: (targetGradeId?: string) => boolean;
   donateToPhilanthropy: (piastersAmount: number) => boolean;
   petitionRoyalTitle: (targetTitleId?: string) => boolean;
+  equipAppearance: (slot: AppearanceSlot, unlockId: string | null) => boolean;
+  importRulePackMod: (rawJson: string) => {
+    ok: boolean;
+    error?: string;
+    packId?: string;
+  };
+  loadSampleRulePackMod: () => boolean;
+  removeRulePackMod: (packId: string) => void;
+  resetRulePackMods: () => void;
+  startNewGame: (openCreator?: boolean) => void;
+  markOnboardingCompleted: () => void;
   getPlayerRuleSnapshot: () => {
     effectiveTitle: SocialTitleDefinition;
     resolvedAttributes: Record<string, StatBreakdown>;
     eligiblePromotions: CivilGradeDefinition[];
     eligibleRoyalTitles: SocialTitleDefinition[];
     unlockedAppearances: AppearanceUnlockDefinition[];
+    resolvedVisuals: ResolvedPlayerVisuals;
   };
   restoreSimulationState: (snapshot: SimulationState) => void;
 }
@@ -457,6 +486,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     dailySocialGains: [],
     playerName: '',
     playerRuleProfile: cloneRuleProfile(DEFAULT_INITIAL_RULE_PROFILE),
+    activeModPatches: loadStoredModPatches(),
+    activeRulePack: buildActiveRulePack(loadStoredModPatches()),
+    hasCompletedOnboarding: false,
     knowledgeLedger: createInitialKnowledgeLedger(
       STARTING_PROPERTY.sceneBinding.exteriorLocation,
       STARTING_PROPERTY.sceneBinding.interiorLocation
@@ -1075,12 +1107,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           });
           const effTitleForRent = deriveEffectiveSocialTitle(
             ruleCtxForRent,
-            DEFAULT_CAIRO_1947_RULE_PACK
+            state.activeRulePack
           );
           const stewardshipAdj = derivePropertyStewardshipAdjustment(
             cashflow.netWeeklyDelta,
             state.playerRuleProfile,
-            DEFAULT_CAIRO_1947_RULE_PACK,
+            state.activeRulePack,
             effTitleForRent.id
           );
           nextPiasters = Math.max(
@@ -1244,12 +1276,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
       const shiftEffTitle = deriveEffectiveSocialTitle(
         shiftRuleCtx,
-        DEFAULT_CAIRO_1947_RULE_PACK
+        state.activeRulePack
       );
       const shiftBonus = deriveOfficeShiftBonus(
         summary,
         state.playerRuleProfile,
-        DEFAULT_CAIRO_1947_RULE_PACK,
+        state.activeRulePack,
         shiftEffTitle.id
       );
       const effectiveEarnedPiasters = shiftBonus.effectiveTotalPiasters;
@@ -1392,8 +1424,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         shopOpen: false,
         shopfrontOpen: false,
         settingsOpen: false,
-        characterCreationOpen: false,
-        rankSheetOpen: false,
         activeDialogue: null,
         furnishMode: false,
       }),
@@ -1408,8 +1438,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         officeOpen: false,
         shopOpen: false,
         shopfrontOpen: false,
-        characterCreationOpen: false,
-        rankSheetOpen: false,
         activeDialogue: null,
         furnishMode: false,
       }),
@@ -1513,12 +1541,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
       const rentEffTitle = deriveEffectiveSocialTitle(
         rentRuleCtx,
-        DEFAULT_CAIRO_1947_RULE_PACK
+        state.activeRulePack
       );
       const stewardshipAdj = derivePropertyStewardshipAdjustment(
         cashflow.netWeeklyDelta,
         state.playerRuleProfile,
-        DEFAULT_CAIRO_1947_RULE_PACK,
+        state.activeRulePack,
         rentEffTitle.id
       );
       const effectiveStartPiasters =
@@ -1775,8 +1803,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           shopfrontOpen: false,
           savesOpen: false,
           settingsOpen: false,
-          characterCreationOpen: false,
-          rankSheetOpen: false,
           activeDialogue: {
             lineId: `${resolution.sceneId}_0`,
             speakerId: step.speakerId,
@@ -1806,8 +1832,6 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           shopfrontOpen: false,
           savesOpen: false,
           settingsOpen: false,
-          characterCreationOpen: false,
-          rankSheetOpen: false,
           activeDialogue: {
             lineId: st.id,
             speakerId: st.speaker,
@@ -2085,11 +2109,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           });
           const socialEffTitle = deriveEffectiveSocialTitle(
             socialRuleCtx,
-            DEFAULT_CAIRO_1947_RULE_PACK
+            state.activeRulePack
           );
           const socialBonus = deriveSocialInteractionBonus(
             state.playerRuleProfile,
-            DEFAULT_CAIRO_1947_RULE_PACK,
+            state.activeRulePack,
             socialEffTitle.id
           );
           const slowBurn = applySlowBurnInteraction(
@@ -2150,7 +2174,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         const state = get();
         const bootstrap = buildInitialPlayerProfile(
           draft,
-          DEFAULT_CAIRO_1947_RULE_PACK
+          state.activeRulePack
         );
         const isStrangerToCairo = bootstrap.profile.traits.includes(
           'stranger_to_cairo'
@@ -2181,6 +2205,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           piasters: Math.round(bootstrap.startingMoney * 100),
           knowledgeLedger: nextKnowledge,
           events: nextEvents,
+          hasCompletedOnboarding: true,
           characterCreationOpen: false,
           statusNotice: {
             id: noticeSeq++,
@@ -2205,7 +2230,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         propertyPortfolio: state.propertyPortfolio,
         knowledgeLedger: state.knowledgeLedger,
       });
-      const eligible = listEligiblePromotions(ctx, DEFAULT_CAIRO_1947_RULE_PACK);
+      const eligible = listEligiblePromotions(ctx, state.activeRulePack);
       if (eligible.length === 0) return false;
       const chosen = targetGradeId
         ? eligible.find((g) => g.id === targetGradeId)
@@ -2291,7 +2316,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         propertyPortfolio: state.propertyPortfolio,
         knowledgeLedger: state.knowledgeLedger,
       });
-      const eligible = listEligibleRoyalTitles(ctx, DEFAULT_CAIRO_1947_RULE_PACK);
+      const eligible = listEligibleRoyalTitles(ctx, state.activeRulePack);
       if (eligible.length === 0) return false;
       const chosen = targetTitleId
         ? eligible.find((t) => t.id === targetTitleId)
@@ -2327,6 +2352,185 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       return true;
     },
 
+    equipAppearance: (slot, unlockId) => {
+      const state = get();
+      const snapshot = state.getPlayerRuleSnapshot();
+      const unlockedIds = new Set(snapshot.unlockedAppearances.map((a) => a.id));
+      if (unlockId !== null && !unlockedIds.has(unlockId)) {
+        return false;
+      }
+      const nextEquipped = {
+        ...(state.playerRuleProfile.equippedAppearances ?? {}),
+        [slot]: unlockId === null ? 'none' : unlockId,
+      };
+      const nextProfile: ActorRuleProfile = {
+        ...cloneRuleProfile(state.playerRuleProfile),
+        equippedAppearances: nextEquipped,
+      };
+      set({ playerRuleProfile: nextProfile });
+      return true;
+    },
+
+    importRulePackMod: (rawJson) => {
+      const state = get();
+      const parsed = parseRulePackModJson(rawJson);
+      if (!parsed.ok) {
+        return { ok: false, error: parsed.error };
+      }
+      const filtered = state.activeModPatches.filter(
+        (m) => m.packId !== parsed.patch.packId
+      );
+      const nextPatches = [...filtered, parsed.patch];
+      try {
+        const nextPack = buildActiveRulePack(nextPatches);
+        saveStoredModPatches(nextPatches);
+        set({
+          activeModPatches: nextPatches,
+          activeRulePack: nextPack,
+          statusNotice: {
+            id: noticeSeq++,
+            text:
+              state.language === 'ar'
+                ? `تم تفعيل حزمة المود (${parsed.patch.packId}) بنجاح`
+                : `Activated mod RulePack (${parsed.patch.packId})`,
+            tone: 'success',
+          },
+        });
+        return { ok: true, packId: parsed.patch.packId };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : 'RulePack merge failed',
+        };
+      }
+    },
+
+    loadSampleRulePackMod: () => {
+      const res = get().importRulePackMod(
+        JSON.stringify(SAMPLE_ALEXANDRIA_1947_MOD_PATCH)
+      );
+      return res.ok;
+    },
+
+    removeRulePackMod: (packId) => {
+      const state = get();
+      const nextPatches = state.activeModPatches.filter(
+        (m) => m.packId !== packId
+      );
+      const nextPack = buildActiveRulePack(nextPatches);
+      saveStoredModPatches(nextPatches);
+      set({
+        activeModPatches: nextPatches,
+        activeRulePack: nextPack,
+        statusNotice: {
+          id: noticeSeq++,
+          text:
+            state.language === 'ar'
+              ? `تمت إزالة حزمة المود (${packId})`
+              : `Removed mod RulePack (${packId})`,
+          tone: 'info',
+        },
+      });
+    },
+
+    resetRulePackMods: () => {
+      const state = get();
+      saveStoredModPatches([]);
+      set({
+        activeModPatches: [],
+        activeRulePack: DEFAULT_CAIRO_1947_RULE_PACK,
+        statusNotice: {
+          id: noticeSeq++,
+          text:
+            state.language === 'ar'
+              ? 'تمت استعادة حزمة قواعد القاهرة ١٩٤٧ الأصلية'
+              : 'Restored default 1947 Cairo RulePack',
+          tone: 'info',
+        },
+      });
+    },
+
+    markOnboardingCompleted: () => set({ hasCompletedOnboarding: true }),
+
+    startNewGame: (openCreator = true) => {
+      const state = get();
+      activeInkRunner = null;
+      activeStorylet = null;
+      const freshPortfolio = createInitialPropertyPortfolio(
+        propertyCatalog,
+        DEFAULT_STARTING_PROPERTY_ID
+      );
+      const freshProfile = buildInitialPlayerProfile(
+        createDefaultCharacterDraft(state.activeRulePack),
+        state.activeRulePack
+      ).profile;
+      set({
+        propertyPortfolio: freshPortfolio,
+        location: STARTING_PROPERTY.sceneBinding.exteriorLocation,
+        playerPosition: {
+          ...SPAWN_POSITIONS[STARTING_PROPERTY.sceneBinding.exteriorLocation],
+        },
+        nearbyInteractableId: null,
+        nearbyPasserby: null,
+        day: 1,
+        timeSlot: 'morning',
+        energy: 100,
+        piasters: 1400,
+        rentAmountPiasters: deriveNetWeeklyRentDue(freshPortfolio),
+        nextRentDay: 7,
+        rentOverdue: false,
+        activeJobId: null,
+        jobHiredDay: null,
+        workedDay: 0,
+        shiftsCompleted: 0,
+        flags: [
+          'unemployed',
+          'countryside_newcomer',
+          `resides_${STARTING_PROPERTY.districtId}`,
+        ],
+        seenLineIds: [],
+        dialogueSeed: 47,
+        lastReadPaperDay: 0,
+        events: [],
+        beliefs: [],
+        relationships: [],
+        completedInkScenes: [],
+        completedStoryletIds: [],
+        dailySocialGains: [],
+        playerName: '',
+        playerRuleProfile: cloneRuleProfile(freshProfile),
+        hasCompletedOnboarding: !openCreator,
+        knowledgeLedger: createInitialKnowledgeLedger(
+          STARTING_PROPERTY.sceneBinding.exteriorLocation,
+          STARTING_PROPERTY.sceneBinding.interiorLocation
+        ),
+        activeDialogue: null,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        savesOpen: false,
+        settingsOpen: false,
+        characterCreationOpen: openCreator,
+        rankSheetOpen: false,
+        furnishMode: false,
+        selectedFurnitureId: null,
+        furniture: [
+          { id: 'radio_table', x: -2.2, z: 1.6 },
+          { id: 'armchair', x: 1.8, z: 1.1 },
+          { id: 'rug', x: 0.0, z: 0.2 },
+        ],
+        statusNotice: {
+          id: noticeSeq++,
+          text:
+            state.language === 'ar'
+              ? 'بدأت رحلة جديدة في القاهرة ١٩٤٧'
+              : 'Started a fresh 1947 Cairo journey',
+          tone: 'info',
+        },
+      });
+    },
+
     getPlayerRuleSnapshot: () => {
       const state = get();
       const ctx = buildPlayerRuleContext({
@@ -2337,26 +2541,32 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       });
       const effectiveTitle = deriveEffectiveSocialTitle(
         ctx,
-        DEFAULT_CAIRO_1947_RULE_PACK
+        state.activeRulePack
+      );
+      const unlockedAppearances = evaluateAppearanceUnlocks(
+        ctx,
+        state.activeRulePack
       );
       return {
         effectiveTitle,
         resolvedAttributes: resolveAllAttributes(
           state.playerRuleProfile,
-          DEFAULT_CAIRO_1947_RULE_PACK,
+          state.activeRulePack,
           effectiveTitle.id
         ),
         eligiblePromotions: listEligiblePromotions(
           ctx,
-          DEFAULT_CAIRO_1947_RULE_PACK
+          state.activeRulePack
         ),
         eligibleRoyalTitles: listEligibleRoyalTitles(
           ctx,
-          DEFAULT_CAIRO_1947_RULE_PACK
+          state.activeRulePack
         ),
-        unlockedAppearances: evaluateAppearanceUnlocks(
-          ctx,
-          DEFAULT_CAIRO_1947_RULE_PACK
+        unlockedAppearances,
+        resolvedVisuals: resolvePlayerVisuals(
+          state.playerRuleProfile,
+          unlockedAppearances,
+          effectiveTitle.id
         ),
       };
     },
@@ -2403,6 +2613,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         knowledgeLedger: (snapshot.knowledgeLedger ?? []).map((k) => ({ ...k })),
         dailySocialGains: (snapshot.dailySocialGains ?? []).map((g) => ({ ...g })),
         playerName: snapshot.playerName ?? '',
+        hasCompletedOnboarding: snapshot.hasCompletedOnboarding ?? true,
         playerRuleProfile: snapshot.playerRuleProfile
           ? cloneRuleProfile(snapshot.playerRuleProfile)
           : cloneRuleProfile(DEFAULT_INITIAL_RULE_PROFILE),
