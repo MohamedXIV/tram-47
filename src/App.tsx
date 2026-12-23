@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useGameStore } from './store/gameStore';
 import { CanvasViewport } from './ui/CanvasViewport';
+import { CharacterCreationModal } from './ui/CharacterCreationModal';
+import { RankSheetModal } from './ui/RankSheetModal';
 import { DialogueOverlay } from './ui/DialogueOverlay';
 import { FurnitureShopModal } from './ui/FurnitureShopModal';
 import { Hud } from './ui/Hud';
@@ -37,6 +39,8 @@ export function App() {
       <ShopfrontModal />
       <SaveSlotsModal />
       <SettingsModal />
+      <CharacterCreationModal />
+      <RankSheetModal />
     </main>
   );
 }

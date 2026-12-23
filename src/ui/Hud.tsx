@@ -1,5 +1,6 @@
 import {
   Armchair,
+  Award,
   BedDouble,
   Briefcase,
   Building2,
@@ -14,6 +15,7 @@ import {
   ShoppingBag,
   Store,
   SunMoon,
+  UserPlus,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -57,6 +59,8 @@ export function Hud({ controller }: HudProps) {
     shopfrontOpen,
     savesOpen,
     settingsOpen,
+    characterCreationOpen,
+    rankSheetOpen,
     furnishMode,
     selectedFurnitureId,
     furniture,
@@ -65,6 +69,9 @@ export function Hud({ controller }: HudProps) {
     toggleSoundMuted,
     openSaves,
     openSettings,
+    openCharacterCreation,
+    openRankSheet,
+    getPlayerRuleSnapshot,
     toggleFurnishMode,
     selectFurniture,
   } = useGameStore();
@@ -82,7 +89,10 @@ export function Hud({ controller }: HudProps) {
     shopfrontOpen,
     savesOpen,
     settingsOpen,
+    characterCreationOpen,
+    rankSheetOpen,
   });
+  const effectiveTitle = getPlayerRuleSnapshot().effectiveTitle;
 
   const activeJob = activeJobId
     ? starterJobsCatalog.find((j) => j.id === activeJobId)
@@ -202,6 +212,8 @@ export function Hud({ controller }: HudProps) {
             <span>
               {activeJob ? activeJob.title[language] : t.hud.unemployedLabel}
             </span>
+            <span aria-hidden="true"> · </span>
+            <span className="hud-title-badge">{effectiveTitle.label[language]}</span>
             {rentOverdue && (
               <>
                 <span aria-hidden="true"> · </span>
@@ -224,6 +236,16 @@ export function Hud({ controller }: HudProps) {
               </span>
             </button>
           )}
+
+          <button type="button" className="btn-chip" onClick={openRankSheet}>
+            <Award size={14} />
+            <span>{isAr ? 'ملف الشخصية' : 'Dossier'}</span>
+          </button>
+
+          <button type="button" className="btn-chip" onClick={openCharacterCreation}>
+            <UserPlus size={14} />
+            <span>{isAr ? 'تأسيس شخصية' : 'Creator'}</span>
+          </button>
 
           <button type="button" className="btn-chip" onClick={openSaves}>
             <Save size={14} />
