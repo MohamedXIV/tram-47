@@ -4,7 +4,7 @@ import {
   HeartHandshake,
   Sparkles,
   TrendingUp,
-  UserPlus,
+  Scissors,
   X,
 } from 'lucide-react';
 import { formatPiasters, toArabicDigits } from '../sim/clock';
@@ -33,7 +33,7 @@ export function RankSheetModal() {
     piasters,
     propertyPortfolio,
     closeRankSheet,
-    openCharacterCreation,
+    openBarberSalon,
     getPlayerRuleSnapshot,
     equipAppearance,
     requestCivilPromotion,
@@ -89,10 +89,10 @@ export function RankSheetModal() {
             <button
               type="button"
               className="btn-secondary"
-              onClick={openCharacterCreation}
+              onClick={openBarberSalon}
             >
-              <UserPlus size={14} />
-              <span>{isAr ? 'تأسيس شخصية' : 'Creator'}</span>
+              <Scissors size={14} />
+              <span>{isAr ? 'الحلاق والخياط' : 'Barber & Tailor'}</span>
             </button>
             <button
               type="button"

@@ -13,11 +13,13 @@ import {
   type PropertyCapabilityFilter,
   summarizeWeeklyPropertyCashflow,
 } from '../sim/propertyMarket';
+import { getFamousBarbersWithAds } from '../sim/wardrobeAndBarbers';
 import {
   newspaperContent,
   propertyCatalog,
   starterJobsCatalog,
   useGameStore,
+  wardrobeAndBarbersCatalog,
 } from '../store/gameStore';
 
 export function NewspaperOverlay() {
@@ -33,6 +35,7 @@ export function NewspaperOverlay() {
     activeJobId,
     propertyPortfolio,
     closeNewspaper,
+    openBarberSalon,
     applyForJob,
     payRent,
     leaseProperty,
@@ -452,6 +455,53 @@ export function NewspaperOverlay() {
                 </div>
               );
             })}
+          </div>
+        </section>
+
+        <div className="newsprint-rule" aria-hidden="true" />
+
+        <section className="classifieds-section">
+          <div className="classifieds-header">
+            <h3 className="classifieds-title">
+              {isAr
+                ? 'صالونات المشاهير والخياطون — إعلانات مميزة'
+                : 'Famous Cairo Salons & Tailors — Featured Notices'}
+            </h3>
+            <p className="classifieds-sub">
+              {isAr
+                ? 'قراءة هذه الإعلانات تفتح لك عناوين صالونات المشاهير في نافذة الحلاق والخياط.'
+                : 'Reading these notices unlocks Cairo’s celebrated salons in your Barber & Tailor menu.'}
+            </p>
+          </div>
+          <div className="classifieds-grid">
+            {getFamousBarbersWithAds(wardrobeAndBarbersCatalog).map((barber) => (
+              <div key={barber.id} className="classified-card">
+                <div className="classified-card-top">
+                  <span className="classified-employer">
+                    {barber.newspaperAd?.kicker[language]}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="classified-district">
+                    {barber.district[language]}
+                  </span>
+                </div>
+                <h4 className="classified-job-title">
+                  {barber.newspaperAd?.headline[language]}
+                </h4>
+                <p className="classified-summary">
+                  {barber.newspaperAd?.body[language]}
+                </p>
+                <div className="classified-action-row">
+                  <button
+                    type="button"
+                    className="paper-btn-secondary"
+                    onClick={openBarberSalon}
+                  >
+                    {isAr ? 'زيارة الصالون' : 'Visit Salon'}
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 

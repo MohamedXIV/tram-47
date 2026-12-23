@@ -15,7 +15,8 @@ import {
   ShoppingBag,
   Store,
   SunMoon,
-  UserPlus,
+  Home,
+  Scissors,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -60,6 +61,8 @@ export function Hud({ controller }: HudProps) {
     shopfrontOpen,
     savesOpen,
     settingsOpen,
+    mainMenuOpen,
+    barberSalonOpen,
     characterCreationOpen,
     rankSheetOpen,
     furnishMode,
@@ -70,7 +73,8 @@ export function Hud({ controller }: HudProps) {
     toggleSoundMuted,
     openSaves,
     openSettings,
-    openCharacterCreation,
+    openMainMenu,
+    openBarberSalon,
     openRankSheet,
     getPlayerRuleSnapshot,
     toggleFurnishMode,
@@ -90,6 +94,8 @@ export function Hud({ controller }: HudProps) {
     shopfrontOpen,
     savesOpen,
     settingsOpen,
+    mainMenuOpen,
+    barberSalonOpen,
     characterCreationOpen,
     rankSheetOpen,
   });
@@ -187,6 +193,8 @@ export function Hud({ controller }: HudProps) {
 
   const canFurnish = location === 'apartment';
 
+  if (mainMenuOpen) return null;
+
   return (
     <div className="hud-layer">
       <header className="hud-top">
@@ -254,9 +262,14 @@ export function Hud({ controller }: HudProps) {
             <span>{isAr ? 'ملف الشخصية' : 'Dossier'}</span>
           </button>
 
-          <button type="button" className="btn-chip" onClick={openCharacterCreation}>
-            <UserPlus size={14} />
-            <span>{isAr ? 'تأسيس شخصية' : 'Creator'}</span>
+          <button type="button" className="btn-chip" onClick={openBarberSalon}>
+            <Scissors size={14} />
+            <span>{isAr ? 'الحلاق والخياط' : 'Barber & Tailor'}</span>
+          </button>
+
+          <button type="button" className="btn-chip" onClick={openMainMenu}>
+            <Home size={14} />
+            <span>{isAr ? 'القائمة' : 'Menu'}</span>
           </button>
 
           <button type="button" className="btn-chip" onClick={openSaves}>
