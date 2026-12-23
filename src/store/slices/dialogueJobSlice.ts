@@ -1,3 +1,4 @@
+import { getNpcFormalName, getNpcIntroSelfFlags } from '../../sim/contentRegistry';
 import strings from '../../../content/i18n/strings.json';
 import { realizeDialogueWithByok } from '../../narrative/byokRealizer';
 import { resolveConversationLayer } from '../../narrative/storyDirector';
@@ -38,8 +39,6 @@ import {
   getCurrentDialogueAddress,
   interpolateDialogueAddress,
   neighborhoodStorylets,
-  NPC_FORMAL_NAMES,
-  NPC_INTRO_SELF_FLAGS,
   npcDialoguePools,
   starterJobsCatalog,
   storeSeq,
@@ -545,7 +544,7 @@ export function createDialogueJobActions(
         },
         speakerId
       );
-      const npcFormal = NPC_FORMAL_NAMES[speakerId];
+      const npcFormal = getNpcFormalName(speakerId);
       const slowBurn = applySlowBurnInteraction(
         state.relationships,
         state.dailySocialGains,
@@ -771,7 +770,7 @@ export function createDialogueJobActions(
       if (state.activeDialogue) {
         const npcId = state.activeDialogue.speakerId as NpcId;
         if (npcDialoguePools[npcId]) {
-          const introFlags = NPC_INTRO_SELF_FLAGS[npcId] ?? [];
+          const introFlags = getNpcIntroSelfFlags(npcId);
           const npcIntroducedSelf = introFlags.some((flag) =>
             state.flags.includes(flag)
           );
