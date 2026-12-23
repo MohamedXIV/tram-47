@@ -8,6 +8,7 @@ import {
   Star,
   X,
 } from 'lucide-react';
+import strings from '../../content/i18n/strings.json';
 import { formatPiasters, toArabicDigits } from '../sim/clock';
 import {
   useGameStore,
@@ -50,6 +51,8 @@ export function BarberAndTailorModal() {
   if (!barberSalonOpen) return null;
 
   const isAr = language === 'ar';
+  const t = strings[language];
+  const bt = t.barberTailor;
   const snapshot = getPlayerRuleSnapshot();
   const discoveredBarbers = wardrobeAndBarbersCatalog.barbers.filter((b) =>
     discoveredBarberIds.includes(b.id)
@@ -63,9 +66,7 @@ export function BarberAndTailorModal() {
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={
-        isAr ? 'الحلاق والخياط — مظهر ١٩٤٧' : 'Barber & Tailor — 1947 Grooming'
-      }
+      aria-label={bt.ariaLabel}
       onClick={(e) => {
         if (e.target === e.currentTarget) closeBarberSalon();
       }}
@@ -75,12 +76,8 @@ export function BarberAndTailorModal() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <PlayerPortrait visuals={snapshot.resolvedVisuals} size="md" />
             <div>
-              <p className="rules-kicker">
-                {isAr ? 'الهندام والوجاهة · القاهرة ١٩٤٧' : 'GROOMING & ATTIRE · CAIRO 1947'}
-              </p>
-              <h2 className="rules-title">
-                {isAr ? 'الحلاق والخياط' : 'Barber & Tailor'}
-              </h2>
+              <p className="rules-kicker">{bt.kicker}</p>
+              <h2 className="rules-title">{bt.title}</h2>
             </div>
           </div>
 
@@ -92,10 +89,10 @@ export function BarberAndTailorModal() {
               type="button"
               className="btn-chip"
               onClick={closeBarberSalon}
-              aria-label={isAr ? 'إغلاق' : 'Close'}
+              aria-label={t.actions.close}
             >
               <X size={15} />
-              <span>{isAr ? 'إغلاق' : 'Close'}</span>
+              <span>{t.actions.close}</span>
             </button>
           </div>
         </header>
@@ -109,7 +106,7 @@ export function BarberAndTailorModal() {
             onClick={() => setActiveTab('barbers')}
           >
             <Scissors size={15} />
-            <span>{isAr ? 'صالونات الحلاقة' : 'Barbers & Salons'}</span>
+            <span>{bt.tabBarbers}</span>
           </button>
 
           <button
@@ -120,7 +117,7 @@ export function BarberAndTailorModal() {
             onClick={() => setActiveTab('tailor')}
           >
             <Shirt size={15} />
-            <span>{isAr ? 'الخياط والخزانة' : 'Tailor & Wardrobe'}</span>
+            <span>{bt.tabTailor}</span>
           </button>
         </div>
 
@@ -131,16 +128,10 @@ export function BarberAndTailorModal() {
                 const isRegular = currentBarberId === barber.id;
                 const tierLabel =
                   barber.tier === 3
-                    ? isAr
-                      ? 'صالون شهير'
-                      : 'Famous Salon'
+                    ? bt.tierFamous
                     : barber.tier === 2
-                      ? isAr
-                        ? 'صالون أفندية'
-                        : 'Effendiya Salon'
-                      : isAr
-                        ? 'حلاق الحارة'
-                        : 'Hara Barber';
+                      ? bt.tierEffendiya
+                      : bt.tierHara;
 
                 return (
                   <section
@@ -163,7 +154,7 @@ export function BarberAndTailorModal() {
                           </span>
                           {isRegular && (
                             <span className="salon-regular-tag">
-                              {isAr ? 'حلاقك الحالي' : 'Current Barber'}
+                              {bt.currentBarber}
                             </span>
                           )}
                         </div>
@@ -189,7 +180,7 @@ export function BarberAndTailorModal() {
                               <div className="salon-perk-chips">
                                 <span className="rules-unlock-chip tabular-nums">
                                   +{fmtNum(cut.energyGain, isAr)}{' '}
-                                  {isAr ? 'نشاط' : 'Energy'}
+                                  {bt.energyLabel}
                                 </span>
                                 {cut.modifiers.map((mod, idx) => (
                                   <span
@@ -202,7 +193,7 @@ export function BarberAndTailorModal() {
                                 {cut.appearanceId && (
                                   <span className="rules-unlock-chip">
                                     <Sparkles size={11} />{' '}
-                                    {isAr ? 'يفتح تصفيفة مميزة' : 'Unlocks Hairstyle'}
+                                    {bt.unlocksHairstyle}
                                   </span>
                                 )}
                               </div>
@@ -227,9 +218,10 @@ export function BarberAndTailorModal() {
                 <div className="salon-discovery-hint">
                   <Lock size={15} />
                   <span>
-                    {isAr
-                      ? `يوجد ${fmtNum(undiscoveredFamousCount, true)} من صالونات المشاهير في وسط البلد لم تكتشفها بعد — تصفّح الجورنال اليومي لمعرفة عناوينها وإعلاناتها.`
-                      : `${undiscoveredFamousCount} famous downtown salon(s) are not yet discovered — read the daily newspaper to uncover their classifieds.`}
+                    {bt.undiscoveredHint.replace(
+                      '{{count}}',
+                      fmtNum(undiscoveredFamousCount, isAr)
+                    )}
                   </span>
                 </div>
               )}
@@ -254,7 +246,7 @@ export function BarberAndTailorModal() {
                       {isOwned ? (
                         <span className="salon-owned-pill">
                           <Check size={12} />
-                          <span>{isAr ? 'في خزانتك' : 'Owned'}</span>
+                          <span>{bt.owned}</span>
                         </span>
                       ) : (
                         <span className="salon-price-pill tabular-nums">
@@ -288,15 +280,9 @@ export function BarberAndTailorModal() {
                         >
                           {isEquipped
                             ? item.slot === 'accessory'
-                              ? isAr
-                                ? 'خلع الإكسسوار'
-                                : 'Unequip'
-                              : isAr
-                                ? '✓ مُرتدى حالياً'
-                                : '✓ Equipped'
-                            : isAr
-                              ? 'ارتداء'
-                              : 'Equip'}
+                              ? bt.unequip
+                              : bt.equipped
+                            : bt.equip}
                         </button>
                       ) : (
                         <button
@@ -305,9 +291,10 @@ export function BarberAndTailorModal() {
                           disabled={!canAfford}
                           onClick={() => buyClothing(item.id)}
                         >
-                          {isAr
-                            ? `شراء وارتداء (${formatPiasters(item.pricePiasters, 'ar')})`
-                            : `Buy & Equip (${formatPiasters(item.pricePiasters, 'en')})`}
+                          {bt.buyAndEquip.replace(
+                            '{{price}}',
+                            formatPiasters(item.pricePiasters, language)
+                          )}
                         </button>
                       )}
                     </div>

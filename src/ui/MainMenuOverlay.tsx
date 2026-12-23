@@ -8,6 +8,7 @@ import {
   Settings,
   TramFront,
 } from 'lucide-react';
+import strings from '../../content/i18n/strings.json';
 import { formatCairoDate, formatPiasters } from '../sim/clock';
 import { useGameStore } from '../store/gameStore';
 import { listSaveSlots, type SaveSlotSummary } from '../store/saveDb';
@@ -62,6 +63,7 @@ export function MainMenuOverlay() {
   if (!mainMenuOpen) return null;
 
   const isAr = language === 'ar';
+  const m = strings[language].mainMenu;
   const canResumeSession = hasCompletedOnboarding;
   const canContinueSave = !canResumeSession && Boolean(latestSave?.state);
 
@@ -80,7 +82,7 @@ export function MainMenuOverlay() {
       className="main-menu-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={isAr ? 'القائمة الرئيسية — ترام ٤٧' : 'Main Menu — Tram 47'}
+      aria-label={m.ariaLabel}
       dir={isAr ? 'rtl' : 'ltr'}
     >
       <div className="main-menu-card">
@@ -88,17 +90,9 @@ export function MainMenuOverlay() {
           <TramFront size={26} />
         </div>
 
-        <p className="main-menu-kicker">
-          {isAr ? 'القاهرة · أكتوبر ١٩٤٧' : 'CAIRO · OCTOBER 1947'}
-        </p>
-        <h1 className="main-menu-title">
-          {isAr ? 'ترام ٤٧' : 'TRAM 47'}
-        </h1>
-        <p className="main-menu-subtitle">
-          {isAr
-            ? 'محاكاة حياة قاهرية كلاسيكية بين الحارة، الدواوين، والصالونات'
-            : 'A 1947 Royal-Era Cairo life simulation of alleys, ministries, and salons'}
-        </p>
+        <p className="main-menu-kicker">{m.kicker}</p>
+        <h1 className="main-menu-title">{m.title}</h1>
+        <p className="main-menu-subtitle">{m.subtitle}</p>
 
         <div className="main-menu-actions">
           {(canResumeSession || canContinueSave) && (
@@ -110,19 +104,13 @@ export function MainMenuOverlay() {
               <Play size={18} />
               <div className="main-menu-btn-copy">
                 <strong>
-                  {canResumeSession
-                    ? isAr
-                      ? 'استئناف الرحلة الحالية'
-                      : 'Resume Current Journey'
-                    : isAr
-                      ? 'متابعة آخر حفظ'
-                      : 'Continue Latest Save'}
+                  {canResumeSession ? m.resumeJourney : m.continueSave}
                 </strong>
                 <span className="tabular-nums">
                   {canResumeSession
-                    ? `${playerName || (isAr ? 'المسافر' : 'Traveler')} · ${formatCairoDate(day, language)} · ${formatPiasters(piasters, language)}`
+                    ? `${playerName || m.defaultTraveler} · ${formatCairoDate(day, language)} · ${formatPiasters(piasters, language)}`
                     : latestSave?.state
-                      ? `${latestSave.state.playerName || (isAr ? 'حفظ سابق' : 'Saved Game')} · ${formatCairoDate(latestSave.state.day, language)} · ${formatPiasters(latestSave.state.piasters, language)}`
+                      ? `${latestSave.state.playerName || m.defaultSavedGame} · ${formatCairoDate(latestSave.state.day, language)} · ${formatPiasters(latestSave.state.piasters, language)}`
                       : ''}
                 </span>
               </div>
@@ -140,12 +128,8 @@ export function MainMenuOverlay() {
           >
             <PlusCircle size={18} />
             <div className="main-menu-btn-copy">
-              <strong>{isAr ? 'لعبة جديدة' : 'New Game'}</strong>
-              <span>
-                {isAr
-                  ? 'تأسيس شخصية جديدة والبدء من حارة السيدة زينب'
-                  : 'Create a new character and begin in El-Sayeda Zeinab'}
-              </span>
+              <strong>{m.newGame}</strong>
+              <span>{m.newGameSub}</span>
             </div>
           </button>
 
@@ -156,19 +140,13 @@ export function MainMenuOverlay() {
           >
             <FolderOpen size={18} />
             <div className="main-menu-btn-copy">
-              <strong>{isAr ? 'تحميل / إدارة الحفظ' : 'Load / Manage Saves'}</strong>
+              <strong>{m.loadSaves}</strong>
               <span>
                 {loadingSaves
-                  ? isAr
-                    ? 'جارٍ فحص خانات الحفظ...'
-                    : 'Checking save slots...'
+                  ? m.checkingSaves
                   : latestSave
-                    ? isAr
-                      ? 'توجد رحلات محفوظة جاهزة للاستئناف'
-                      : 'Saved journeys ready to resume'
-                    : isAr
-                      ? 'لا توجد ملفات حفظ بعد'
-                      : 'No saved games yet'}
+                    ? m.savesReady
+                    : m.noSavesYet}
               </span>
             </div>
           </button>
@@ -180,12 +158,8 @@ export function MainMenuOverlay() {
           >
             <Settings size={18} />
             <div className="main-menu-btn-copy">
-              <strong>{isAr ? 'الإعدادات والمودات' : 'Settings & Mods'}</strong>
-              <span>
-                {isAr
-                  ? 'حزم القواعد (RulePacks)، الصوت، ومحسن الحوار'
-                  : 'RulePack mods, audio, and dialogue settings'}
-              </span>
+              <strong>{m.settingsMods}</strong>
+              <span>{m.settingsModsSub}</span>
             </div>
           </button>
         </div>
@@ -197,7 +171,7 @@ export function MainMenuOverlay() {
             onClick={toggleLanguage}
           >
             <Globe size={14} />
-            <span>{isAr ? 'English' : 'العربية'}</span>
+            <span>{m.switchLangLabel}</span>
           </button>
 
           <button
@@ -207,13 +181,7 @@ export function MainMenuOverlay() {
           >
             <Palette size={14} />
             <span>
-              {visualMode === 'monochrome'
-                ? isAr
-                  ? 'أبيض وأسود سينمائي'
-                  : 'Classic Monochrome'
-                : isAr
-                  ? 'ألوان ١٩٤٧'
-                  : '1947 Color'}
+              {visualMode === 'monochrome' ? m.modeMonochrome : m.modeColor}
             </span>
           </button>
         </div>
