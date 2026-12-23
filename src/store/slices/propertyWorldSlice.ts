@@ -3,7 +3,10 @@ import { cairoSoundscape } from '../../audio/soundscape';
 import { advanceTimeSlot, formatPiasters, toArabicDigits } from '../../sim/clock';
 import { RENT_CYCLE_DAYS } from '../../sim/economy';
 import {
+  getActiveContentRegistry,
   getLocationDef,
+  getNpcScheduleEntry,
+  getRumorCatalog,
   resolveLocationSpawnPosition,
 } from '../../sim/contentRegistry';
 import {
@@ -33,6 +36,10 @@ import {
   deriveEffectiveSocialTitle,
   derivePropertyStewardshipAdjustment,
 } from '../../sim/rules';
+import {
+  propagateRumorsBetweenNpcs,
+  seedRumorFromEvent,
+} from '../../sim/rumors';
 import type { StatusNotice } from '../../sim/types';
 import {
   dialogueRuntime,
@@ -44,6 +51,14 @@ import {
   type StoreGet,
   type StoreSet,
 } from '../storeShared';
+
+function getLocalNpcHolders(location: string, timeSlot: GameStoreState['timeSlot']): string[] {
+  const registry = getActiveContentRegistry();
+  const present = registry.scheduledNpcIds.filter(
+    (id) => getNpcScheduleEntry(id, timeSlot)?.location === location
+  );
+  return present.length > 0 ? present : registry.scheduledNpcIds.slice(0, 2);
+}
 
 export function createPropertyWorldActions(
   set: StoreSet,
@@ -239,6 +254,7 @@ export function createPropertyWorldActions(
     setLocation: (loc) => {
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
+      dialogueRuntime.activeProactiveChoices = null;
       cairoSoundscape.playDoorLatch();
       set((state) => {
         const locDef = getLocationDef(loc);
@@ -265,10 +281,12 @@ export function createPropertyWorldActions(
           flags: nextFlags,
           knowledgeLedger: nextKnowledge,
           activeDialogue: null,
+          pendingProactivePrompt: null,
           furnishMode: false,
           selectedFurnitureId: null,
         };
       });
+      get().checkProactiveInitiation();
     },
 
     leaseProperty: (propertyId, setAsPrimary = false) => {
@@ -316,6 +334,14 @@ export function createPropertyWorldActions(
         tags: ['property', 'lease', unit.districtId, unit.id],
       });
 
+      const nextRumors = seedRumorFromEvent(state.rumors, getRumorCatalog(), {
+        templateKey: 'property_acquired',
+        subjectId: unit.id,
+        detail: unit.name,
+        day: state.day,
+        initialHolders: getLocalNpcHolders(state.location, state.timeSlot),
+      });
+
       cairoSoundscape.playStampThud();
 
       set({
@@ -324,6 +350,7 @@ export function createPropertyWorldActions(
         rentAmountPiasters: deriveNetWeeklyRentDue(res.portfolio),
         flags: nextFlags,
         events: nextEvents,
+        rumors: nextRumors,
         statusNotice: {
           id: storeSeq.notice++,
           text: `${t.notices.propertyLeasedPrefix} ${unit.name[state.language]}`,
@@ -378,6 +405,14 @@ export function createPropertyWorldActions(
         tags: ['property', 'purchase', unit.districtId, unit.id],
       });
 
+      const nextRumors = seedRumorFromEvent(state.rumors, getRumorCatalog(), {
+        templateKey: 'property_acquired',
+        subjectId: unit.id,
+        detail: unit.name,
+        day: state.day,
+        initialHolders: getLocalNpcHolders(state.location, state.timeSlot),
+      });
+
       cairoSoundscape.playStampThud();
 
       set({
@@ -386,6 +421,7 @@ export function createPropertyWorldActions(
         rentAmountPiasters: deriveNetWeeklyRentDue(res.portfolio),
         flags: nextFlags,
         events: nextEvents,
+        rumors: nextRumors,
         statusNotice: {
           id: storeSeq.notice++,
           text: `${t.notices.propertyBoughtPrefix} ${unit.name[state.language]}`,
@@ -420,6 +456,7 @@ export function createPropertyWorldActions(
 
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
+      dialogueRuntime.activeProactiveChoices = null;
       cairoSoundscape.playDoorLatch();
 
       set({
@@ -435,6 +472,7 @@ export function createPropertyWorldActions(
         newspaperOpen: false,
         shopfrontOpen: false,
         activeDialogue: null,
+        pendingProactivePrompt: null,
         statusNotice: {
           id: storeSeq.notice++,
           text: `${t.notices.movedResidencePrefix} ${unit.name[state.language]}`,
@@ -700,8 +738,23 @@ export function createPropertyWorldActions(
         relationships: state.relationships,
       });
 
+      const registry = getActiveContentRegistry();
+      const npcLocations = registry.scheduledNpcIds
+        .map((npcId) => {
+          const entry = getNpcScheduleEntry(npcId, result.timeSlot);
+          return entry ? { npcId, location: entry.location } : null;
+        })
+        .filter((e): e is { npcId: string; location: string } => e !== null);
+
+      const propagated = propagateRumorsBetweenNpcs({
+        rumors: state.rumors,
+        timeSlot: result.timeSlot,
+        npcLocations,
+      });
+
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
+      dialogueRuntime.activeProactiveChoices = null;
 
       set({
         day: result.day,
@@ -716,9 +769,13 @@ export function createPropertyWorldActions(
         events: offscreenTick.events,
         beliefs: offscreenTick.beliefs,
         relationships: offscreenTick.relationships,
+        rumors: propagated.rumors,
         activeDialogue: null,
+        pendingProactivePrompt: null,
         statusNotice: notice,
       });
+
+      get().checkProactiveInitiation();
     },
 
   };

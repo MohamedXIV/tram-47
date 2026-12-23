@@ -1,4 +1,5 @@
 import { formatPiasters } from '../../sim/clock';
+import { getRumorCatalog } from '../../sim/contentRegistry';
 import { SPAWN_POSITIONS } from '../../sim/interactions';
 import { createInitialKnowledgeLedger } from '../../sim/knowledge';
 import { recordWorldEvent } from '../../sim/ledgers';
@@ -23,6 +24,7 @@ import {
   saveStoredModPatches,
   type ActorRuleProfile,
 } from '../../sim/rules';
+import { createInitialRumors } from '../../sim/rumors';
 import {
   getInitialDiscoveredBarberIds,
   getInitialOwnedWardrobeIds,
@@ -373,6 +375,7 @@ export function createRulesLifecycleActions(
       const state = get();
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
+      dialogueRuntime.activeProactiveChoices = null;
       const freshPortfolio = createInitialPropertyPortfolio(
         propertyCatalog,
         DEFAULT_STARTING_PROPERTY_ID
@@ -414,6 +417,10 @@ export function createRulesLifecycleActions(
         completedInkScenes: [],
         completedStoryletIds: [],
         dailySocialGains: [],
+        rumors: createInitialRumors(getRumorCatalog(), 1),
+        proactiveInitiatedKeys: [],
+        pendingProactivePrompt: null,
+        recentClauseIds: [],
         playerName: '',
         playerRuleProfile: cloneRuleProfile(freshProfile),
         hasCompletedOnboarding: !openCreator,
@@ -503,6 +510,7 @@ export function createRulesLifecycleActions(
     restoreSimulationState: (snapshot) => {
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
+      dialogueRuntime.activeProactiveChoices = null;
       set({
         language: snapshot.language,
         visualMode: snapshot.visualMode,
@@ -541,6 +549,17 @@ export function createRulesLifecycleActions(
         completedStoryletIds: [...(snapshot.completedStoryletIds ?? [])],
         knowledgeLedger: (snapshot.knowledgeLedger ?? []).map((k) => ({ ...k })),
         dailySocialGains: (snapshot.dailySocialGains ?? []).map((g) => ({ ...g })),
+        rumors: snapshot.rumors
+          ? snapshot.rumors.map((r) => ({
+              ...r,
+              text: { ...r.text },
+              knownByNpcIds: [...r.knownByNpcIds],
+              tags: [...r.tags],
+            }))
+          : createInitialRumors(getRumorCatalog(), snapshot.day),
+        proactiveInitiatedKeys: [...(snapshot.proactiveInitiatedKeys ?? [])],
+        pendingProactivePrompt: null,
+        recentClauseIds: [...(snapshot.recentClauseIds ?? [])],
         playerName: snapshot.playerName ?? '',
         hasCompletedOnboarding: snapshot.hasCompletedOnboarding ?? true,
         ownedWardrobeIds: snapshot.ownedWardrobeIds

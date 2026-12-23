@@ -3,6 +3,11 @@ import { cairoSoundscape } from '../../audio/soundscape';
 import { saveByokSettings } from '../../narrative/byokRealizer';
 import { formatPiasters } from '../../sim/clock';
 import {
+  getActiveContentRegistry,
+  getNpcScheduleEntry,
+  getRumorCatalog,
+} from '../../sim/contentRegistry';
+import {
   advancePlaceStage,
   getJobOfficePlaceId,
   getPlaceStage,
@@ -15,6 +20,7 @@ import {
   deriveOfficeShiftBonus,
   type ActorRuleProfile,
 } from '../../sim/rules';
+import { seedRumorFromEvent } from '../../sim/rumors';
 import {
   discoverFamousBarbersFromNewspaper,
   replaceGroomingModifiers,
@@ -539,6 +545,25 @@ export function createModalSalonActions(
         tags: ['barber', barber.id, cut.id, ...(barber.famous ? ['famous_barber'] : [])],
       });
 
+      let nextRumors = state.rumors;
+      if (barber.famous) {
+        const registry = getActiveContentRegistry();
+        const localNpcs = registry.scheduledNpcIds.filter(
+          (id) => getNpcScheduleEntry(id, state.timeSlot)?.location === state.location
+        );
+        const holders =
+          localNpcs.length > 0
+            ? localNpcs
+            : registry.scheduledNpcIds.slice(0, 2);
+        nextRumors = seedRumorFromEvent(state.rumors, getRumorCatalog(), {
+          templateKey: 'famous_barber_visit',
+          subjectId: barber.id,
+          detail: barber.name,
+          day: state.day,
+          initialHolders: holders,
+        });
+      }
+
       set({
         piasters: state.piasters - cut.pricePiasters,
         energy: Math.min(100, state.energy + cut.energyGain),
@@ -546,6 +571,7 @@ export function createModalSalonActions(
         currentBarberId: barber.id,
         playerRuleProfile: nextProfile,
         events: nextEvents,
+        rumors: nextRumors,
         statusNotice: {
           id: storeSeq.notice++,
           text:
