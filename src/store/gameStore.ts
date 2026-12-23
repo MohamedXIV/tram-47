@@ -285,6 +285,8 @@ interface GameStoreState {
   shopfrontOpen: boolean;
   savesOpen: boolean;
   settingsOpen: boolean;
+  characterCreationOpen: boolean;
+  rankSheetOpen: boolean;
   byokSettings: ByokSettings;
   furnishMode: boolean;
   selectedFurnitureId: FurnitureId | null;
@@ -331,6 +333,10 @@ interface GameStoreState {
   closeSaves: () => void;
   openSettings: () => void;
   closeSettings: () => void;
+  openCharacterCreation: () => void;
+  closeCharacterCreation: () => void;
+  openRankSheet: () => void;
+  closeRankSheet: () => void;
   updateByokSettings: (next: ByokSettings) => void;
   applyForJob: (jobId: string) => void;
   payRent: () => boolean;
@@ -462,6 +468,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     shopfrontOpen: false,
     savesOpen: false,
     settingsOpen: false,
+    characterCreationOpen: false,
+    rankSheetOpen: false,
     byokSettings: loadByokSettings(),
     furnishMode: false,
     selectedFurnitureId: null,
@@ -1154,6 +1162,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         shopfrontOpen: false,
         savesOpen: false,
         settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
         activeDialogue: null,
         furnishMode: false,
         lastReadPaperDay: Math.max(state.lastReadPaperDay, state.day),
@@ -1212,6 +1222,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         shopfrontOpen: false,
         savesOpen: false,
         settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
         activeDialogue: null,
       });
     },
@@ -1297,6 +1309,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         officeOpen: false,
         savesOpen: false,
         settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
         activeDialogue: null,
       }),
 
@@ -1363,6 +1377,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         officeOpen: false,
         savesOpen: false,
         settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
         activeDialogue: null,
       }),
 
@@ -1376,6 +1392,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         shopOpen: false,
         shopfrontOpen: false,
         settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
         activeDialogue: null,
         furnishMode: false,
       }),
@@ -1390,11 +1408,45 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         officeOpen: false,
         shopOpen: false,
         shopfrontOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
         activeDialogue: null,
         furnishMode: false,
       }),
 
     closeSettings: () => set({ settingsOpen: false }),
+
+    openCharacterCreation: () =>
+      set({
+        characterCreationOpen: true,
+        rankSheetOpen: false,
+        settingsOpen: false,
+        savesOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      }),
+
+    closeCharacterCreation: () => set({ characterCreationOpen: false }),
+
+    openRankSheet: () =>
+      set({
+        rankSheetOpen: true,
+        characterCreationOpen: false,
+        settingsOpen: false,
+        savesOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      }),
+
+    closeRankSheet: () => set({ rankSheetOpen: false }),
 
     updateByokSettings: (next) => {
       saveByokSettings(next);
@@ -1610,6 +1662,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         shopfrontOpen: false,
         savesOpen: false,
         settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
         activeDialogue: {
           lineId: `passerby_greet_${actor.id}_${state.day}_${state.timeSlot}`,
           speakerId: actor.id,
@@ -1721,6 +1775,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           shopfrontOpen: false,
           savesOpen: false,
           settingsOpen: false,
+          characterCreationOpen: false,
+          rankSheetOpen: false,
           activeDialogue: {
             lineId: `${resolution.sceneId}_0`,
             speakerId: step.speakerId,
@@ -1750,6 +1806,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           shopfrontOpen: false,
           savesOpen: false,
           settingsOpen: false,
+          characterCreationOpen: false,
+          rankSheetOpen: false,
           activeDialogue: {
             lineId: st.id,
             speakerId: st.speaker,
@@ -1783,6 +1841,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         shopfrontOpen: false,
         savesOpen: false,
         settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
         activeDialogue: {
           lineId: picked.id,
           speakerId: picked.speaker,
@@ -2121,6 +2181,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           piasters: Math.round(bootstrap.startingMoney * 100),
           knowledgeLedger: nextKnowledge,
           events: nextEvents,
+          characterCreationOpen: false,
           statusNotice: {
             id: noticeSeq++,
             text:
@@ -2352,6 +2413,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         shopfrontOpen: false,
         savesOpen: false,
         settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
         furnishMode: false,
         selectedFurnitureId: null,
       });
