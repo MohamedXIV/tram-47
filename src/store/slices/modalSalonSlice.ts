@@ -1,0 +1,579 @@
+import strings from '../../../content/i18n/strings.json';
+import { cairoSoundscape } from '../../audio/soundscape';
+import { saveByokSettings } from '../../narrative/byokRealizer';
+import { formatPiasters } from '../../sim/clock';
+import {
+  advancePlaceStage,
+  getJobOfficePlaceId,
+  getPlaceStage,
+  isPlaceStageAtLeast,
+} from '../../sim/knowledge';
+import { recordWorldEvent } from '../../sim/ledgers';
+import {
+  buildPlayerRuleContext,
+  deriveEffectiveSocialTitle,
+  deriveOfficeShiftBonus,
+  type ActorRuleProfile,
+} from '../../sim/rules';
+import {
+  discoverFamousBarbersFromNewspaper,
+  replaceGroomingModifiers,
+} from '../../sim/wardrobeAndBarbers';
+import {
+  cloneRuleProfile,
+  furnitureShopCatalog,
+  storeSeq,
+  wardrobeAndBarbersCatalog,
+  type GameStoreState,
+  type StoreGet,
+  type StoreSet,
+} from '../storeShared';
+
+export function createModalSalonActions(
+  set: StoreSet,
+  get: StoreGet
+): Pick<
+  GameStoreState,
+  | 'openNewspaper'
+  | 'closeNewspaper'
+  | 'openOffice'
+  | 'closeOffice'
+  | 'completeOfficeShift'
+  | 'openShop'
+  | 'closeShop'
+  | 'buyFurniture'
+  | 'openShopfront'
+  | 'closeShopfront'
+  | 'openSaves'
+  | 'closeSaves'
+  | 'openSettings'
+  | 'closeSettings'
+  | 'openCharacterCreation'
+  | 'closeCharacterCreation'
+  | 'openRankSheet'
+  | 'closeRankSheet'
+  | 'openMainMenu'
+  | 'closeMainMenu'
+  | 'openBarberSalon'
+  | 'closeBarberSalon'
+  | 'buyClothing'
+  | 'getBarberHaircut'
+  | 'discoverBarber'
+  | 'updateByokSettings'
+> {
+  return {
+    openNewspaper: () => {
+      cairoSoundscape.playPaperRustle();
+      set((state) => {
+        const discovery = discoverFamousBarbersFromNewspaper(
+          wardrobeAndBarbersCatalog,
+          state.discoveredBarberIds
+        );
+        const nextNotice =
+          discovery.newlyDiscovered.length > 0
+            ? {
+                id: storeSeq.notice++,
+                text:
+                  state.language === 'ar'
+                    ? `اكتشفت في إعلانات الجورنال صالونات شهيرة: ${discovery.newlyDiscovered.map((b) => b.name.ar).join(' و')}`
+                    : `Discovered famous salons in the newspaper: ${discovery.newlyDiscovered.map((b) => b.name.en).join(' & ')}`,
+                tone: 'info' as const,
+              }
+            : state.statusNotice;
+        return {
+          newspaperOpen: true,
+          mainMenuOpen: false,
+          barberSalonOpen: false,
+          officeOpen: false,
+          shopOpen: false,
+          shopfrontOpen: false,
+          savesOpen: false,
+          settingsOpen: false,
+          characterCreationOpen: false,
+          rankSheetOpen: false,
+          activeDialogue: null,
+          furnishMode: false,
+          lastReadPaperDay: Math.max(state.lastReadPaperDay, state.day),
+          discoveredBarberIds: discovery.nextDiscoveredIds,
+          statusNotice: nextNotice,
+        };
+      });
+    },
+
+    closeNewspaper: () => set({ newspaperOpen: false }),
+
+    openOffice: () => {
+      const state = get();
+      const t = strings[state.language];
+      if (!state.activeJobId) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text: t.notices.tramNeedJob,
+            tone: 'warning',
+          },
+        });
+        return;
+      }
+      if (state.workedDay === state.day) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text: t.notices.alreadyWorked,
+            tone: 'info',
+          },
+        });
+        return;
+      }
+      const officePlaceId = getJobOfficePlaceId(state.activeJobId);
+      if (
+        officePlaceId &&
+        !isPlaceStageAtLeast(
+          getPlaceStage(state.knowledgeLedger, 'player', officePlaceId),
+          'knows_transit'
+        )
+      ) {
+        const t = strings[state.language];
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text: t.notices.needTransitDirections,
+            tone: 'warning',
+          },
+        });
+        return;
+      }
+
+      cairoSoundscape.playTramBell();
+      set({
+        officeOpen: true,
+        newspaperOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        savesOpen: false,
+        settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
+        activeDialogue: null,
+      });
+    },
+
+    closeOffice: () => set({ officeOpen: false }),
+
+    completeOfficeShift: (summary) => {
+      const state = get();
+      const t = strings[state.language];
+      const nextFlags = state.flags.includes('completed_first_shift')
+        ? state.flags
+        : [...state.flags, 'completed_first_shift'];
+      const shiftRuleCtx = buildPlayerRuleContext({
+        profile: state.playerRuleProfile,
+        piasters: state.piasters,
+        propertyPortfolio: state.propertyPortfolio,
+        knowledgeLedger: state.knowledgeLedger,
+      });
+      const shiftEffTitle = deriveEffectiveSocialTitle(
+        shiftRuleCtx,
+        state.activeRulePack
+      );
+      const shiftBonus = deriveOfficeShiftBonus(
+        summary,
+        state.playerRuleProfile,
+        state.activeRulePack,
+        shiftEffTitle.id
+      );
+      const effectiveEarnedPiasters = shiftBonus.effectiveTotalPiasters;
+      const earnedText = formatPiasters(
+        effectiveEarnedPiasters,
+        state.language
+      );
+
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_shift_${state.day}_${storeSeq.event++}`,
+        type: 'office_shift_completed',
+        day: state.day,
+        timeSlot: 'work',
+        location: 'street',
+        actors: ['player'],
+        witnesses: ['player'],
+        tags: ['work', summary.jobId],
+      });
+
+      cairoSoundscape.playStampThud();
+
+      set({
+        piasters: state.piasters + effectiveEarnedPiasters,
+        energy: Math.max(10, Math.min(100, state.energy + summary.energyDelta)),
+        workedDay: state.day,
+        shiftsCompleted: state.shiftsCompleted + 1,
+        timeSlot: 'evening',
+        flags: nextFlags,
+        events: nextEvents,
+        knowledgeLedger: (() => {
+          const officePlaceId = getJobOfficePlaceId(summary.jobId);
+          return officePlaceId
+            ? advancePlaceStage(
+                state.knowledgeLedger,
+                'player',
+                officePlaceId,
+                'visited',
+                'visited',
+                state.day
+              )
+            : state.knowledgeLedger;
+        })(),
+        officeOpen: false,
+        statusNotice: {
+          id: storeSeq.notice++,
+          text: `${t.notices.shiftPaidPrefix} +${earnedText}`,
+          tone: 'success',
+        },
+      });
+    },
+
+    openShop: () =>
+      set({
+        shopOpen: true,
+        shopfrontOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        savesOpen: false,
+        settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
+        activeDialogue: null,
+      }),
+
+    closeShop: () => set({ shopOpen: false }),
+
+    buyFurniture: (itemId) => {
+      const state = get();
+      if (!state.shopOpen || state.location !== 'street') return false;
+
+      const item = furnitureShopCatalog.find((f) => f.id === itemId);
+      const t = strings[state.language];
+      if (!item) return false;
+      if (state.furniture.some((f) => f.id === itemId)) return false;
+
+      if (state.piasters < item.pricePiasters) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text: t.notices.insufficientFunds,
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
+
+      const nextFlags = state.flags.includes(`owns_${itemId}`)
+        ? state.flags
+        : [...state.flags, `owns_${itemId}`];
+
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_buy_${itemId}_${storeSeq.event++}`,
+        type: 'furniture_purchased',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: 'street',
+        actors: ['player'],
+        witnesses: ['player', 'amm_hassan'],
+        tags: ['shopping', itemId],
+      });
+
+      set({
+        piasters: state.piasters - item.pricePiasters,
+        furniture: [
+          ...state.furniture,
+          { id: item.id, x: item.defaultX, z: item.defaultZ },
+        ],
+        selectedFurnitureId: item.id,
+        flags: nextFlags,
+        events: nextEvents,
+        statusNotice: {
+          id: storeSeq.notice++,
+          text: `${t.notices.boughtFurniturePrefix} ${item.name[state.language]}`,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    openShopfront: () =>
+      set({
+        shopfrontOpen: true,
+        shopOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        savesOpen: false,
+        settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
+        activeDialogue: null,
+      }),
+
+    closeShopfront: () => set({ shopfrontOpen: false }),
+
+    openSaves: () =>
+      set({
+        savesOpen: true,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        settingsOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      }),
+
+    closeSaves: () => set({ savesOpen: false }),
+
+    openSettings: () =>
+      set({
+        settingsOpen: true,
+        savesOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      }),
+
+    closeSettings: () => set({ settingsOpen: false }),
+
+    openCharacterCreation: () => {
+      const state = get();
+      if (state.hasCompletedOnboarding) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text:
+              state.language === 'ar'
+                ? 'تأسيس الشخصية متاح عند بدء لعبة جديدة فقط — لتغيير الملابس أو قصة الشعر، زر الحلاق والخياط.'
+                : 'Character creation is only available on a New Game — visit the Barber & Tailor to change attire or hairstyles.',
+            tone: 'info',
+          },
+        });
+        return;
+      }
+      set({
+        characterCreationOpen: true,
+        mainMenuOpen: false,
+        barberSalonOpen: false,
+        rankSheetOpen: false,
+        settingsOpen: false,
+        savesOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      });
+    },
+
+    closeCharacterCreation: () => set({ characterCreationOpen: false }),
+
+    openRankSheet: () =>
+      set({
+        rankSheetOpen: true,
+        mainMenuOpen: false,
+        barberSalonOpen: false,
+        characterCreationOpen: false,
+        settingsOpen: false,
+        savesOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      }),
+
+    closeRankSheet: () => set({ rankSheetOpen: false }),
+
+    openMainMenu: () =>
+      set({
+        mainMenuOpen: true,
+        barberSalonOpen: false,
+        rankSheetOpen: false,
+        characterCreationOpen: false,
+        settingsOpen: false,
+        savesOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      }),
+
+    closeMainMenu: () => set({ mainMenuOpen: false }),
+
+    openBarberSalon: () =>
+      set({
+        barberSalonOpen: true,
+        mainMenuOpen: false,
+        rankSheetOpen: false,
+        characterCreationOpen: false,
+        settingsOpen: false,
+        savesOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      }),
+
+    closeBarberSalon: () => set({ barberSalonOpen: false }),
+
+    buyClothing: (itemId) => {
+      const state = get();
+      const item = wardrobeAndBarbersCatalog.clothingCatalog.find(
+        (c) => c.id === itemId
+      );
+      if (!item) return false;
+      if (state.ownedWardrobeIds.includes(item.id)) return false;
+      if (state.piasters < item.pricePiasters) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text:
+              state.language === 'ar'
+                ? 'رصيدك لا يكفي لشراء هذه القطعة حالياً.'
+                : 'Insufficient piasters to purchase this garment.',
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
+      const nextOwned = [...state.ownedWardrobeIds, item.id];
+      const nextProfile: ActorRuleProfile = {
+        ...cloneRuleProfile(state.playerRuleProfile),
+        equippedAppearances: {
+          ...(state.playerRuleProfile.equippedAppearances ?? {}),
+          [item.slot]: item.id,
+        },
+      };
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_clothing_${item.id}_${storeSeq.event++}`,
+        type: 'clothing_purchased',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: state.location,
+        actors: ['player'],
+        witnesses: ['player'],
+        tags: ['wardrobe', 'tailor', item.id],
+      });
+      set({
+        piasters: state.piasters - item.pricePiasters,
+        ownedWardrobeIds: nextOwned,
+        playerRuleProfile: nextProfile,
+        events: nextEvents,
+        statusNotice: {
+          id: storeSeq.notice++,
+          text:
+            state.language === 'ar'
+              ? `اشتريت وارتديت: ${item.label.ar}`
+              : `Purchased & equipped: ${item.label.en}`,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    getBarberHaircut: (barberId, haircutId) => {
+      const state = get();
+      if (!state.discoveredBarberIds.includes(barberId)) return false;
+      const barber = wardrobeAndBarbersCatalog.barbers.find(
+        (b) => b.id === barberId
+      );
+      if (!barber) return false;
+      const cut = barber.haircuts.find((h) => h.id === haircutId);
+      if (!cut) return false;
+      if (state.piasters < cut.pricePiasters) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text:
+              state.language === 'ar'
+                ? 'رصيدك لا يكفي لأجر هذه الحلاقة.'
+                : 'Insufficient piasters for this haircut.',
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
+
+      const nextOwned =
+        cut.appearanceId && !state.ownedWardrobeIds.includes(cut.appearanceId)
+          ? [...state.ownedWardrobeIds, cut.appearanceId]
+          : state.ownedWardrobeIds;
+
+      const nextEquipped = {
+        ...(state.playerRuleProfile.equippedAppearances ?? {}),
+      };
+      if (cut.appearanceId) {
+        nextEquipped.head = cut.appearanceId;
+      }
+
+      const nextProfile: ActorRuleProfile = {
+        ...cloneRuleProfile(state.playerRuleProfile),
+        equippedAppearances: nextEquipped,
+        temporaryModifiers: replaceGroomingModifiers(
+          state.playerRuleProfile.temporaryModifiers,
+          cut.modifiers
+        ),
+      };
+
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_barber_${barber.id}_${storeSeq.event++}`,
+        type: 'barber_haircut',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: state.location,
+        actors: ['player'],
+        witnesses: ['player'],
+        tags: ['barber', barber.id, cut.id, ...(barber.famous ? ['famous_barber'] : [])],
+      });
+
+      set({
+        piasters: state.piasters - cut.pricePiasters,
+        energy: Math.min(100, state.energy + cut.energyGain),
+        ownedWardrobeIds: nextOwned,
+        currentBarberId: barber.id,
+        playerRuleProfile: nextProfile,
+        events: nextEvents,
+        statusNotice: {
+          id: storeSeq.notice++,
+          text:
+            state.language === 'ar'
+              ? `نعيماً! حصلت على "${cut.label.ar}" عند ${barber.name.ar}.`
+              : `Looking sharp! Received "${cut.label.en}" from ${barber.name.en}.`,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    discoverBarber: (barberId) =>
+      set((state) => {
+        if (state.discoveredBarberIds.includes(barberId)) return state;
+        const exists = wardrobeAndBarbersCatalog.barbers.some(
+          (b) => b.id === barberId
+        );
+        if (!exists) return state;
+        return {
+          discoveredBarberIds: [...state.discoveredBarberIds, barberId],
+        };
+      }),
+
+    updateByokSettings: (next) => {
+      saveByokSettings(next);
+      set({ byokSettings: next });
+    },
+
+  };
+}
