@@ -3,11 +3,12 @@ import { cairoSoundscape } from '../../audio/soundscape';
 import { advanceTimeSlot, formatPiasters, toArabicDigits } from '../../sim/clock';
 import { RENT_CYCLE_DAYS } from '../../sim/economy';
 import {
+  getLocationDef,
+  resolveLocationSpawnPosition,
+} from '../../sim/contentRegistry';
+import {
   evaluateInteractionGate,
   isWorldInputLocked,
-  RETURN_TO_HARA_FROM_ROOM_POSITION,
-  RETURN_TO_STAIRCASE_FROM_APT_POSITION,
-  RETURN_TO_STREET_POSITION,
   SPAWN_POSITIONS,
 } from '../../sim/interactions';
 import { advancePlaceStage } from '../../sim/knowledge';
@@ -37,7 +38,6 @@ import {
   dialogueRuntime,
   starterJobsCatalog,
   deriveNetWeeklyRentDue,
-  LOCKED_INTERIOR_NOTICES,
   propertyCatalog,
   storeSeq,
   type GameStoreState,
@@ -137,124 +137,63 @@ export function createPropertyWorldActions(
       set({ playerPosition: { ...position } });
       const t = strings[state.language];
 
-      switch (id) {
-        case 'hara_room_door':
+      const action = gate.interactable.action;
+      if (!action) return false;
+
+      switch (action.type) {
+        case 'portal': {
           if (
+            action.requiresPropertyAccess &&
             !hasAccessToInteriorLocation(
               state.propertyPortfolio,
               propertyCatalog,
-              'hara_room'
+              action.requiresPropertyAccess
             )
           ) {
+            const targetDef = getLocationDef(action.requiresPropertyAccess);
+            const notice =
+              action.lockedNotice?.[state.language] ??
+              targetDef?.lockedNotice?.[state.language] ??
+              (state.language === 'ar'
+                ? 'هذا الباب مغلق حالياً.'
+                : 'This door is currently locked.');
             set({
               statusNotice: {
                 id: storeSeq.notice++,
-                text: LOCKED_INTERIOR_NOTICES.hara_room![state.language],
+                text: notice,
                 tone: 'warning',
               },
             });
             return false;
           }
-          get().setLocation('hara_room');
+          get().setLocation(action.targetLocation);
+          return true;
+        }
+
+        case 'talk_npc':
+          get().talkToNpc(action.npcId);
           return true;
 
-        case 'hara_exit_door':
-          get().setLocation('hara_alley');
-          return true;
-
-        case 'hara_tram_gate':
-          get().setLocation('street');
-          return true;
-
-        case 'street_to_hara_gate':
-          get().setLocation('hara_alley');
-          return true;
-
-        case 'building_door':
-          get().setLocation('staircase');
-          return true;
-
-        case 'staircase_street_door':
-          get().setLocation('street');
-          return true;
-
-        case 'staircase_apt_door':
-          if (
-            !hasAccessToInteriorLocation(
-              state.propertyPortfolio,
-              propertyCatalog,
-              'apartment'
-            )
-          ) {
-            set({
-              statusNotice: {
-                id: storeSeq.notice++,
-                text: LOCKED_INTERIOR_NOTICES.apartment![state.language],
-                tone: 'warning',
-              },
-            });
-            return false;
+        case 'open_modal':
+          if (action.modal === 'newspaper') {
+            get().openNewspaper();
+            return true;
           }
-          get().setLocation('apartment');
-          return true;
-
-        case 'apt_exit_door':
-          get().setLocation('staircase');
-          return true;
-
-        case 'villa_street_gate':
-          get().setLocation('street');
-          return true;
-
-        case 'villa_salon_door':
-          if (
-            !hasAccessToInteriorLocation(
-              state.propertyPortfolio,
-              propertyCatalog,
-              'villa_salon'
-            )
-          ) {
-            set({
-              statusNotice: {
-                id: storeSeq.notice++,
-                text: LOCKED_INTERIOR_NOTICES.villa_salon![state.language],
-                tone: 'warning',
-              },
-            });
-            return false;
+          if (action.modal === 'shop') {
+            get().openShop();
+            return true;
           }
-          get().setLocation('villa_salon');
-          return true;
+          if (action.modal === 'shopfront') {
+            get().openShopfront();
+            return true;
+          }
+          if (action.modal === 'barber_salon') {
+            get().openBarberSalon();
+            return true;
+          }
+          return false;
 
-        case 'villa_exit_door':
-          get().setLocation('villa_garden');
-          return true;
-
-        case 'moallem_abdo':
-        case 'umm_ibrahim':
-        case 'amm_hassan':
-        case 'madame_amina':
-        case 'nadia':
-          get().talkToNpc(id);
-          return true;
-
-        case 'hara_news_board':
-        case 'hara_newspaper_crate':
-        case 'newspaper_stand':
-        case 'apt_newspaper_table':
-        case 'villa_newspaper_desk':
-          get().openNewspaper();
-          return true;
-
-        case 'zamalek_shop':
-          get().openShop();
-          return true;
-
-        case 'neighborhood_shopfront':
-          get().openShopfront();
-          return true;
-
-        case 'tram_stop':
+        case 'transit_work':
           if (!state.activeJobId) {
             set({
               statusNotice: {
@@ -288,9 +227,7 @@ export function createPropertyWorldActions(
           get().openOffice();
           return true;
 
-        case 'hara_bed':
-        case 'apt_bed':
-        case 'villa_bed':
+        case 'sleep_rest':
           get().advanceTime();
           return true;
 
@@ -304,19 +241,14 @@ export function createPropertyWorldActions(
       dialogueRuntime.activeStorylet = null;
       cairoSoundscape.playDoorLatch();
       set((state) => {
+        const locDef = getLocationDef(loc);
+        const visitFlag = locDef?.onVisitFlag;
         const nextFlags =
-          loc === 'apartment' && !state.flags.includes('visited_apartment')
-            ? [...state.flags, 'visited_apartment']
+          visitFlag && !state.flags.includes(visitFlag)
+            ? [...state.flags, visitFlag]
             : state.flags;
 
-        let nextPos = { ...SPAWN_POSITIONS[loc] };
-        if (loc === 'street' && state.location !== 'street') {
-          nextPos = { ...RETURN_TO_STREET_POSITION };
-        } else if (loc === 'staircase' && state.location === 'apartment') {
-          nextPos = { ...RETURN_TO_STAIRCASE_FROM_APT_POSITION };
-        } else if (loc === 'hara_alley' && state.location === 'hara_room') {
-          nextPos = { ...RETURN_TO_HARA_FROM_ROOM_POSITION };
-        }
+        const nextPos = resolveLocationSpawnPosition(loc, state.location);
 
         const nextKnowledge = advancePlaceStage(
           state.knowledgeLedger,

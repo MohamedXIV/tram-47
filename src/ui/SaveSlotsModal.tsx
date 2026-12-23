@@ -1,3 +1,4 @@
+import { getLocationDef } from '../sim/contentRegistry';
 import { useCallback, useEffect, useState } from 'react';
 import { FolderOpen, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import strings from '../../content/i18n/strings.json';
@@ -226,7 +227,7 @@ export function SaveSlotsModal() {
                     {slot.status === 'valid' && s && (
                       <>
                         <p className="save-slot-meta tabular-nums">
-                          <span>{t.locations[s.location]}</span>
+                          <span>{((t.locations as Record<string, string | undefined>)[s.location] ?? getLocationDef(s.location)?.name[language] ?? s.location)}</span>
                           <span aria-hidden="true">·</span>
                           <span>{formatPiasters(s.piasters, language)}</span>
                           <span aria-hidden="true">·</span>

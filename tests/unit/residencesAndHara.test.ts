@@ -10,7 +10,7 @@ import {
 } from '../../src/sim/propertyMarket';
 import { getNpcsInLocation } from '../../src/sim/schedules';
 import {
-  moallemAbdoPool,
+  npcDialoguePools,
   neighborhoodStorylets,
   propertyCatalog,
 } from '../../src/store/gameStore';
@@ -95,7 +95,7 @@ describe("Hara Sha'biya Arrival & Dynamic Property Progression", () => {
       completedStoryletIds: [],
       seed: 47,
       storyletCatalog: neighborhoodStorylets,
-      pool: moallemAbdoPool,
+      pool: npcDialoguePools.moallem_abdo,
     });
     expect(res?.layer).toBe('ink');
     if (res && res.layer === 'ink') {

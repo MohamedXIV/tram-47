@@ -26,7 +26,11 @@ import {
   formatShortDate,
   toArabicDigits,
 } from '../sim/clock';
-import { isWorldInputLocked } from '../sim/interactions';
+import { getLocationDef } from '../sim/contentRegistry';
+import {
+  getInteractableById,
+  isWorldInputLocked,
+} from '../sim/interactions';
 import { resolveNpcInteractLabel } from '../sim/knowledge';
 import type { InteractableId, NpcId } from '../sim/types';
 import { starterJobsCatalog, useGameStore } from '../store/gameStore';
@@ -35,6 +39,34 @@ import type { WorldController } from '../world/worldController';
 
 interface HudProps {
   controller: WorldController | null;
+}
+
+function renderInteractableIcon(
+  iconKey: string | undefined,
+  isNight: boolean
+) {
+  switch (iconKey) {
+    case 'briefcase':
+      return <Briefcase size={16} />;
+    case 'footprints':
+      return <Footprints size={16} />;
+    case 'building':
+      return <Building2 size={16} />;
+    case 'message':
+      return <MessageCircle size={16} />;
+    case 'newspaper':
+      return <Newspaper size={16} />;
+    case 'shopping_bag':
+      return <ShoppingBag size={16} />;
+    case 'store':
+      return <Store size={16} />;
+    case 'bed':
+      return isNight ? <Moon size={16} /> : <BedDouble size={16} />;
+    case 'scissors':
+      return <Scissors size={16} />;
+    default:
+      return <Clock size={16} />;
+  }
 }
 
 export function Hud({ controller }: HudProps) {
@@ -110,71 +142,35 @@ export function Hud({ controller }: HudProps) {
   const energyText = isAr ? toArabicDigits(energy) : String(energy);
 
   const renderInteractablePrompt = (id: InteractableId) => {
+    const def = getInteractableById(id, furniture, timeSlot);
+    const i18nInteractables = t.interactables as Record<string, string | undefined>;
     let label =
-      t.interactables[id as keyof typeof t.interactables] ?? String(id);
-    let icon = <MessageCircle size={16} />;
+      def?.label?.[language] ??
+      i18nInteractables[id] ??
+      String(id);
     let highlight = false;
+    const action = def?.action;
 
-    switch (id) {
-      case 'tram_stop':
-        label = canGoToWork
-          ? t.interactables.tram_stop_work
-          : t.interactables.tram_stop;
-        icon = <Briefcase size={16} />;
-        highlight = canGoToWork;
-        break;
-      case 'hara_tram_gate':
-      case 'street_to_hara_gate':
-      case 'villa_street_gate':
-        icon = <Footprints size={16} />;
-        break;
-      case 'hara_room_door':
-      case 'building_door':
-      case 'staircase_apt_door':
-      case 'villa_salon_door':
-        icon = <Building2 size={16} />;
-        break;
-      case 'moallem_abdo':
-      case 'umm_ibrahim':
-      case 'amm_hassan':
-      case 'madame_amina':
-      case 'nadia':
-        label = resolveNpcInteractLabel(id as NpcId, language, knowledgeLedger);
-        icon = <MessageCircle size={16} />;
-        break;
-      case 'hara_news_board':
-      case 'hara_newspaper_crate':
-      case 'newspaper_stand':
-      case 'apt_newspaper_table':
-      case 'villa_newspaper_desk':
-        icon = <Newspaper size={16} />;
-        highlight = hasUnreadPaper;
-        break;
-      case 'zamalek_shop':
-        icon = <ShoppingBag size={16} />;
-        break;
-      case 'neighborhood_shopfront':
-        icon = <Store size={16} />;
-        break;
-      case 'staircase_street_door':
-      case 'apt_exit_door':
-      case 'hara_exit_door':
-      case 'villa_exit_door':
-        icon = <Footprints size={16} />;
-        break;
-      case 'hara_bed':
-      case 'apt_bed':
-      case 'villa_bed':
-        label = isNight
-          ? t.interactables.apt_bed_sleep
-          : t.interactables.apt_bed_rest;
-        icon = isNight ? <Moon size={16} /> : <BedDouble size={16} />;
-        highlight = isNight;
-        break;
-      default:
-        icon = <Clock size={16} />;
-        break;
+    if (action?.type === 'talk_npc') {
+      label = resolveNpcInteractLabel(action.npcId as NpcId, language, knowledgeLedger);
+    } else if (action?.type === 'transit_work') {
+      label = canGoToWork
+        ? t.interactables.tram_stop_work
+        : t.interactables.tram_stop;
+      highlight = canGoToWork;
+    } else if (action?.type === 'open_modal' && action.modal === 'newspaper') {
+      highlight = hasUnreadPaper;
+    } else if (action?.type === 'sleep_rest') {
+      label = isNight
+        ? t.interactables.apt_bed_sleep
+        : t.interactables.apt_bed_rest;
+      highlight = isNight;
     }
+
+    const icon = renderInteractableIcon(
+      def?.iconKey ?? (def?.kind === 'npc' ? 'message' : undefined),
+      isNight
+    );
 
     return (
       <button
@@ -191,7 +187,12 @@ export function Hud({ controller }: HudProps) {
     );
   };
 
-  const canFurnish = location === 'apartment';
+  const locDef = getLocationDef(location);
+  const canFurnish = Boolean(locDef?.canFurnish);
+  const locationLabel =
+    (t.locations as Record<string, string | undefined>)[location] ??
+    locDef?.name[language] ??
+    location;
 
   if (mainMenuOpen) return null;
 
@@ -218,7 +219,7 @@ export function Hud({ controller }: HudProps) {
             </span>
           </div>
           <div className="brand-meta tabular-nums">
-            <span>{t.locations[location]}</span>
+            <span>{locationLabel}</span>
             <span aria-hidden="true"> · </span>
             <span>{t.timeSlots[timeSlot]}</span>
             <span aria-hidden="true"> · </span>
@@ -321,7 +322,7 @@ export function Hud({ controller }: HudProps) {
               }`}
               onClick={() => selectFurniture(item.id)}
             >
-              {t.furniture[item.id]}
+              {(t.furniture as Record<string, string | undefined>)[item.id] ?? item.id}
             </button>
           ))}
         </div>
