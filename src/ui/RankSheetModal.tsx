@@ -7,6 +7,7 @@ import {
   Scissors,
   X,
 } from 'lucide-react';
+import strings from '../../content/i18n/strings.json';
 import { formatPiasters, toArabicDigits } from '../sim/clock';
 import {
   getCivilGradeById,
@@ -45,6 +46,8 @@ export function RankSheetModal() {
 
   const pack = activeRulePack;
   const isAr = language === 'ar';
+  const t = strings[language];
+  const rs = t.rankSheet;
   const snapshot = getPlayerRuleSnapshot();
   const currentGrade = getCivilGradeById(pack, playerRuleProfile.civilGradeId);
   const currentCredential = getCredentialById(pack, playerRuleProfile.credentialId);
@@ -64,25 +67,23 @@ export function RankSheetModal() {
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={isAr ? 'ملف الشخصية والدرجة واللقب' : 'Character Dossier & Ranks'}
+      aria-label={rs.ariaLabel}
     >
       <div className="modal-card rules-modal-card">
         <header className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <PlayerPortrait visuals={snapshot.resolvedVisuals} size="md" />
             <div>
-            <h2 className="modal-title">
-              <Crown size={18} style={{ display: 'inline', marginInlineEnd: 6 }} />
-              {playerName.trim()
-                ? `${playerName.trim()} — ${snapshot.effectiveTitle.honorific[language]}`
-                : isAr
-                  ? `ملف الشخصية — ${snapshot.effectiveTitle.honorific.ar}`
-                  : `Character Dossier — ${snapshot.effectiveTitle.honorific.en}`}
-            </h2>
-            <p className="modal-subtitle">
-              {currentCredential ? currentCredential.label[language] : ''}{' '}
-              {currentGrade ? `· ${currentGrade.label[language]}` : ''}
-            </p>
+              <h2 className="modal-title">
+                <Crown size={18} style={{ display: 'inline', marginInlineEnd: 6 }} />
+                {playerName.trim()
+                  ? `${playerName.trim()} — ${snapshot.effectiveTitle.honorific[language]}`
+                  : `${rs.defaultTitlePrefix} ${snapshot.effectiveTitle.honorific[language]}`}
+              </h2>
+              <p className="modal-subtitle">
+                {currentCredential ? currentCredential.label[language] : ''}{' '}
+                {currentGrade ? `· ${currentGrade.label[language]}` : ''}
+              </p>
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
@@ -92,13 +93,13 @@ export function RankSheetModal() {
               onClick={openBarberSalon}
             >
               <Scissors size={14} />
-              <span>{isAr ? 'الحلاق والخياط' : 'Barber & Tailor'}</span>
+              <span>{rs.barberTailorBtn}</span>
             </button>
             <button
               type="button"
               className="btn-secondary"
               onClick={closeRankSheet}
-              aria-label={isAr ? 'إغلاق' : 'Close'}
+              aria-label={t.actions.close}
             >
               <X size={16} />
             </button>
@@ -108,34 +109,26 @@ export function RankSheetModal() {
         {/* Top Summary Strip */}
         <div className="rules-budget-bar">
           <div className="rules-budget-item">
-            <span className="rules-muted">
-              {isAr ? 'اللقب الاجتماعي' : 'Social Title'}
-            </span>
+            <span className="rules-muted">{rs.socialTitle}</span>
             <strong>{snapshot.effectiveTitle.label[language]}</strong>
           </div>
           <div className="rules-budget-item tabular-nums">
-            <span className="rules-muted">
-              {isAr ? 'الدرجة الوظيفية' : 'Civil Grade'}
-            </span>
+            <span className="rules-muted">{rs.civilGrade}</span>
             <strong>
               {currentGrade ? currentGrade.label[language] : playerRuleProfile.civilGradeId}
             </strong>
           </div>
           <div className="rules-budget-item tabular-nums">
-            <span className="rules-muted">
-              {isAr ? 'الراتب السنوي' : 'Annual Salary'}
-            </span>
+            <span className="rules-muted">{rs.annualSalary}</span>
             <strong>
-              {fmtNum(playerRuleProfile.annualSalary, isAr)} {isAr ? 'ج.م/سنة' : 'EGP/yr'}
+              {fmtNum(playerRuleProfile.annualSalary, isAr)} {rs.salaryUnit}
             </strong>
           </div>
           <div className="rules-budget-item tabular-nums">
-            <span className="rules-muted">
-              {isAr ? 'الأملاك / أعمال الخير' : 'Owned Units / Charity'}
-            </span>
+            <span className="rules-muted">{rs.ownedCharity}</span>
             <strong>
               {fmtNum(ownedUnitsCount, isAr)} · {fmtNum(playerRuleProfile.philanthropyTotal, isAr)}{' '}
-              {isAr ? 'ج.م' : 'EGP'}
+              {rs.currencyShort}
             </strong>
           </div>
         </div>
@@ -145,9 +138,7 @@ export function RankSheetModal() {
           <section className="rules-section">
             <h3 className="rules-section-title">
               <Award size={15} />
-              <span>
-                {isAr ? 'السمات الفعّالة وتفصيل المؤثرات' : 'Resolved Attributes & Modifiers'}
-              </span>
+              <span>{rs.attributesHeading}</span>
             </h3>
             <div className="rules-attr-grid">
               {pack.attributes.map((attr) => {
@@ -173,7 +164,7 @@ export function RankSheetModal() {
                     </div>
                     <div className="rules-breakdown-chips">
                       <span className="rules-mini-chip tabular-nums">
-                        {isAr ? 'الأساس' : 'Base'}: {fmtNum(baseVal, isAr)}
+                        {rs.baseLabel}: {fmtNum(baseVal, isAr)}
                       </span>
                       {breakdown?.contributions.map((c, idx) => (
                         <span key={`${c.sourceId}_${idx}`} className="rules-mini-chip tabular-nums">
@@ -195,7 +186,7 @@ export function RankSheetModal() {
             <section className="rules-section">
               <h3 className="rules-section-title">
                 <Sparkles size={15} />
-                <span>{isAr ? 'الخصال والعيوب' : 'Active Traits'}</span>
+                <span>{rs.traitsHeading}</span>
               </h3>
               {playerRuleProfile.traits.length > 0 ? (
                 <div className="rules-breakdown-chips">
@@ -213,19 +204,13 @@ export function RankSheetModal() {
                   })}
                 </div>
               ) : (
-                <p className="rules-option-desc">
-                  {isAr ? 'لا توجد خصال مسجّلة بعد.' : 'No traits recorded yet.'}
-                </p>
+                <p className="rules-option-desc">{rs.noTraits}</p>
               )}
             </section>
 
             <section className="rules-section">
               <h3 className="rules-section-title">
-                <span>
-                  {isAr
-                    ? 'خزانة المظهر والملابس (اضغط للارتداء)'
-                    : 'Wardrobe & Appearance (Click to Equip)'}
-                </span>
+                <span>{rs.wardrobeHeading}</span>
               </h3>
               {snapshot.unlockedAppearances.length > 0 ? (
                 <div className="rules-breakdown-chips">
@@ -253,9 +238,7 @@ export function RankSheetModal() {
                   })}
                 </div>
               ) : (
-                <p className="rules-option-desc">
-                  {isAr ? 'الزي القياسي فقط حالياً.' : 'Standard attire only for now.'}
-                </p>
+                <p className="rules-option-desc">{rs.standardAttire}</p>
               )}
             </section>
           </div>
@@ -265,7 +248,7 @@ export function RankSheetModal() {
             <section className="rules-section">
               <h3 className="rules-section-title">
                 <TrendingUp size={15} />
-                <span>{isAr ? 'الترقي في السلم الوظيفي' : 'Civil Service Promotion'}</span>
+                <span>{rs.promotionHeading}</span>
               </h3>
               {snapshot.eligiblePromotions.length > 0 ? (
                 <div className="rules-action-list">
@@ -274,8 +257,8 @@ export function RankSheetModal() {
                       <div>
                         <strong>{grade.label[language]}</strong>
                         <p className="rules-option-desc tabular-nums">
-                          {isAr ? 'الحد الأدنى للراتب:' : 'Min salary:'}{' '}
-                          {fmtNum(grade.minAnnualSalary, isAr)} {isAr ? 'ج.م/سنة' : 'EGP/yr'}
+                          {rs.minSalary}{' '}
+                          {fmtNum(grade.minAnnualSalary, isAr)} {rs.salaryUnit}
                         </p>
                       </div>
                       <button
@@ -283,7 +266,7 @@ export function RankSheetModal() {
                         className="btn-primary"
                         onClick={() => requestCivilPromotion(grade.id)}
                       >
-                        {isAr ? 'اطلب الترقية' : 'Promote'}
+                        {rs.promoteBtn}
                       </button>
                     </div>
                   ))}
@@ -291,12 +274,8 @@ export function RankSheetModal() {
               ) : (
                 <p className="rules-option-desc">
                   {nextGrade
-                    ? isAr
-                      ? `الدرجة التالية (${nextGrade.label.ar}) تحتاج لاستيفاء شروط السمات أو اللقب.`
-                      : `Next grade (${nextGrade.label.en}) requires meeting attribute or title triggers.`
-                    : isAr
-                      ? 'وصلت إلى أعلى درجات الكادر المدني.'
-                      : 'You have reached the highest civil service grade.'}
+                    ? rs.nextGradeLocked.replace('{{grade}}', nextGrade.label[language])
+                    : rs.maxGradeReached}
                 </p>
               )}
             </section>
@@ -304,7 +283,7 @@ export function RankSheetModal() {
             <section className="rules-section">
               <h3 className="rules-section-title">
                 <Crown size={15} />
-                <span>{isAr ? 'الألقاب الملكية ومسار الأعيان' : 'Royal Titles & Philanthropy'}</span>
+                <span>{rs.royalTitlesHeading}</span>
               </h3>
               {snapshot.eligibleRoyalTitles.length > 0 ? (
                 <div className="rules-action-list" style={{ marginBottom: 10 }}>
@@ -319,16 +298,14 @@ export function RankSheetModal() {
                         className="btn-primary"
                         onClick={() => petitionRoyalTitle(title.id)}
                       >
-                        {isAr ? 'التماس الإنعام' : 'Petition Decree'}
+                        {rs.petitionDecree}
                       </button>
                     </div>
                   ))}
                 </div>
               ) : (
                 <p className="rules-option-desc" style={{ marginBottom: 10 }}>
-                  {isAr
-                    ? 'استوفِ شروط الكادر الأعلى (٨٠٠/١٢٠٠/١٨٠٠ ج.م سنوياً) أو مسار الأعيان (عقارات مملوكة + تبرعات خيرية) لفتح رتبة البكوية والباشوية.'
-                    : 'Meet senior civil salary thresholds (800/1200/1800 EGP/yr) or the Notable path (owned properties + philanthropy) to unlock Bey & Pasha decrees.'}
+                  {rs.royalTitlesHint}
                 </p>
               )}
 
@@ -336,9 +313,10 @@ export function RankSheetModal() {
                 <div className="rules-section-title" style={{ marginBottom: 6 }}>
                   <HeartHandshake size={14} />
                   <span>
-                    {isAr
-                      ? `تبرع لأعمال الخير (رصيدك: ${formatPiasters(piasters, 'ar')})`
-                      : `Donate to Philanthropy (Cash: ${formatPiasters(piasters, 'en')})`}
+                    {rs.donateHeading.replace(
+                      '{{cash}}',
+                      formatPiasters(piasters, language)
+                    )}
                   </span>
                 </div>
                 <div className="rules-philanthropy-btns">
@@ -352,7 +330,7 @@ export function RankSheetModal() {
                         disabled={piasters < costPiasters}
                         onClick={() => donateToPhilanthropy(costPiasters)}
                       >
-                        {fmtNum(egp, isAr)} {isAr ? 'ج.م' : 'EGP'}
+                        {fmtNum(egp, isAr)} {rs.currencyShort}
                       </button>
                     );
                   })}

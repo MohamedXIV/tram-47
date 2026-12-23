@@ -49,7 +49,7 @@ export function SettingsModal() {
   if (!settingsOpen) return null;
 
   const t = strings[language];
-  const isAr = language === 'ar';
+  const m = t.settings.mods;
 
   const handleSave = () => {
     updateByokSettings({
@@ -76,28 +76,18 @@ export function SettingsModal() {
 
   const handleImportModText = () => {
     if (!modJsonInput.trim()) {
-      setModFeedback({
-        kind: 'error',
-        text: isAr
-          ? 'الصق كود JSON لحزمة المود أولاً أو ارفع ملف .json.'
-          : 'Paste a RulePackPatch JSON payload or upload a .json file first.',
-      });
+      setModFeedback({ kind: 'error', text: m.errEmpty });
       return;
     }
     const res = importRulePackMod(modJsonInput);
     if (!res.ok) {
-      setModFeedback({
-        kind: 'error',
-        text: res.error ?? (isAr ? 'تعذّر قراءة حزمة المود.' : 'Failed to parse mod pack.'),
-      });
+      setModFeedback({ kind: 'error', text: res.error ?? m.errParse });
       return;
     }
     setModJsonInput('');
     setModFeedback({
       kind: 'success',
-      text: isAr
-        ? `تم تفعيل المود (${res.packId}) بنجاح — افتح تأسيس الشخصية أو الدرجة لمشاهدة الإضافات.`
-        : `Mod (${res.packId}) activated — open Character Creator or Dossier to see new items.`,
+      text: m.okActivated.replace('{{packId}}', res.packId ?? ''),
     });
   };
 
@@ -111,22 +101,17 @@ export function SettingsModal() {
         setModJsonInput(text);
         setModFeedback({
           kind: 'error',
-          text: res.error ?? (isAr ? 'ملف المود غير صالح.' : 'Invalid mod JSON file.'),
+          text: res.error ?? m.errInvalidFile,
         });
       } else {
         setModJsonInput('');
         setModFeedback({
           kind: 'success',
-          text: isAr
-            ? `تم استيراد الملف وتفعيل (${res.packId}) بنجاح.`
-            : `Imported file and activated (${res.packId}).`,
+          text: m.okFileImported.replace('{{packId}}', res.packId ?? ''),
         });
       }
     } catch {
-      setModFeedback({
-        kind: 'error',
-        text: isAr ? 'تعذّر قراءة الملف.' : 'Unable to read selected file.',
-      });
+      setModFeedback({ kind: 'error', text: m.errReadFile });
     } finally {
       e.target.value = '';
     }
@@ -136,23 +121,15 @@ export function SettingsModal() {
     const ok = loadSampleRulePackMod();
     setModFeedback(
       ok
-        ? {
-            kind: 'success',
-            text: isAr
-              ? 'تم تفعيل «مود الإسكندرية ١٩٤٧» التجريبي (شهادة هندسة + روح إسكندرانية + نظارة أحادية نحاسية).'
-              : 'Loaded Sample Alexandria 1947 Mod (Engineering Diploma + Cosmopolitan trait + Brass Monocle).',
-          }
-        : {
-            kind: 'error',
-            text: isAr ? 'تعذّر تحميل المود التجريبي.' : 'Could not load sample mod.',
-          },
+        ? { kind: 'success', text: m.okSampleLoaded }
+        : { kind: 'error', text: m.errSample }
     );
   };
 
   const handleDownloadTemplate = () => {
     const blob = new Blob(
       [JSON.stringify(SAMPLE_ALEXANDRIA_1947_MOD_PATCH, null, 2)],
-      { type: 'application/json' },
+      { type: 'application/json' }
     );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -161,6 +138,12 @@ export function SettingsModal() {
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  const activePackSummary = m.activePackSummary
+    .replace('{{packId}}', activeRulePack.packId)
+    .replace('{{credentials}}', String(activeRulePack.credentials.length))
+    .replace('{{traits}}', String(activeRulePack.traits.length))
+    .replace('{{appearances}}', String(activeRulePack.appearanceUnlocks.length));
 
   return (
     <div
@@ -193,17 +176,9 @@ export function SettingsModal() {
           <section className="rules-section mods-panel">
             <h3 className="rules-section-title">
               <PackagePlus size={15} />
-              <span>
-                {isAr
-                  ? 'حزم القواعد والمودات (RulePack JSON)'
-                  : 'RulePacks & Mod Importer (JSON)'}
-              </span>
+              <span>{m.heading}</span>
             </h3>
-            <p className="rules-option-desc">
-              {isAr
-                ? `الحزمة النشطة: ${activeRulePack.packId} · ${activeRulePack.credentials.length} شهادات · ${activeRulePack.traits.length} خصال · ${activeRulePack.appearanceUnlocks.length} عناصر مظهر`
-                : `Active Pack: ${activeRulePack.packId} · ${activeRulePack.credentials.length} credentials · ${activeRulePack.traits.length} traits · ${activeRulePack.appearanceUnlocks.length} appearance items`}
-            </p>
+            <p className="rules-option-desc">{activePackSummary}</p>
 
             {activeModPatches.length > 0 && (
               <div className="mods-active-list">
@@ -218,7 +193,7 @@ export function SettingsModal() {
                       onClick={() => removeRulePackMod(patch.packId)}
                     >
                       <Trash2 size={13} />
-                      <span>{isAr ? 'إزالة' : 'Remove'}</span>
+                      <span>{m.remove}</span>
                     </button>
                   </div>
                 ))}
@@ -232,11 +207,7 @@ export function SettingsModal() {
                 onClick={handleLoadSample}
               >
                 <Sparkles size={14} />
-                <span>
-                  {isAr
-                    ? 'تجربة مود الإسكندرية ١٩٤٧'
-                    : 'Load Sample Mod (Alexandria 1947)'}
-                </span>
+                <span>{m.loadSample}</span>
               </button>
               <button
                 type="button"
@@ -244,11 +215,11 @@ export function SettingsModal() {
                 onClick={handleDownloadTemplate}
               >
                 <Download size={14} />
-                <span>{isAr ? 'تنزيل قالب JSON' : 'Download JSON Template'}</span>
+                <span>{m.downloadTemplate}</span>
               </button>
               <label className="btn-secondary mods-upload-label">
                 <Upload size={14} />
-                <span>{isAr ? 'رفع ملف .json' : 'Upload .json'}</span>
+                <span>{m.uploadJson}</span>
                 <input
                   type="file"
                   accept=".json,application/json"
@@ -263,7 +234,7 @@ export function SettingsModal() {
                   onClick={resetRulePackMods}
                 >
                   <RotateCcw size={14} />
-                  <span>{isAr ? 'استعادة الأصل' : 'Reset Core'}</span>
+                  <span>{m.resetCore}</span>
                 </button>
               )}
             </div>
@@ -273,11 +244,7 @@ export function SettingsModal() {
               rows={4}
               value={modJsonInput}
               onChange={(e) => setModJsonInput(e.target.value)}
-              placeholder={
-                isAr
-                  ? 'أو الصق هنا كود RulePackPatch بصيغة JSON...'
-                  : 'Or paste a RulePackPatch JSON object here...'
-              }
+              placeholder={m.pastePlaceholder}
               dir="ltr"
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
@@ -287,7 +254,7 @@ export function SettingsModal() {
                 onClick={handleImportModText}
               >
                 <PackagePlus size={14} />
-                <span>{isAr ? 'استيراد وتفعيل المود' : 'Import & Activate Mod'}</span>
+                <span>{m.importBtn}</span>
               </button>
             </div>
 

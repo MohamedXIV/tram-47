@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Award, Check, Coins, GraduationCap, Sparkles, UserPlus, X } from 'lucide-react';
+import strings from '../../content/i18n/strings.json';
 import { toArabicDigits } from '../sim/clock';
 import {
   createDefaultCharacterDraft,
@@ -32,6 +33,8 @@ export function CharacterCreationModal() {
   const pack = activeRulePack;
   const cfg = pack.creationConfig;
   const isAr = language === 'ar';
+  const t = strings[language];
+  const cc = t.characterCreation;
 
   const [draft, setDraft] = useState<CharacterCreationDraft>(() =>
     createDefaultCharacterDraft(pack)
@@ -71,9 +74,9 @@ export function CharacterCreationModal() {
           equippedAppearances: draft.equippedAppearances,
         },
         preview.unlockedAppearances,
-        preview.startingSocialTitle.id,
+        preview.startingSocialTitle.id
       ),
-    [draft, preview],
+    [draft, preview]
   );
 
   if (!characterCreationOpen) return null;
@@ -145,26 +148,22 @@ export function CharacterCreationModal() {
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={isAr ? 'تأسيس الشخصية — القاهرة ١٩٤٧' : 'Character Creation — Cairo 1947'}
+      aria-label={cc.title}
     >
       <div className="modal-card rules-modal-card">
         <header className="modal-header">
           <div>
             <h2 className="modal-title">
               <UserPlus size={18} style={{ display: 'inline', marginInlineEnd: 6 }} />
-              {isAr ? 'تأسيس الشخصية — القاهرة ١٩٤٧' : 'Character Creation — Cairo 1947'}
+              {cc.title}
             </h2>
-            <p className="modal-subtitle">
-              {isAr
-                ? 'وزّع نقاط البداية بين الشهادة، رأس المال، السمات، والخصال لتشكيل بدايتك في القاهرة الملكية.'
-                : 'Allocate starting points across credentials, capital, attributes, and traits to shape your 1947 Cairo origin.'}
-            </p>
+            <p className="modal-subtitle">{cc.subtitle}</p>
           </div>
           <button
             type="button"
             className="btn-secondary"
             onClick={handleClose}
-            aria-label={isAr ? 'إغلاق' : 'Close'}
+            aria-label={t.actions.close}
           >
             <X size={16} />
           </button>
@@ -177,48 +176,39 @@ export function CharacterCreationModal() {
             className={`rules-budget-bar ${preview.pointsRemaining < 0 ? 'rules-budget-over' : ''}`}
             style={{ flex: 1, marginTop: 0 }}
           >
-          <div className="rules-budget-item tabular-nums">
-            <span className="rules-muted">
-              {isAr ? 'النقاط المتبقية' : 'Points Remaining'}
-            </span>
-            <strong className="rules-budget-num">
-              {fmtNum(preview.pointsRemaining, isAr)} / {fmtNum(preview.budget, isAr)}
-            </strong>
+            <div className="rules-budget-item tabular-nums">
+              <span className="rules-muted">{cc.pointsRemaining}</span>
+              <strong className="rules-budget-num">
+                {fmtNum(preview.pointsRemaining, isAr)} / {fmtNum(preview.budget, isAr)}
+              </strong>
+            </div>
+            <div className="rules-budget-item tabular-nums">
+              <span className="rules-muted">{cc.flawRefund}</span>
+              <strong>
+                +{fmtNum(preview.flawPointsRefunded, isAr)} / {fmtNum(cfg.maxFlawRefund, isAr)}
+              </strong>
+            </div>
+            <div className="rules-budget-item tabular-nums">
+              <span className="rules-muted">{cc.startingRankTitle}</span>
+              <strong>
+                {startingGrade ? startingGrade.label[language] : preview.startingGradeId} ·{' '}
+                {preview.startingSocialTitle.label[language]}
+              </strong>
+            </div>
+            <div className="rules-budget-item tabular-nums">
+              <span className="rules-muted">{cc.startingCash}</span>
+              <strong>
+                {fmtNum(preview.startingMoney, isAr)} {cc.currencyShort}
+              </strong>
+            </div>
           </div>
-          <div className="rules-budget-item tabular-nums">
-            <span className="rules-muted">
-              {isAr ? 'نقاط العيوب المستردة' : 'Flaw Refund'}
-            </span>
-            <strong>
-              +{fmtNum(preview.flawPointsRefunded, isAr)} / {fmtNum(cfg.maxFlawRefund, isAr)}
-            </strong>
-          </div>
-          <div className="rules-budget-item tabular-nums">
-            <span className="rules-muted">
-              {isAr ? 'بداية الكادر واللقب' : 'Starting Rank & Title'}
-            </span>
-            <strong>
-              {startingGrade ? startingGrade.label[language] : preview.startingGradeId} ·{' '}
-              {preview.startingSocialTitle.label[language]}
-            </strong>
-          </div>
-          <div className="rules-budget-item tabular-nums">
-            <span className="rules-muted">
-              {isAr ? 'النقد المبدئي' : 'Starting Cash'}
-            </span>
-            <strong>
-              {fmtNum(preview.startingMoney, isAr)} {isAr ? 'ج.م' : 'EGP'}
-            </strong>
-          </div>
-        </div>
-
         </div>
 
         <div className="rules-scroll-body">
           {/* Name Input */}
           <section className="rules-section">
             <label className="rules-field-label">
-              <span>{isAr ? 'اسم الشخصية' : 'Character Name'}</span>
+              <span>{cc.characterName}</span>
               <input
                 type="text"
                 className="rules-text-input"
@@ -227,7 +217,7 @@ export function CharacterCreationModal() {
                 onChange={(e) =>
                   setDraft((prev) => ({ ...prev, name: e.target.value }))
                 }
-                placeholder={isAr ? 'مثال: أحمد محمود' : 'e.g. Ahmed Mahmoud'}
+                placeholder={cc.namePlaceholder}
               />
             </label>
           </section>
@@ -237,7 +227,7 @@ export function CharacterCreationModal() {
             <section className="rules-section">
               <h3 className="rules-section-title">
                 <GraduationCap size={15} />
-                <span>{isAr ? 'الشهادة الدراسية' : 'Educational Credential'}</span>
+                <span>{cc.credentialHeading}</span>
               </h3>
               <div className="rules-option-list">
                 {pack.credentials.map((cred) => {
@@ -258,13 +248,13 @@ export function CharacterCreationModal() {
                           {cred.pointCost > 0
                             ? `-${fmtNum(cred.pointCost, isAr)}`
                             : fmtNum(0, isAr)}{' '}
-                          {isAr ? 'نقطة' : 'pts'}
+                          {cc.pointsUnit}
                         </span>
                       </div>
                       <p className="rules-option-desc">{cred.description[language]}</p>
                       {grade && (
                         <span className="rules-option-meta">
-                          {isAr ? 'بداية التعيين:' : 'Starts at:'} {grade.label[language]}
+                          {cc.startsAt} {grade.label[language]}
                         </span>
                       )}
                     </button>
@@ -276,7 +266,7 @@ export function CharacterCreationModal() {
             <section className="rules-section">
               <h3 className="rules-section-title">
                 <Coins size={15} />
-                <span>{isAr ? 'رأس المال المبدئي' : 'Starting Capital'}</span>
+                <span>{cc.capitalHeading}</span>
               </h3>
               <div className="rules-option-list">
                 {pack.capitalTiers.map((tier) => {
@@ -296,12 +286,12 @@ export function CharacterCreationModal() {
                           {tier.pointCost > 0
                             ? `-${fmtNum(tier.pointCost, isAr)}`
                             : fmtNum(0, isAr)}{' '}
-                          {isAr ? 'نقطة' : 'pts'}
+                          {cc.pointsUnit}
                         </span>
                       </div>
                       <p className="rules-option-desc">{tier.description[language]}</p>
                       <span className="rules-option-meta tabular-nums">
-                        {fmtNum(tier.startingMoney, isAr)} {isAr ? 'جنيه مصري' : 'EGP'}
+                        {fmtNum(tier.startingMoney, isAr)} {cc.currencyLong}
                       </span>
                     </button>
                   );
@@ -315,9 +305,10 @@ export function CharacterCreationModal() {
             <h3 className="rules-section-title">
               <Award size={15} />
               <span>
-                {isAr
-                  ? `السمات الأساسية (كل نقطة إضافية = ${fmtNum(cfg.attributePointCost, true)} نقطة)`
-                  : `Core Attributes (${cfg.attributePointCost} pt per rank)`}
+                {cc.attributesHeading.replace(
+                  '{{cost}}',
+                  fmtNum(cfg.attributePointCost, isAr)
+                )}
               </span>
             </h3>
             <div className="rules-attr-grid">
@@ -368,7 +359,7 @@ export function CharacterCreationModal() {
                     {breakdown && breakdown.contributions.length > 0 && (
                       <div className="rules-breakdown-chips">
                         <span className="rules-mini-chip tabular-nums">
-                          {isAr ? 'الأساس' : 'Base'}: {fmtNum(breakdown.base, isAr)}
+                          {cc.baseLabel}: {fmtNum(breakdown.base, isAr)}
                         </span>
                         {breakdown.contributions.map((c, idx) => (
                           <span key={`${c.sourceId}_${idx}`} className="rules-mini-chip tabular-nums">
@@ -391,7 +382,7 @@ export function CharacterCreationModal() {
             <section className="rules-section">
               <h3 className="rules-section-title">
                 <Sparkles size={15} />
-                <span>{isAr ? 'الخصال والمزايا' : 'Traits & Virtues'}</span>
+                <span>{cc.traitsHeading}</span>
               </h3>
               <div className="rules-trait-grid">
                 {positiveTraits.map((trait) => {
@@ -418,7 +409,7 @@ export function CharacterCreationModal() {
 
             <section className="rules-section">
               <h3 className="rules-section-title">
-                <span>{isAr ? 'العيوب (تسترد نقاطاً)' : 'Flaws (Refund Points)'}</span>
+                <span>{cc.flawsHeading}</span>
               </h3>
               <div className="rules-trait-grid">
                 {flawTraits.map((trait) => {
@@ -447,11 +438,7 @@ export function CharacterCreationModal() {
           {/* Unlocked Appearance Elements Preview */}
           <section className="rules-section">
             <h3 className="rules-section-title">
-              <span>
-                {isAr
-                  ? 'عناصر الهيئة والملابس المفتوحة بالحضور واللقب'
-                  : 'Unlocked Appearance & Attire Elements'}
-              </span>
+              <span>{cc.appearanceHeading}</span>
             </h3>
             {preview.unlockedAppearances.length > 0 ? (
               <div className="rules-breakdown-chips">
@@ -471,11 +458,7 @@ export function CharacterCreationModal() {
                 })}
               </div>
             ) : (
-              <p className="rules-option-desc">
-                {isAr
-                  ? 'ارفع سمة «الحضور والوسامة» أو اختر صفة ملائمة لفتح عناصر مظهر إضافية.'
-                  : 'Raise Presence or pick compatible traits to unlock additional appearance elements.'}
-              </p>
+              <p className="rules-option-desc">{cc.appearanceEmpty}</p>
             )}
           </section>
 
@@ -491,7 +474,7 @@ export function CharacterCreationModal() {
 
         <footer className="modal-footer rules-footer">
           <button type="button" className="btn-secondary" onClick={handleReset}>
-            {isAr ? 'إعادة تعيين' : 'Reset'}
+            {cc.reset}
           </button>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
@@ -499,7 +482,7 @@ export function CharacterCreationModal() {
               className="btn-secondary"
               onClick={handleClose}
             >
-              {isAr ? 'إلغاء' : 'Cancel'}
+              {t.actions.cancel}
             </button>
             <button
               type="button"
@@ -508,7 +491,7 @@ export function CharacterCreationModal() {
               onClick={handleConfirm}
             >
               <Check size={15} />
-              <span>{isAr ? 'اعتماد الشخصية وبدء الرحلة' : 'Confirm Character'}</span>
+              <span>{cc.confirm}</span>
             </button>
           </div>
         </footer>
