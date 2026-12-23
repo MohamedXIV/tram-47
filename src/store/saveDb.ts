@@ -171,6 +171,9 @@ export const SimulationSnapshotSchema = z.object({
     playerName: z.string().optional(),
     playerRuleProfile: ActorRuleProfileSchema.optional(),
     hasCompletedOnboarding: z.boolean().optional(),
+    ownedWardrobeIds: z.array(z.string()).optional(),
+    discoveredBarberIds: z.array(z.string()).optional(),
+    currentBarberId: z.string().nullable().optional(),
   }),
 });
 
@@ -263,6 +266,9 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       dailySocialGains: (state.dailySocialGains ?? []).map((g) => ({ ...g })),
       playerName: state.playerName,
       hasCompletedOnboarding: state.hasCompletedOnboarding,
+      ownedWardrobeIds: state.ownedWardrobeIds ? [...state.ownedWardrobeIds] : undefined,
+      discoveredBarberIds: state.discoveredBarberIds ? [...state.discoveredBarberIds] : undefined,
+      currentBarberId: state.currentBarberId ?? null,
       playerRuleProfile: state.playerRuleProfile
         ? {
             ...state.playerRuleProfile,

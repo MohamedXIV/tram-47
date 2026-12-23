@@ -228,6 +228,8 @@ export interface WorldLockInput {
   settingsOpen?: boolean;
   characterCreationOpen?: boolean;
   rankSheetOpen?: boolean;
+  mainMenuOpen?: boolean;
+  barberSalonOpen?: boolean;
 }
 
 /**
@@ -244,7 +246,9 @@ export function isWorldInputLocked(state: WorldLockInput): boolean {
       state.savesOpen ||
       state.settingsOpen ||
       state.characterCreationOpen ||
-      state.rankSheetOpen
+      state.rankSheetOpen ||
+      state.mainMenuOpen ||
+      state.barberSalonOpen
   );
 }
 

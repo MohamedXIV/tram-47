@@ -285,4 +285,7 @@ export interface SimulationState {
   playerName?: string;
   playerRuleProfile?: ActorRuleProfile;
   hasCompletedOnboarding?: boolean;
+  ownedWardrobeIds?: string[];
+  discoveredBarberIds?: string[];
+  currentBarberId?: string | null;
 }

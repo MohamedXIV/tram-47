@@ -1,0 +1,434 @@
+{
+  "clothingCatalog": [
+    {
+      "id": "attire_baladi_crisp",
+      "slot": "body",
+      "pricePiasters": 45,
+      "starterDefault": true,
+      "tailorDistrict": {
+        "ar": "حارة السيدة زينب",
+        "en": "El-Sayeda Zeinab Hara"
+      },
+      "label": {
+        "ar": "جلابية بلدي مكوية بعناية",
+        "en": "Crisp Pressed Baladi Galabeya"
+      },
+      "description": {
+        "ar": "جلابية قطن مصري ناصعة مع طاقية بلدي أنيقة، تليق ببدايات الحارة.",
+        "en": "Crisp Egyptian cotton galabeya paired with a neat taqiya, fitting for hara beginnings."
+      },
+      "bonuses": []
+    },
+    {
+      "id": "attire_effendi_suit",
+      "slot": "body",
+      "pricePiasters": 220,
+      "starterDefault": false,
+      "tailorDistrict": {
+        "ar": "ترزي حي الأفندية",
+        "en": "Effendiya Neighborhood Tailor"
+      },
+      "label": {
+        "ar": "بدلة أفندي صوف وطربوش",
+        "en": "Effendi Wool Suit & Tarboosh"
+      },
+      "description": {
+        "ar": "بدلة موظفي الدواوين الكلاسيكية مع طربوش مغربي مصقول، تفتح أبواب الاحترام في الشارع والمصلحة.",
+        "en": "Classic civil-servant wool suit with a pressed tarboosh — commands immediate street and office respect."
+      },
+      "bonuses": [
+        {
+          "stat": "etiquette",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "attire_soliman_pasha_tailored",
+      "slot": "body",
+      "pricePiasters": 650,
+      "starterDefault": false,
+      "tailorDistrict": {
+        "ar": "ترزي شارع سليمان باشا",
+        "en": "Soliman Pasha Boulevard Bespoke Tailor"
+      },
+      "label": {
+        "ar": "بدلة مفصّلة على مقاس شارع سليمان باشا",
+        "en": "Soliman Pasha Bespoke Suit"
+      },
+      "description": {
+        "ar": "تفصيل إنجليزي فاخر بصدر مزدوج وطربوش مخملي، على طراز كبار الوجهاء والباشوات.",
+        "en": "Double-breasted English wool tailoring with velvet tarboosh styling, worn by Cairo's elite."
+      },
+      "bonuses": [
+        {
+          "stat": "presence",
+          "op": "add",
+          "value": 2
+        },
+        {
+          "stat": "etiquette",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "accessory_silver_cane",
+      "slot": "accessory",
+      "pricePiasters": 180,
+      "starterDefault": false,
+      "tailorDistrict": {
+        "ar": "محل الخواجة بوسط البلد",
+        "en": "Downtown Cairo Haberdashery"
+      },
+      "label": {
+        "ar": "عصا أبانوس بمقبض فضي",
+        "en": "Silver-Knobbed Ebony Cane"
+      },
+      "description": {
+        "ar": "عصا أبانوس مصقولة بمقبض فضة خالص، تمنح خطوتك وقاراً لافتاً في وسط البلد والزمالك.",
+        "en": "Polished ebony walking cane topped with hallmarked silver — unmistakable poise along downtown boulevards."
+      },
+      "bonuses": [
+        {
+          "stat": "presence",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "accessory_tortoiseshell_monocle",
+      "slot": "accessory",
+      "pricePiasters": 260,
+      "starterDefault": false,
+      "tailorDistrict": {
+        "ar": "عويناتي شارع قصر النيل",
+        "en": "Qasr El-Nil Optician & Haberdashery"
+      },
+      "label": {
+        "ar": "نظارة مونوكل بإطار ذهبي وسلسلة",
+        "en": "Gold-Rimmed Brass Monocle"
+      },
+      "description": {
+        "ar": "مونوكل أنيق بسلسلة نحاسية دقيقة، علامة المثقفين ورواد الصالونات الراقية عام ١٩٤٧.",
+        "en": "Refined brass-chain monocle favored by 1947 Cairo intellectuals and salon regulars."
+      },
+      "bonuses": [
+        {
+          "stat": "intellect",
+          "op": "add",
+          "value": 1
+        },
+        {
+          "stat": "etiquette",
+          "op": "add",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "barbers": [
+    {
+      "id": "barber_usta_hanafi",
+      "tier": 1,
+      "famous": false,
+      "discoveredByDefault": true,
+      "name": {
+        "ar": "الأسطى حنفي",
+        "en": "Usta Hanafi"
+      },
+      "salonName": {
+        "ar": "دكان حلاقة السيدة زينب",
+        "en": "El-Sayeda Zeinab Hara Barbershop"
+      },
+      "district": {
+        "ar": "حارة السيدة زينب",
+        "en": "El-Sayeda Zeinab"
+      },
+      "bio": {
+        "ar": "حلاق الحارة الشعبي؛ مقصه سريع، كوب الشاي حاضر، وأسعاره على قد الإيد.",
+        "en": "The neighborhood's trusty hara barber: quick shears, warm tea, and modest prices."
+      },
+      "haircuts": [
+        {
+          "id": "hair_hara_trim",
+          "label": {
+            "ar": "حلاقة بلدي نظيفة",
+            "en": "Neat Hara Trim"
+          },
+          "description": {
+            "ar": "تهذيب يومي بسيط ينعش مظهرك ويستعيد نشاطك.",
+            "en": "Clean everyday trim that freshens your look."
+          },
+          "pricePiasters": 15,
+          "appearanceId": null,
+          "energyGain": 5,
+          "modifiers": []
+        },
+        {
+          "id": "hair_classic_part",
+          "label": {
+            "ar": "فرقة جانبية كلاسيكية",
+            "en": "Classic Side Part"
+          },
+          "description": {
+            "ar": "قصة مهندمة بلمسة كولونيا خفيفة تمنحك حضوراً مرتباً.",
+            "en": "Tidy side-part finished with light cologne for a sharp daily presence."
+          },
+          "pricePiasters": 25,
+          "appearanceId": null,
+          "energyGain": 6,
+          "modifiers": [
+            {
+              "stat": "presence",
+              "op": "add",
+              "value": 1,
+              "sourceId": "grooming_hanafi_part",
+              "sourceLabel": {
+                "ar": "حلاقة الأسطى حنفي",
+                "en": "Usta Hanafi Trim"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barber_usta_shukri",
+      "tier": 2,
+      "famous": false,
+      "discoveredByDefault": true,
+      "name": {
+        "ar": "الأسطى شكري",
+        "en": "Usta Shukri"
+      },
+      "salonName": {
+        "ar": "صالون ترام ٤٧ بالأفندية",
+        "en": "Tram 47 Effendiya Salon"
+      },
+      "district": {
+        "ar": "حي الأفندية",
+        "en": "Effendiya District"
+      },
+      "bio": {
+        "ar": "مقص مضبوط، فوطة سخنة، ودهان بريلكريم يليق بموظفي المصالح والبنوك.",
+        "en": "Precision shears, hot towels, and pomade tailored for ministry clerks and bankers."
+      },
+      "haircuts": [
+        {
+          "id": "hair_effendi_slick",
+          "label": {
+            "ar": "تصفيفة الأفندي بالبريلكريم",
+            "en": "Effendi Pomade Slick"
+          },
+          "description": {
+            "ar": "تصفيفة أنيقة تبرز ملامحك وتمنحك ثقة واضحة في المكتب والشارع.",
+            "en": "Crisp slicked-back style that lends poise at the ministry and café."
+          },
+          "pricePiasters": 45,
+          "appearanceId": null,
+          "energyGain": 8,
+          "modifiers": [
+            {
+              "stat": "presence",
+              "op": "add",
+              "value": 1,
+              "sourceId": "grooming_shukri_effendi",
+              "sourceLabel": {
+                "ar": "تصفيفة الأسطى شكري",
+                "en": "Usta Shukri Grooming"
+              }
+            },
+            {
+              "stat": "eloquence",
+              "op": "add",
+              "value": 1,
+              "sourceId": "grooming_shukri_effendi",
+              "sourceLabel": {
+                "ar": "تصفيفة الأسطى شكري",
+                "en": "Usta Shukri Grooming"
+              }
+            }
+          ]
+        },
+        {
+          "id": "hair_gentleman_taper",
+          "label": {
+            "ar": "تدرّج الجنتلمان مع فوطة ساخنة",
+            "en": "Gentleman Taper & Hot-Towel Shave"
+          },
+          "description": {
+            "ar": "عناية كاملة بالوجه والشعر، تترك أثراً لافتاً عند أول لقاء.",
+            "en": "Full hot-towel shave and tailored taper for an unmistakable first impression."
+          },
+          "pricePiasters": 60,
+          "appearanceId": null,
+          "energyGain": 10,
+          "modifiers": [
+            {
+              "stat": "presence",
+              "op": "add",
+              "value": 2,
+              "sourceId": "grooming_shukri_taper",
+              "sourceLabel": {
+                "ar": "عناية صالون شكري",
+                "en": "Usta Shukri Hot-Towel Care"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barber_monsieur_antoine",
+      "tier": 3,
+      "famous": true,
+      "discoveredByDefault": false,
+      "name": {
+        "ar": "مسيو أنطوان",
+        "en": "Monsieur Antoine"
+      },
+      "salonName": {
+        "ar": "صالون مسيو أنطوان — شارع سليمان باشا",
+        "en": "Salon Monsieur Antoine — Soliman Pasha St."
+      },
+      "district": {
+        "ar": "شارع سليمان باشا",
+        "en": "Soliman Pasha Boulevard"
+      },
+      "bio": {
+        "ar": "مصفّف نجوم السينما المصرية وروّاد جروبي؛ مقصه حديث الصالونات في القاهرة ١٩٤٧.",
+        "en": "Coiffeur to Egyptian cinema stars and Groppi regulars; his scissors are the talk of 1947 Cairo."
+      },
+      "newspaperAd": {
+        "kicker": {
+          "ar": "إعلان صالون شهير",
+          "en": "Celebrated Salon Notice"
+        },
+        "headline": {
+          "ar": "صالون مسيو أنطوان — شارع سليمان باشا",
+          "en": "Salon Monsieur Antoine — Soliman Pasha St."
+        },
+        "body": {
+          "ar": "تصفيف نجوم الشاشة الفضية وعطور باريسية أصلية. افتتح الحجز لأفندية القاهرة ووجهائها طوال الأسبوع.",
+          "en": "Silver-screen coiffure and Parisian tonics. Now welcoming Cairo's gentlemen and notables all week."
+        }
+      },
+      "haircuts": [
+        {
+          "id": "hair_film_star_wave",
+          "label": {
+            "ar": "تمويجة نجوم السينما (مسيو أنطوان)",
+            "en": "Silver-Screen Wave (Monsieur Antoine)"
+          },
+          "description": {
+            "ar": "تفتح تصفيفة نجوم السينما في صورتك الشخصية ومظهرك، وتمنحك هيبة لافتة في الصالونات.",
+            "en": "Unlocks the Silver-Screen hair portrait & avatar style and grants commanding salon presence."
+          },
+          "pricePiasters": 120,
+          "appearanceId": "portrait_film_star_hair",
+          "energyGain": 12,
+          "modifiers": [
+            {
+              "stat": "presence",
+              "op": "add",
+              "value": 2,
+              "sourceId": "grooming_monsieur_antoine",
+              "sourceLabel": {
+                "ar": "لمسة مسيو أنطوان",
+                "en": "Monsieur Antoine Coiffure"
+              }
+            },
+            {
+              "stat": "etiquette",
+              "op": "add",
+              "value": 1,
+              "sourceId": "grooming_monsieur_antoine",
+              "sourceLabel": {
+                "ar": "لمسة مسيو أنطوان",
+                "en": "Monsieur Antoine Coiffure"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barber_khawaga_constantin",
+      "tier": 3,
+      "famous": true,
+      "discoveredByDefault": false,
+      "name": {
+        "ar": "الخواجة قسطنطين",
+        "en": "Khawaga Constantin"
+      },
+      "salonName": {
+        "ar": "صالون قصر النيل الملكي — الخواجة قسطنطين",
+        "en": "Qasr El-Nil Royal Salon — Khawaga Constantin"
+      },
+      "district": {
+        "ar": "شارع قصر النيل",
+        "en": "Qasr El-Nil Street"
+      },
+      "bio": {
+        "ar": "الحلاق المفضّل لكبار البكوات والدبلوماسيين؛ اسمه وحده يفتح أحاديث الوجهاء.",
+        "en": "Preferred barber of senior Beys and diplomats; his name alone sparks salon conversation."
+      },
+      "newspaperAd": {
+        "kicker": {
+          "ar": "صالون السرايات",
+          "en": "Aristocratic Grooming"
+        },
+        "headline": {
+          "ar": "صالون الخواجة قسطنطين — قصر النيل",
+          "en": "Khawaga Constantin — Qasr El-Nil Royal Salon"
+        },
+        "body": {
+          "ar": "عناية الملوك وكبار رجال الدولة؛ تصفيف فاخر وكولونيا إنجليزية مستوردة تليق بالمناسبات الكبرى.",
+          "en": "Grooming for statesmen and notables; bespoke styling and imported English colognes for grand occasions."
+        }
+      },
+      "haircuts": [
+        {
+          "id": "hair_royal_grooming",
+          "label": {
+            "ar": "تصفيفة السرايات الملكية (قسطنطين)",
+            "en": "Royal Salon Coiffure (Constantin)"
+          },
+          "description": {
+            "ar": "تفتح تصفيفة نجوم القاهرة الراقية وتضاعف لباقتك وهيبتك أمام أعيان البلد.",
+            "en": "Unlocks refined high-society coiffure and elevates both your presence and etiquette."
+          },
+          "pricePiasters": 140,
+          "appearanceId": "portrait_film_star_hair",
+          "energyGain": 15,
+          "modifiers": [
+            {
+              "stat": "presence",
+              "op": "add",
+              "value": 2,
+              "sourceId": "grooming_khawaga_constantin",
+              "sourceLabel": {
+                "ar": "صالون الخواجة قسطنطين",
+                "en": "Khawaga Constantin Salon"
+              }
+            },
+            {
+              "stat": "etiquette",
+              "op": "add",
+              "value": 2,
+              "sourceId": "grooming_khawaga_constantin",
+              "sourceLabel": {
+                "ar": "صالون الخواجة قسطنطين",
+                "en": "Khawaga Constantin Salon"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
