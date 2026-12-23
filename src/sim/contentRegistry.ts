@@ -1,13 +1,29 @@
 import { z } from 'zod';
+import dialogueComposerRaw from '../../content/dialogue/composer.json';
 import cairoCastRaw from '../../content/npcs/cairo_cast.json';
 import lifeMatrixRaw from '../../content/sim/life_matrix.json';
+import rumorsRaw from '../../content/sim/rumors.json';
 import worldLocationsRaw from '../../content/world/locations.json';
 import wayfindingRaw from '../../content/world/wayfinding.json';
+import {
+  ClosingClauseSchema,
+  ComposerCatalogSchema,
+  CoreClauseSchema,
+  OpeningClauseSchema,
+  ProactiveTemplateSchema,
+  type ComposerCatalog,
+} from '../narrative/dialogueComposer';
 import {
   BilingualTextSchema,
   DialoguePoolSchema,
   type DialoguePool,
 } from '../narrative/schema';
+import {
+  AmbientRumorDefSchema,
+  EventRumorTemplateSchema,
+  RumorCatalogSchema,
+  type RumorCatalog,
+} from './rumors';
 import type {
   BilingualText,
   InteractableDefinition,
@@ -98,6 +114,8 @@ export const NamedActorRecordSchema = z.object({
   id: z.string().min(1),
   tier: z.enum(['core', 'secondary', 'background']),
   formalName: BilingualTextSchema.optional(),
+  dialogueVoice: z.string().min(1).optional().default('default_cairo'),
+  romanceEligible: z.boolean().optional().default(false),
   introSelfFlags: z.array(z.string().min(1)).optional().default([]),
   appearance: ModularAppearanceSchema,
   identity: ActorIdentitySchema,
@@ -247,9 +265,11 @@ export type WayfindingRepliesRecord = z.infer<typeof WayfindingRepliesSchema>;
 export type LifeMatrixGoalTemplate = z.infer<typeof LifeMatrixGoalTemplateSchema>;
 export type OffscreenBeatDef = z.infer<typeof OffscreenBeatDefSchema>;
 
+export type NamedActorRecordInput = z.input<typeof NamedActorRecordSchema>;
+
 export interface ContentModPatch {
   modId: string;
-  namedActors?: NamedActorRecord[];
+  namedActors?: NamedActorRecordInput[];
   backgroundTemplates?: BackgroundTemplateRecord[];
   locations?: LocationDefinition[];
   interactables?: InteractableDefinition[];
@@ -258,6 +278,16 @@ export interface ContentModPatch {
   jobOfficePlaces?: Record<string, string>;
   goalRotations?: Record<string, LifeMatrixGoalTemplate[]>;
   offscreenBeats?: OffscreenBeatDef[];
+  composerPatch?: {
+    openings?: z.input<typeof OpeningClauseSchema>[];
+    cores?: z.input<typeof CoreClauseSchema>[];
+    closings?: z.input<typeof ClosingClauseSchema>[];
+    proactiveTemplates?: z.input<typeof ProactiveTemplateSchema>[];
+  };
+  rumorPatch?: {
+    ambientRumors?: z.input<typeof AmbientRumorDefSchema>[];
+    eventTemplates?: Record<string, z.input<typeof EventRumorTemplateSchema>>;
+  };
 }
 
 export interface ContentRegistry {
@@ -275,6 +305,8 @@ export interface ContentRegistry {
   defaultGoalRotation: LifeMatrixGoalTemplate[];
   goalRotationsByNpcId: Record<string, LifeMatrixGoalTemplate[]>;
   offscreenBeats: OffscreenBeatDef[];
+  composerCatalog: ComposerCatalog;
+  rumorCatalog: RumorCatalog;
   appliedModIds: string[];
 }
 
@@ -321,6 +353,8 @@ export function buildContentRegistry(
   const baseWorld = WorldLocationsCatalogSchema.parse(worldLocationsRaw);
   const baseWayfinding = WayfindingCatalogSchema.parse(wayfindingRaw);
   const baseLifeMatrix = LifeMatrixCatalogSchema.parse(lifeMatrixRaw);
+  const baseComposer = ComposerCatalogSchema.parse(dialogueComposerRaw);
+  const baseRumors = RumorCatalogSchema.parse(rumorsRaw);
 
   let namedActors = [...baseCast.namedActors];
   let backgroundTemplates = [...baseCast.backgroundTemplates];
@@ -334,6 +368,18 @@ export function buildContentRegistry(
     ...baseLifeMatrix.goalRotations,
   };
   let offscreenBeats: OffscreenBeatDef[] = [...baseLifeMatrix.offscreenBeats];
+  let composerCatalog: ComposerCatalog = {
+    schemaVersion: baseComposer.schemaVersion,
+    openings: [...baseComposer.openings],
+    cores: [...baseComposer.cores],
+    closings: [...baseComposer.closings],
+    proactiveTemplates: [...baseComposer.proactiveTemplates],
+  };
+  let rumorCatalog: RumorCatalog = {
+    schemaVersion: baseRumors.schemaVersion,
+    ambientRumors: [...baseRumors.ambientRumors],
+    eventTemplates: { ...baseRumors.eventTemplates },
+  };
   const dialoguePoolsByNpcId: Record<string, DialoguePool> =
     buildBaseDialoguePools();
   const appliedModIds: string[] = [];
@@ -394,6 +440,70 @@ export function buildContentRegistry(
       );
       offscreenBeats = [...offscreenBeats, ...parsed];
     }
+    if (patch.composerPatch) {
+      if (patch.composerPatch.openings?.length) {
+        const parsed = patch.composerPatch.openings.map((o) =>
+          OpeningClauseSchema.parse(o)
+        );
+        composerCatalog = {
+          ...composerCatalog,
+          openings: mergeById(composerCatalog.openings, parsed),
+        };
+      }
+      if (patch.composerPatch.cores?.length) {
+        const parsed = patch.composerPatch.cores.map((c) =>
+          CoreClauseSchema.parse(c)
+        );
+        composerCatalog = {
+          ...composerCatalog,
+          cores: mergeById(composerCatalog.cores, parsed),
+        };
+      }
+      if (patch.composerPatch.closings?.length) {
+        const parsed = patch.composerPatch.closings.map((cl) =>
+          ClosingClauseSchema.parse(cl)
+        );
+        composerCatalog = {
+          ...composerCatalog,
+          closings: mergeById(composerCatalog.closings, parsed),
+        };
+      }
+      if (patch.composerPatch.proactiveTemplates?.length) {
+        const parsed = patch.composerPatch.proactiveTemplates.map((pt) =>
+          ProactiveTemplateSchema.parse(pt)
+        );
+        composerCatalog = {
+          ...composerCatalog,
+          proactiveTemplates: mergeById(
+            composerCatalog.proactiveTemplates,
+            parsed
+          ),
+        };
+      }
+    }
+    if (patch.rumorPatch) {
+      if (patch.rumorPatch.ambientRumors?.length) {
+        const parsed = patch.rumorPatch.ambientRumors.map((r) =>
+          AmbientRumorDefSchema.parse(r)
+        );
+        rumorCatalog = {
+          ...rumorCatalog,
+          ambientRumors: mergeById(rumorCatalog.ambientRumors, parsed),
+        };
+      }
+      if (patch.rumorPatch.eventTemplates) {
+        const nextTemplates = { ...rumorCatalog.eventTemplates };
+        for (const [key, tpl] of Object.entries(
+          patch.rumorPatch.eventTemplates
+        )) {
+          nextTemplates[key] = EventRumorTemplateSchema.parse(tpl);
+        }
+        rumorCatalog = {
+          ...rumorCatalog,
+          eventTemplates: nextTemplates,
+        };
+      }
+    }
   }
 
   const namedActorsById: Record<string, NamedActorRecord> = {};
@@ -437,6 +547,8 @@ export function buildContentRegistry(
     defaultGoalRotation: baseLifeMatrix.defaultGoalRotation,
     goalRotationsByNpcId,
     offscreenBeats,
+    composerCatalog,
+    rumorCatalog,
     appliedModIds,
   };
 }
@@ -489,6 +601,27 @@ export function getNpcFormalName(npcId: string): BilingualText {
 
 export function getNpcIntroSelfFlags(npcId: string): readonly string[] {
   return activeContentRegistry.namedActorsById[npcId]?.introSelfFlags ?? [];
+}
+
+export function getNpcDialogueVoice(npcId: string): string {
+  return (
+    activeContentRegistry.namedActorsById[npcId]?.dialogueVoice ??
+    'default_cairo'
+  );
+}
+
+export function isNpcRomanceEligible(npcId: string): boolean {
+  return Boolean(
+    activeContentRegistry.namedActorsById[npcId]?.romanceEligible
+  );
+}
+
+export function getDialogueComposerCatalog(): ComposerCatalog {
+  return activeContentRegistry.composerCatalog;
+}
+
+export function getRumorCatalog(): RumorCatalog {
+  return activeContentRegistry.rumorCatalog;
 }
 
 export function getNpcScheduleEntry(

@@ -1,10 +1,12 @@
 import { create } from 'zustand';
 import { cairoSoundscape } from '../audio/soundscape';
 import { loadByokSettings } from '../narrative/byokRealizer';
+import { getRumorCatalog } from '../sim/contentRegistry';
 import { RENT_CYCLE_DAYS, STARTING_PIASTERS } from '../sim/economy';
 import { SPAWN_POSITIONS } from '../sim/interactions';
 import { createInitialKnowledgeLedger } from '../sim/knowledge';
 import { buildActiveRulePack, loadStoredModPatches } from '../sim/rules';
+import { createInitialRumors } from '../sim/rumors';
 import {
   getInitialDiscoveredBarberIds,
   getInitialOwnedWardrobeIds,
@@ -74,6 +76,10 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   completedInkScenes: [],
   completedStoryletIds: [],
   dailySocialGains: [],
+  rumors: createInitialRumors(getRumorCatalog(), 1),
+  proactiveInitiatedKeys: [],
+  pendingProactivePrompt: null,
+  recentClauseIds: [],
   playerName: '',
   playerRuleProfile: cloneRuleProfile(DEFAULT_INITIAL_RULE_PROFILE),
   activeModPatches: loadStoredModPatches(),

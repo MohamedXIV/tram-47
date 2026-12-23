@@ -7,6 +7,7 @@ import newspaperRaw from '../../content/newspaper/editions.json';
 import cairoPropertiesRaw from '../../content/properties/cairo_properties.json';
 import wardrobeAndBarbersRaw from '../../content/shops/wardrobe_and_barbers.json';
 import type { ByokSettings } from '../narrative/byokRealizer';
+import type { ProactiveChoiceDef } from '../narrative/dialogueComposer';
 import type { InkSceneRunner } from '../narrative/inkRunner';
 import {
   type DialoguePool,
@@ -25,6 +26,7 @@ import {
   type KnowledgeEntry,
   type WayfindingPlaceId,
 } from '../sim/knowledge';
+import type { ProactivePrompt } from '../sim/proactiveInitiation';
 import {
   createInitialPropertyPortfolio,
   DEFAULT_STARTING_PROPERTY_ID,
@@ -49,6 +51,7 @@ import {
   type SocialTitleDefinition,
   type StatBreakdown,
 } from '../sim/rules';
+import type { RumorRecord } from '../sim/rumors';
 import type { DailySocialGainEntry } from '../sim/social';
 import type {
   ActiveDialogue,
@@ -204,9 +207,11 @@ export function getCurrentDialogueAddress(
 export const dialogueRuntime: {
   activeInkRunner: { sceneId: string; runner: InkSceneRunner } | null;
   activeStorylet: Storylet | null;
+  activeProactiveChoices: ProactiveChoiceDef[] | null;
 } = {
   activeInkRunner: null,
   activeStorylet: null,
+  activeProactiveChoices: null,
 };
 
 export function deriveNetWeeklyRentDue(portfolio: PropertyPortfolioState): number {
@@ -230,7 +235,6 @@ export function clonePortfolio(portfolio: PropertyPortfolioState): PropertyPortf
     })),
   };
 }
-
 
 export function cloneRuleProfile(profile: ActorRuleProfile): ActorRuleProfile {
   return {
@@ -290,6 +294,14 @@ export function extractSimulationState(state: GameStoreState): SimulationState {
     completedStoryletIds: [...state.completedStoryletIds],
     knowledgeLedger: state.knowledgeLedger.map((k) => ({ ...k })),
     dailySocialGains: state.dailySocialGains.map((g) => ({ ...g })),
+    rumors: state.rumors.map((r) => ({
+      ...r,
+      text: { ...r.text },
+      knownByNpcIds: [...r.knownByNpcIds],
+      tags: [...r.tags],
+    })),
+    proactiveInitiatedKeys: [...state.proactiveInitiatedKeys],
+    recentClauseIds: [...state.recentClauseIds],
     playerName: state.playerName,
     playerRuleProfile: cloneRuleProfile(state.playerRuleProfile),
     hasCompletedOnboarding: state.hasCompletedOnboarding,
@@ -330,6 +342,10 @@ export interface GameStoreState {
   completedStoryletIds: string[];
   knowledgeLedger: KnowledgeEntry[];
   dailySocialGains: DailySocialGainEntry[];
+  rumors: RumorRecord[];
+  proactiveInitiatedKeys: string[];
+  pendingProactivePrompt: ProactivePrompt | null;
+  recentClauseIds: string[];
   playerName: string;
   playerRuleProfile: ActorRuleProfile;
   activeRulePack: RulePack;
@@ -412,6 +428,10 @@ export interface GameStoreState {
   talkToNpc: (speakerId: NpcId) => void;
   talkToAmmHassan: () => void;
   askCurrentNpcAboutPlace: (placeId: WayfindingPlaceId) => DirectionInquiryResult | null;
+  askCurrentNpcForRumor: () => boolean;
+  checkProactiveInitiation: () => ProactivePrompt | null;
+  respondToProactivePrompt: () => boolean;
+  dismissProactivePrompt: () => void;
   introduceSelfToCurrentNpc: () => boolean;
   getBackgroundPassersby: () => ActorEntity[];
   talkToBackgroundPasserby: (actorId: string) => void;

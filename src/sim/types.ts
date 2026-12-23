@@ -2,7 +2,8 @@ import type { ActorEntity } from './cast';
 import type { KnowledgeEntry } from './knowledge';
 import type { NpcAvailability } from './lifeMatrix';
 import type { PropertyPortfolioState } from './propertyMarket';
-import type { DailySocialGainEntry, SocialTier } from './social';
+import type { RumorRecord } from './rumors';
+import type { CrushStage, DailySocialGainEntry, SocialTier } from './social';
 import type { ActorRuleProfile } from './rules/types';
 
 export type Language = 'ar' | 'en';
@@ -175,7 +176,7 @@ export type NarrativeEffect =
   | { type: 'adjust_energy'; delta: number }
   | { type: 'adjust_piasters'; delta: number };
 
-export type NarrativeLayer = 'ink' | 'storylet' | 'pool';
+export type NarrativeLayer = 'ink' | 'storylet' | 'pool' | 'composed';
 
 export interface DialogueChoiceView {
   id: string;
@@ -195,6 +196,9 @@ export interface ActiveDialogue {
   realizedByByok?: boolean;
   speakerActor?: ActorEntity;
   socialTier?: SocialTier;
+  crushStage?: CrushStage;
+  rumorId?: string;
+  proactiveReason?: 'rumor' | 'crush' | 'checkin';
   npcAvailability?: NpcAvailability;
   npcActivity?: BilingualText;
 }
@@ -285,6 +289,9 @@ export interface SimulationState {
   completedStoryletIds?: string[];
   knowledgeLedger?: KnowledgeEntry[];
   dailySocialGains?: DailySocialGainEntry[];
+  rumors?: RumorRecord[];
+  proactiveInitiatedKeys?: string[];
+  recentClauseIds?: string[];
   playerName?: string;
   playerRuleProfile?: ActorRuleProfile;
   hasCompletedOnboarding?: boolean;

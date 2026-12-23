@@ -100,6 +100,18 @@ export const DailySocialGainEntrySchema = z.object({
   interactionsCount: z.number().int().nonnegative(),
 });
 
+export const RumorRecordSchema = z.object({
+  id: z.string().min(1),
+  topic: z.string().min(1),
+  subjectId: z.string().min(1),
+  text: BilingualTextSchema,
+  knownByNpcIds: z.array(z.string().min(1)),
+  sharedWithPlayer: z.boolean(),
+  unlocksBarberId: z.string().min(1).optional(),
+  heat: z.number().min(0).max(100),
+  createdDay: z.number().int().positive(),
+  tags: z.array(z.string()),
+});
 
 export const ActiveModifierSchema = z.object({
   stat: z.string().min(1),
@@ -161,6 +173,9 @@ export const SimulationSnapshotSchema = z.object({
     completedStoryletIds: z.array(z.string()).default([]),
     knowledgeLedger: z.array(KnowledgeEntrySchema).default([]),
     dailySocialGains: z.array(DailySocialGainEntrySchema).default([]),
+    rumors: z.array(RumorRecordSchema).optional(),
+    proactiveInitiatedKeys: z.array(z.string()).optional(),
+    recentClauseIds: z.array(z.string()).optional(),
     playerName: z.string().optional(),
     playerRuleProfile: ActorRuleProfileSchema.optional(),
     hasCompletedOnboarding: z.boolean().optional(),
@@ -257,6 +272,20 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       completedStoryletIds: [...(state.completedStoryletIds ?? [])],
       knowledgeLedger: (state.knowledgeLedger ?? []).map((k) => ({ ...k })),
       dailySocialGains: (state.dailySocialGains ?? []).map((g) => ({ ...g })),
+      rumors: state.rumors
+        ? state.rumors.map((r) => ({
+            ...r,
+            text: { ...r.text },
+            knownByNpcIds: [...r.knownByNpcIds],
+            tags: [...r.tags],
+          }))
+        : undefined,
+      proactiveInitiatedKeys: state.proactiveInitiatedKeys
+        ? [...state.proactiveInitiatedKeys]
+        : undefined,
+      recentClauseIds: state.recentClauseIds
+        ? [...state.recentClauseIds]
+        : undefined,
       playerName: state.playerName,
       hasCompletedOnboarding: state.hasCompletedOnboarding,
       ownedWardrobeIds: state.ownedWardrobeIds ? [...state.ownedWardrobeIds] : undefined,
