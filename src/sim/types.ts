@@ -62,6 +62,7 @@ export type InteractableAction =
   | {
       type: 'open_modal';
       modal: InteractableModalTarget;
+      venueId?: LocationId;
     }
   | {
       type: 'transit_work';
@@ -75,6 +76,14 @@ export interface Point2D {
   z: number;
 }
 
+export interface VenueInteriorProfile {
+  kind: 'barber' | 'tailor';
+  hostName: BilingualText;
+  hostVariant: 'bawab' | 'abdo' | 'player' | 'amina' | 'nadia' | 'umm_ibrahim';
+  wallTone?: string;
+  accentTone?: string;
+}
+
 export interface LocationDefinition {
   id: LocationId;
   name: BilingualText;
@@ -84,6 +93,7 @@ export interface LocationDefinition {
   spawnPosition: Point2D;
   returnPositions?: Record<string, Point2D>;
   lockedNotice?: BilingualText;
+  venueProfile?: VenueInteriorProfile;
 }
 
 export interface InteractableDefinition {

@@ -95,6 +95,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   activeDialogue: null,
   mainMenuOpen: false,
   barberSalonOpen: false,
+  activeSalonVenueId: null,
   newspaperOpen: false,
   officeOpen: false,
   shopOpen: false,

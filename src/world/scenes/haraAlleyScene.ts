@@ -47,6 +47,7 @@ const HARA_Z = 0.4;
 function resolveHaraInteractableFromMesh(meshName: string): InteractableId | null {
   const npcId = resolveSceneNpcInteractableFromMesh(meshName);
   if (npcId) return npcId;
+  if (meshName.startsWith('hara_barber_door')) return 'hara_barber_door';
   if (meshName.startsWith('hara_room_door')) return 'hara_room_door';
   if (meshName.startsWith('hara_news_board')) return 'hara_news_board';
   if (meshName.startsWith('hara_tram_gate')) return 'hara_tram_gate';
@@ -55,8 +56,8 @@ function resolveHaraInteractableFromMesh(meshName: string): InteractableId | nul
 
 /**
  * Tier 1 / Act 1 Starting Scene: 1947 Cairo Hara Sha'biya (Working-Class Alley).
- * Features warm stone facades, mashrabiya wood balconies, sidewalk ahwa,
- * hanging lanterns, and the archway leading out to Tram 47 Avenue.
+ * Features warm stone facades, mashrabiya wood balconies, Usta Hanafi's barbershop,
+ * sidewalk ahwa, hanging lanterns, and the archway leading out to Tram 47 Avenue.
  */
 export function createHaraAlleyScene(
   engine: Engine,
@@ -101,6 +102,9 @@ export function createHaraAlleyScene(
 
   const woodMat = new StandardMaterial('haraWoodMat', scene);
   woodMat.diffuseColor = new Color3(0.32, 0.21, 0.13);
+
+  const barberAwningMat = new StandardMaterial('haraBarberAwningMat', scene);
+  barberAwningMat.diffuseColor = new Color3(0.56, 0.22, 0.19);
 
   const lanternMat = new StandardMaterial('haraLanternMat', scene);
   lanternMat.emissiveColor = new Color3(0.98, 0.78, 0.42);
@@ -148,6 +152,24 @@ export function createHaraAlleyScene(
     bulb.position = new Vector3(i * 1.6, 3.7, 0.9);
     bulb.material = lanternMat;
   }
+
+  // Landmark 0: Usta Hanafi's Hara Barbershop Entrance (walk-in venue, x = -4.2)
+  const barberDoor = MeshBuilder.CreateBox(
+    'hara_barber_door',
+    { width: 1.3, height: 2.25, depth: 0.22 },
+    scene
+  );
+  barberDoor.position = new Vector3(-4.2, 1.12, 1.62);
+  barberDoor.material = woodMat;
+
+  const barberAwning = MeshBuilder.CreateBox(
+    'hara_barber_door_awning',
+    { width: 2.1, height: 0.24, depth: 0.85 },
+    scene
+  );
+  barberAwning.position = new Vector3(-4.2, 2.45, 1.38);
+  barberAwning.rotation.x = 0.22;
+  barberAwning.material = barberAwningMat;
 
   // Landmark 1: Player's Hara House Door (leads up to Rooftop Room)
   const roomDoor = MeshBuilder.CreateBox(

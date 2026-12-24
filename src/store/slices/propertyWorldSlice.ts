@@ -203,8 +203,7 @@ export function createPropertyWorldActions(
             return true;
           }
           if (action.modal === 'barber_salon') {
-            get().openBarberSalon();
-            return true;
+            return get().openBarberSalon(action.venueId ?? state.location);
           }
           return false;
 
@@ -281,6 +280,8 @@ export function createPropertyWorldActions(
           flags: nextFlags,
           knowledgeLedger: nextKnowledge,
           activeDialogue: null,
+          barberSalonOpen: false,
+          activeSalonVenueId: null,
           pendingProactivePrompt: null,
           furnishMode: false,
           selectedFurnitureId: null,
@@ -471,6 +472,8 @@ export function createPropertyWorldActions(
         events: nextEvents,
         newspaperOpen: false,
         shopfrontOpen: false,
+        barberSalonOpen: false,
+        activeSalonVenueId: null,
         activeDialogue: null,
         pendingProactivePrompt: null,
         statusNotice: {
@@ -777,6 +780,5 @@ export function createPropertyWorldActions(
 
       get().checkProactiveInitiation();
     },
-
   };
 }

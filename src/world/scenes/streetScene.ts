@@ -59,6 +59,8 @@ function resolveStreetInteractableFromMesh(meshName: string): InteractableId | n
   const npcId = resolveSceneNpcInteractableFromMesh(meshName);
   if (npcId) return npcId;
   if (meshName === 'buildingDoor') return 'building_door';
+  if (meshName.startsWith('street_barber_door')) return 'street_barber_door';
+  if (meshName.startsWith('street_tailor_door')) return 'street_tailor_door';
   if (meshName.startsWith('street_to_hara_gate')) return 'street_to_hara_gate';
   if (meshName.startsWith('tram_stop')) return 'tram_stop';
   if (meshName.startsWith('newspaper_stand')) return 'newspaper_stand';
@@ -256,6 +258,32 @@ export function createStreetScene(
   doorLamp.intensity = startProfile.doorLampIntensity;
   doorLamp.range = 7.5;
 
+  // Diegetic Walk-In Venue A: Effendiya Barber Salon Doorway (x = 1.0)
+  const streetBarberDoor = MeshBuilder.CreateBox(
+    'street_barber_door',
+    { width: 1.25, height: 2.35, depth: 0.26 },
+    scene
+  );
+  streetBarberDoor.position = new Vector3(1.0, 1.18, 2.05);
+  streetBarberDoor.material = darkTrimMat;
+
+  const streetBarberAwning = MeshBuilder.CreateBox(
+    'street_barber_door_awning',
+    { width: 2.1, height: 0.24, depth: 0.9 },
+    scene
+  );
+  streetBarberAwning.position = new Vector3(1.0, 2.58, 1.68);
+  streetBarberAwning.rotation.x = 0.22;
+  streetBarberAwning.material = tramSignMat;
+
+  const streetBarberSign = MeshBuilder.CreateBox(
+    'street_barber_door_sign',
+    { width: 1.85, height: 0.3, depth: 0.14 },
+    scene
+  );
+  streetBarberSign.position = new Vector3(1.0, 2.95, 2.05);
+  streetBarberSign.material = brassMat;
+
   [-4.2, -1.5, 1.2].forEach((x, idx) => {
     const win = MeshBuilder.CreateBox(
       `win_${idx}`,
@@ -316,6 +344,32 @@ export function createStreetScene(
     post.material = darkTrimMat;
   });
 
+  // Diegetic Walk-In Venue B: Effendiya Tailor & Haberdashery Doorway (x = 5.0)
+  const streetTailorDoor = MeshBuilder.CreateBox(
+    'street_tailor_door',
+    { width: 1.25, height: 2.35, depth: 0.24 },
+    scene
+  );
+  streetTailorDoor.position = new Vector3(4.85, 1.18, 2.05);
+  streetTailorDoor.material = darkTrimMat;
+
+  const streetTailorAwning = MeshBuilder.CreateBox(
+    'street_tailor_door_awning',
+    { width: 1.95, height: 0.24, depth: 0.9 },
+    scene
+  );
+  streetTailorAwning.position = new Vector3(4.85, 2.58, 1.68);
+  streetTailorAwning.rotation.x = 0.22;
+  streetTailorAwning.material = awningMat;
+
+  const streetTailorSign = MeshBuilder.CreateBox(
+    'street_tailor_door_sign',
+    { width: 1.8, height: 0.3, depth: 0.14 },
+    scene
+  );
+  streetTailorSign.position = new Vector3(4.85, 2.95, 2.05);
+  streetTailorSign.material = brassMat;
+
   // Diegetic Landmark 4: Zamalek Furnishings Storefront (x = 7.2)
   const shopBuilding = MeshBuilder.CreateBox(
     'shopBuilding',
@@ -327,10 +381,10 @@ export function createStreetScene(
 
   const awning = MeshBuilder.CreateBox(
     'shopAwning',
-    { width: 3.8, height: 0.32, depth: 1.2 },
+    { width: 3.4, height: 0.32, depth: 1.2 },
     scene
   );
-  awning.position = new Vector3(6.6, 2.75, 1.6);
+  awning.position = new Vector3(7.1, 2.75, 1.6);
   awning.rotation.x = 0.25;
   awning.material = awningMat;
 
@@ -347,15 +401,15 @@ export function createStreetScene(
     { width: 1.2, height: 2.35, depth: 0.24 },
     scene
   );
-  shopDoor.position = new Vector3(5.65, 1.18, 2.05);
+  shopDoor.position = new Vector3(6.2, 1.18, 2.05);
   shopDoor.material = darkTrimMat;
 
   const shopSign = MeshBuilder.CreateBox(
     'zamalek_shop_sign',
-    { width: 2.8, height: 0.36, depth: 0.14 },
+    { width: 2.6, height: 0.36, depth: 0.14 },
     scene
   );
-  shopSign.position = new Vector3(6.6, 3.15, 2.05);
+  shopSign.position = new Vector3(7.1, 3.15, 2.05);
   shopSign.material = brassMat;
 
   // Diegetic Landmark 5: Rentable Neighborhood Shopfront (x = 9.4)

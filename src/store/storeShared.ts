@@ -357,6 +357,7 @@ export interface GameStoreState {
   activeDialogue: ActiveDialogue | null;
   mainMenuOpen: boolean;
   barberSalonOpen: boolean;
+  activeSalonVenueId: LocationId | null;
   newspaperOpen: boolean;
   officeOpen: boolean;
   shopOpen: boolean;
@@ -417,7 +418,7 @@ export interface GameStoreState {
   closeRankSheet: () => void;
   openMainMenu: () => void;
   closeMainMenu: () => void;
-  openBarberSalon: () => void;
+  openBarberSalon: (venueId?: LocationId) => boolean;
   closeBarberSalon: () => void;
   buyClothing: (itemId: string) => boolean;
   getBarberHaircut: (barberId: string, haircutId: string) => boolean;

@@ -35,7 +35,6 @@ export function NewspaperOverlay() {
     activeJobId,
     propertyPortfolio,
     closeNewspaper,
-    openBarberSalon,
     applyForJob,
     payRent,
     leaseProperty,
@@ -469,8 +468,8 @@ export function NewspaperOverlay() {
             </h3>
             <p className="classifieds-sub">
               {isAr
-                ? 'قراءة هذه الإعلانات تفتح لك عناوين صالونات المشاهير في نافذة الحلاق والخياط.'
-                : 'Reading these notices unlocks Cairo’s celebrated salons in your Barber & Tailor menu.'}
+                ? 'قراءة هذه الإعلانات تفتح لك الحجز لدى هؤلاء الحلاقين عند دخولك صالون حلاقة الأفندية في الشارع.'
+                : 'Reading these notices unlocks these celebrated barbers when you walk into Effendiya Gentleman’s Salon on the street.'}
             </p>
           </div>
           <div className="classifieds-grid">
@@ -492,13 +491,11 @@ export function NewspaperOverlay() {
                   {barber.newspaperAd?.body[language]}
                 </p>
                 <div className="classified-action-row">
-                  <button
-                    type="button"
-                    className="paper-btn-secondary"
-                    onClick={openBarberSalon}
-                  >
-                    {isAr ? 'زيارة الصالون' : 'Visit Salon'}
-                  </button>
+                  <span className="hired-stamp">
+                    {isAr
+                      ? 'العنوان: صالون حلاقة الأفندية — شارع الأفندية'
+                      : 'Address: Effendiya Gentleman’s Salon — Effendiya Street'}
+                  </span>
                 </div>
               </div>
             ))}

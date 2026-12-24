@@ -10,6 +10,12 @@ import {
 } from 'lucide-react';
 import strings from '../../content/i18n/strings.json';
 import { formatPiasters, toArabicDigits } from '../sim/clock';
+import { getLocationDef } from '../sim/contentRegistry';
+import {
+  getBarbersForVenue,
+  getClothingForVenue,
+  isBarberAtVenue,
+} from '../sim/wardrobeAndBarbers';
 import {
   useGameStore,
   wardrobeAndBarbersCatalog,
@@ -25,6 +31,8 @@ function fmtNum(n: number, isAr: boolean): string {
 export function BarberAndTailorModal() {
   const {
     barberSalonOpen,
+    activeSalonVenueId,
+    location,
     language,
     piasters,
     ownedWardrobeIds,
@@ -37,7 +45,28 @@ export function BarberAndTailorModal() {
     getPlayerRuleSnapshot,
   } = useGameStore();
 
-  const [activeTab, setActiveTab] = useState<SalonTab>('barbers');
+  const venueId = activeSalonVenueId ?? location;
+  const venueBarbers = getBarbersForVenue(
+    wardrobeAndBarbersCatalog,
+    venueId,
+    discoveredBarberIds
+  );
+  const venueClothing = getClothingForVenue(wardrobeAndBarbersCatalog, venueId);
+  const hasBarbers = venueBarbers.length > 0;
+  const hasClothing = venueClothing.length > 0;
+
+  const [activeTab, setActiveTab] = useState<SalonTab>(
+    hasBarbers ? 'barbers' : 'tailor'
+  );
+
+  useEffect(() => {
+    if (!barberSalonOpen) return;
+    if (hasBarbers && !hasClothing) {
+      setActiveTab('barbers');
+    } else if (hasClothing && !hasBarbers) {
+      setActiveTab('tailor');
+    }
+  }, [barberSalonOpen, hasBarbers, hasClothing, venueId]);
 
   useEffect(() => {
     if (!barberSalonOpen) return;
@@ -54,19 +83,28 @@ export function BarberAndTailorModal() {
   const t = strings[language];
   const bt = t.barberTailor;
   const snapshot = getPlayerRuleSnapshot();
-  const discoveredBarbers = wardrobeAndBarbersCatalog.barbers.filter((b) =>
-    discoveredBarberIds.includes(b.id)
-  );
+  const venueDef = getLocationDef(venueId);
+  const modalTitle = venueDef?.name[language] ?? bt.title;
   const undiscoveredFamousCount = wardrobeAndBarbersCatalog.barbers.filter(
-    (b) => b.famous && !discoveredBarberIds.includes(b.id)
+    (b) =>
+      b.famous &&
+      isBarberAtVenue(b, venueId) &&
+      !discoveredBarberIds.includes(b.id)
   ).length;
+
+  const effectiveTab: SalonTab =
+    hasBarbers && !hasClothing
+      ? 'barbers'
+      : hasClothing && !hasBarbers
+        ? 'tailor'
+        : activeTab;
 
   return (
     <div
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={bt.ariaLabel}
+      aria-label={modalTitle}
       onClick={(e) => {
         if (e.target === e.currentTarget) closeBarberSalon();
       }}
@@ -77,7 +115,7 @@ export function BarberAndTailorModal() {
             <PlayerPortrait visuals={snapshot.resolvedVisuals} size="md" />
             <div>
               <p className="rules-kicker">{bt.kicker}</p>
-              <h2 className="rules-title">{bt.title}</h2>
+              <h2 className="rules-title">{modalTitle}</h2>
             </div>
           </div>
 
@@ -97,34 +135,36 @@ export function BarberAndTailorModal() {
           </div>
         </header>
 
-        <div className="salon-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'barbers'}
-            className={`salon-tab-btn ${activeTab === 'barbers' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('barbers')}
-          >
-            <Scissors size={15} />
-            <span>{bt.tabBarbers}</span>
-          </button>
+        {hasBarbers && hasClothing && (
+          <div className="salon-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveTab === 'barbers'}
+              className={`salon-tab-btn ${effectiveTab === 'barbers' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('barbers')}
+            >
+              <Scissors size={15} />
+              <span>{bt.tabBarbers}</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'tailor'}
-            className={`salon-tab-btn ${activeTab === 'tailor' ? 'is-active' : ''}`}
-            onClick={() => setActiveTab('tailor')}
-          >
-            <Shirt size={15} />
-            <span>{bt.tabTailor}</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={effectiveTab === 'tailor'}
+              className={`salon-tab-btn ${effectiveTab === 'tailor' ? 'is-active' : ''}`}
+              onClick={() => setActiveTab('tailor')}
+            >
+              <Shirt size={15} />
+              <span>{bt.tabTailor}</span>
+            </button>
+          </div>
+        )}
 
         <div className="rules-body">
-          {activeTab === 'barbers' ? (
+          {effectiveTab === 'barbers' ? (
             <div className="salon-stack">
-              {discoveredBarbers.map((barber) => {
+              {venueBarbers.map((barber) => {
                 const isRegular = currentBarberId === barber.id;
                 const tierLabel =
                   barber.tier === 3
@@ -228,7 +268,7 @@ export function BarberAndTailorModal() {
             </div>
           ) : (
             <div className="salon-tailor-grid">
-              {wardrobeAndBarbersCatalog.clothingCatalog.map((item) => {
+              {venueClothing.map((item) => {
                 const isOwned = ownedWardrobeIds.includes(item.id);
                 const isEquipped =
                   snapshot.resolvedVisuals.equippedBySlot[item.slot] === item.id;

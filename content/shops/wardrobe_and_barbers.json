@@ -5,6 +5,7 @@
       "slot": "body",
       "pricePiasters": 45,
       "starterDefault": true,
+      "venueIds": ["venue_effendiya_tailor"],
       "tailorDistrict": {
         "ar": "حارة السيدة زينب",
         "en": "El-Sayeda Zeinab Hara"
@@ -24,6 +25,7 @@
       "slot": "body",
       "pricePiasters": 220,
       "starterDefault": false,
+      "venueIds": ["venue_effendiya_tailor"],
       "tailorDistrict": {
         "ar": "ترزي حي الأفندية",
         "en": "Effendiya Neighborhood Tailor"
@@ -49,6 +51,7 @@
       "slot": "body",
       "pricePiasters": 650,
       "starterDefault": false,
+      "venueIds": ["venue_effendiya_tailor"],
       "tailorDistrict": {
         "ar": "ترزي شارع سليمان باشا",
         "en": "Soliman Pasha Boulevard Bespoke Tailor"
@@ -79,6 +82,7 @@
       "slot": "accessory",
       "pricePiasters": 180,
       "starterDefault": false,
+      "venueIds": ["venue_effendiya_tailor"],
       "tailorDistrict": {
         "ar": "محل الخواجة بوسط البلد",
         "en": "Downtown Cairo Haberdashery"
@@ -104,6 +108,7 @@
       "slot": "accessory",
       "pricePiasters": 260,
       "starterDefault": false,
+      "venueIds": ["venue_effendiya_tailor"],
       "tailorDistrict": {
         "ar": "عويناتي شارع قصر النيل",
         "en": "Qasr El-Nil Optician & Haberdashery"
@@ -136,6 +141,7 @@
       "tier": 1,
       "famous": false,
       "discoveredByDefault": true,
+      "venueIds": ["venue_hara_barber"],
       "name": {
         "ar": "الأسطى حنفي",
         "en": "Usta Hanafi"
@@ -201,6 +207,7 @@
       "tier": 2,
       "famous": false,
       "discoveredByDefault": true,
+      "venueIds": ["venue_effendiya_salon"],
       "name": {
         "ar": "الأسطى شكري",
         "en": "Usta Shukri"
@@ -287,6 +294,7 @@
       "tier": 3,
       "famous": true,
       "discoveredByDefault": false,
+      "venueIds": ["venue_effendiya_salon"],
       "name": {
         "ar": "مسيو أنطوان",
         "en": "Monsieur Antoine"
@@ -361,6 +369,7 @@
       "tier": 3,
       "famous": true,
       "discoveredByDefault": false,
+      "venueIds": ["venue_effendiya_salon"],
       "name": {
         "ar": "الخواجة قسطنطين",
         "en": "Khawaga Constantin"
