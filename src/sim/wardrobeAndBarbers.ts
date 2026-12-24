@@ -106,10 +106,12 @@ export function getClothingForVenue(
 export function getBarbersForVenue(
   catalog: WardrobeAndBarbersCatalog,
   venueId: string,
-  discoveredBarberIds: readonly string[]
+  discoveredBarberIds?: readonly string[]
 ): BarberDefinition[] {
   return catalog.barbers.filter(
-    (b) => isBarberAtVenue(b, venueId) && discoveredBarberIds.includes(b.id)
+    (b) =>
+      isBarberAtVenue(b, venueId) &&
+      (!discoveredBarberIds || discoveredBarberIds.includes(b.id))
   );
 }
 
