@@ -19,7 +19,7 @@ import {
 } from '../../src/sim/social';
 import { useGameStore } from '../../src/store/gameStore';
 
-describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive Initiation', () => {
+describe('T-31 & T-32: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive Initiation', () => {
   beforeEach(() => {
     resetContentRegistry();
     useGameStore.getState().startNewGame(false);
@@ -32,16 +32,16 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
   it('composes bilingual context-aware utterances respecting knowledge fog and anti-repetition', () => {
     const catalog = getDialogueComposerCatalog();
     const u1 = composeNpcUtterance(catalog, {
-      speakerId: 'amm_hassan',
-      speakerName: { ar: 'بواب العمارة', en: 'The Doorman' },
-      voice: 'doorman_watchful',
+      speakerId: 'farid_shawky',
+      speakerName: { ar: 'أفندي وسيم يحمل لفافة رسوم معمارية', en: 'Well-Tailored Effendi' },
+      voice: 'effendi_neighbor',
       address: { ar: 'يا أفندي', en: 'Effendi' },
       locationName: { ar: 'شارع حي الأفندية', en: 'Effendiya Street' },
       timeSlot: 'morning',
       day: 1,
       socialTier: 'stranger',
       crushStage: 'none',
-      npcActivity: { ar: 'مراقبة مدخل العمارة', en: 'Watching the entrance' },
+      npcActivity: { ar: 'مراجعة رسومات الواجهة', en: 'Reviewing facade blueprints' },
       recentClauseIds: [],
       seed: 101,
     });
@@ -53,16 +53,16 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
     expect(u1.clauseIds).toHaveLength(3);
 
     const u2 = composeNpcUtterance(catalog, {
-      speakerId: 'amm_hassan',
-      speakerName: { ar: 'بواب العمارة', en: 'The Doorman' },
-      voice: 'doorman_watchful',
+      speakerId: 'farid_shawky',
+      speakerName: { ar: 'فريد شوقي أفندي', en: 'Farid Shawky Effendi' },
+      voice: 'effendi_neighbor',
       address: { ar: 'يا أحمد أفندي', en: 'Ahmed Effendi' },
       locationName: { ar: 'شارع حي الأفندية', en: 'Effendiya Street' },
       timeSlot: 'evening',
       day: 1,
       socialTier: 'stranger',
       crushStage: 'none',
-      npcActivity: { ar: 'مراقبة مدخل العمارة', en: 'Watching the entrance' },
+      npcActivity: { ar: 'مراجعة رسومات الواجهة', en: 'Reviewing facade blueprints' },
       recentClauseIds: u1.clauseIds,
       seed: 102,
     });
@@ -74,22 +74,22 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
   it('propagates warm rumors between co-located NPCs and decays heat', () => {
     const initial = createInitialRumors(getRumorCatalog(), 1);
     const fouadBefore = initial.find((r) => r.id === 'rumor_khawaga_constantin');
-    expect(fouadBefore?.knownByNpcIds).toEqual(['nadia']);
+    expect(fouadBefore?.knownByNpcIds).toEqual(['layla_mansour']);
 
     const spread = propagateRumorsBetweenNpcs({
       rumors: initial,
       timeSlot: 'morning',
       npcLocations: [
-        { npcId: 'nadia', location: 'street' },
-        { npcId: 'amm_hassan', location: 'street' },
-        { npcId: 'moallem_abdo', location: 'hara_alley' },
+        { npcId: 'layla_mansour', location: 'street' },
+        { npcId: 'farid_shawky', location: 'street' },
+        { npcId: 'ostaz_kamal', location: 'hara_alley' },
       ],
     });
 
     expect(spread.newlySpreadCount).toBeGreaterThan(0);
     const fouadAfter = spread.rumors.find((r) => r.id === 'rumor_khawaga_constantin');
-    expect(fouadAfter?.knownByNpcIds).toContain('amm_hassan');
-    expect(fouadAfter?.knownByNpcIds).not.toContain('moallem_abdo');
+    expect(fouadAfter?.knownByNpcIds).toContain('farid_shawky');
+    expect(fouadAfter?.knownByNpcIds).not.toContain('ostaz_kamal');
     expect(fouadAfter!.heat).toBeLessThan(fouadBefore!.heat);
   });
 
@@ -98,10 +98,8 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
     expect(store.discoveredBarberIds).not.toContain('barber_monsieur_antoine');
 
     useGameStore.getState().setLocation('street');
-    useGameStore.getState().talkToNpc('amm_hassan');
+    useGameStore.getState().talkToNpc('farid_shawky');
 
-    // Amm Hassan holds rumor_salon_antoine initially.
-    // Either talkToNpc already shared it (if composed) or askCurrentNpcForRumor shares it.
     if (
       !useGameStore
         .getState()
@@ -118,16 +116,16 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
   });
 
   it('enforces slow-burn CrushStage gated by romanceEligible and multi-day progression', () => {
-    expect(isNpcRomanceEligible('nadia')).toBe(true);
-    expect(isNpcRomanceEligible('amm_hassan')).toBe(false);
+    expect(isNpcRomanceEligible('layla_mansour')).toBe(true);
+    expect(isNpcRomanceEligible('farid_shawky')).toBe(true);
+    expect(isNpcRomanceEligible('hanem_safiya')).toBe(false);
 
-    // Day 1 spamming cannot trigger crush due to DAILY_SOCIAL_CAPS
     let rels: ReturnType<typeof useGameStore.getState>['relationships'] = [];
     let gains: ReturnType<typeof useGameStore.getState>['dailySocialGains'] = [];
     for (let i = 0; i < 5; i += 1) {
       const res = applySlowBurnInteraction(rels, gains, {
         day: 1,
-        npcId: 'nadia',
+        npcId: 'layla_mansour',
         requestedFamiliarity: 8,
         requestedAffection: 6,
         requestedTrust: 6,
@@ -135,14 +133,15 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
       rels = res.relationships;
       gains = res.dailySocialGains;
     }
-    const day1Rel = rels.find((r) => r.fromId === 'nadia' && r.toId === 'player')!;
+    const day1Rel = rels.find(
+      (r) => r.fromId === 'layla_mansour' && r.toId === 'player'
+    )!;
     expect(deriveCrushStage(day1Rel, true)).toBe('none');
 
-    // Non-eligible NPC never develops crush even at maxed stats
     expect(
       deriveCrushStage(
         {
-          fromId: 'amm_hassan',
+          fromId: 'hanem_safiya',
           toId: 'player',
           familiarity: 95,
           affection: 80,
@@ -154,11 +153,10 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
       )
     ).toBe('none');
 
-    // Multi-day progression reaches noticed -> fond -> smitten -> mutual_spark
     expect(
       deriveCrushStage(
         {
-          fromId: 'nadia',
+          fromId: 'layla_mansour',
           toId: 'player',
           familiarity: 30,
           affection: 15,
@@ -173,7 +171,7 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
     expect(
       deriveCrushStage(
         {
-          fromId: 'nadia',
+          fromId: 'layla_mansour',
           toId: 'player',
           familiarity: 85,
           affection: 60,
@@ -187,7 +185,6 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
   });
 
   it('triggers proactive NPC initiation, opens interactive choices, and enforces cooldowns', () => {
-    // Move to street where Amm Hassan & Nadia are present with hot unshared rumors
     useGameStore.getState().setLocation('street');
     const prompt = useGameStore.getState().pendingProactivePrompt;
     expect(prompt).not.toBeNull();
@@ -200,13 +197,11 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
     expect(dlg?.layer).toBe('composed');
     expect(dlg?.choices && dlg.choices.length).toBeGreaterThan(0);
 
-    // Choose option 0 -> applies slow-burn social deltas & clears choices
     useGameStore.getState().selectDialogueChoice(0);
     const afterChoice = useGameStore.getState();
     expect(afterChoice.activeDialogue?.choices).toEqual([]);
     expect(afterChoice.relationships.length).toBeGreaterThan(0);
 
-    // Cooldown prevents re-triggering in the same slot/location
     useGameStore.getState().closeDialogue();
     const recheck = useGameStore.getState().checkProactiveInitiation();
     expect(recheck).toBeNull();
@@ -219,7 +214,6 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
       .rumors.find((r) => r.topic === 'player_career');
     expect(jobRumor).toBeDefined();
 
-    // Test Mod JSON patch injection for both composer clauses and ambient rumors
     applyContentModPatches([
       {
         modId: 'mod_alexandria_gossip',
@@ -229,7 +223,7 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
               id: 'rumor_mod_corniche',
               topic: 'mod_news',
               subjectId: 'alexandria_corniche',
-              initialHolders: ['moallem_abdo'],
+              initialHolders: ['ostaz_kamal'],
               heat: 95,
               tags: ['mod', 'alexandria'],
               text: {
@@ -257,15 +251,15 @@ describe('T-31: Living Composable Dialogue, Rumors, Slow-Burn Crush & Proactive 
     ]);
 
     const modRumors = createInitialRumors(getRumorCatalog(), 1);
-    const abdoRumor = getUnsharedRumorForNpc(modRumors, 'moallem_abdo');
-    expect(abdoRumor?.id).toBe('rumor_mod_corniche');
+    const kamalRumor = getUnsharedRumorForNpc(modRumors, 'ostaz_kamal');
+    expect(kamalRumor?.id).toBe('rumor_mod_corniche');
 
     const seeded = seedRumorFromEvent(modRumors, getRumorCatalog(), {
       templateKey: 'job_hired',
       subjectId: 'test_job',
       detail: { ar: 'كاتب', en: 'Clerk' },
       day: 2,
-      initialHolders: ['moallem_abdo'],
+      initialHolders: ['ostaz_kamal'],
     });
     expect(seeded.some((r) => r.subjectId === 'test_job')).toBe(true);
   });

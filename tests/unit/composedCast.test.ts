@@ -11,27 +11,26 @@ import {
   getPlaceStage,
 } from '../../src/sim/knowledge';
 
-describe('T-19: 3-Tier Composed Cast (D-14)', () => {
+describe('T-19 & T-32: 3-Tier Composed Cast (Clean-Slate 1947 Cairo)', () => {
   it('composes Core and Secondary cast via components rather than rigid inheritance', () => {
     const core = getActorsByTier('core');
     const secondary = getActorsByTier('secondary');
 
     expect(core.map((a) => a.id)).toEqual(
-      expect.arrayContaining(['nadia', 'madame_amina', 'amm_hassan'])
+      expect.arrayContaining(['layla_mansour', 'farid_shawky', 'hanem_safiya'])
     );
     expect(secondary.map((a) => a.id)).toEqual(
       expect.arrayContaining([
-        'moallem_abdo',
-        'umm_ibrahim',
+        'ostaz_kamal',
+        'sitt_neamat',
         'usta_mahmoud',
         'sayed_effendi',
       ])
     );
 
-    // Amm Hassan is both a Core character (lifeMatrix) AND a districtAnchor (bawwab)
-    const hassan = getNamedActor('amm_hassan');
-    expect(hassan?.components.lifeMatrix?.enabled).toBe(true);
-    expect(hassan?.components.districtAnchor?.role).toBe('bawwab');
+    const kamal = getNamedActor('ostaz_kamal');
+    expect(kamal?.components.lifeMatrix?.enabled).toBe(true);
+    expect(kamal?.components.districtAnchor?.role).toBe('ahwagy');
   });
 
   it('generates deterministic background passersby on exterior streets and none indoors or at night', () => {

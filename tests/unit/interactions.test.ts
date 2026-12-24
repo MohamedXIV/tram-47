@@ -29,7 +29,7 @@ describe('Tram 47 Spatial Affordance, Proximity & Session Lock Invariants', () =
       isWorldInputLocked({
         activeDialogue: {
           lineId: 'line_1',
-          speakerId: 'amm_hassan',
+          speakerId: 'farid_shawky',
           expression: 'smile_warm',
           text: { ar: 'أهلاً', en: 'Welcome' },
         },
@@ -77,7 +77,7 @@ describe('Tram 47 Spatial Affordance, Proximity & Session Lock Invariants', () =
 
   it('enforces proximity gating for in-person NPC dialogue and rejects unsupported phone channels', () => {
     const tooFar = evaluateInteractionGate({
-      interactableId: 'amm_hassan',
+      interactableId: 'farid_shawky',
       playerLocation: 'street',
       playerPosition: { x: -5.0, z: 0.4 },
       locked: false,
@@ -88,15 +88,15 @@ describe('Tram 47 Spatial Affordance, Proximity & Session Lock Invariants', () =
     }
 
     const inRange = evaluateInteractionGate({
-      interactableId: 'amm_hassan',
+      interactableId: 'farid_shawky',
       playerLocation: 'street',
-      playerPosition: { x: 0.2, z: 0.4 },
+      playerPosition: { x: -1.2, z: 0.4 },
       locked: false,
     });
     expect(inRange.allowed).toBe(true);
 
     const byPhone = evaluateInteractionGate({
-      interactableId: 'amm_hassan',
+      interactableId: 'farid_shawky',
       playerLocation: 'apartment',
       playerPosition: { x: 0, z: 0 },
       channel: 'phone',

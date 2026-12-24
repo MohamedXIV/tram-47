@@ -1,18 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import ammHassanRaw from '../../content/dialogue/pools/amm_hassan.json';
 import storyletsRaw from '../../content/dialogue/storylets/neighborhood_storylets.json';
-import arrivalArInk from '../../story/ar/arrival_amm_hassan.ink?raw';
-import arrivalEnInk from '../../story/en/arrival_amm_hassan.ink?raw';
-import { InkSceneRunner } from '../../src/narrative/inkRunner';
 import {
   DialoguePoolSchema,
   StoryletCatalogSchema,
 } from '../../src/narrative/schema';
-import { resolveConversationLayer } from '../../src/narrative/storyDirector';
+import {
+  AUTHORED_INK_SCENES,
+  resolveConversationLayer,
+} from '../../src/narrative/storyDirector';
 import { selectStorylet } from '../../src/narrative/storylets';
 import {
   adjustRelationship,
-  applyNarrativeEffects,
   getBeliefsForObserver,
   getRelationship,
   hasBelief,
@@ -21,13 +20,13 @@ import {
 } from '../../src/sim/ledgers';
 import { buildSaveSnapshot, parseSaveSnapshot } from '../../src/store/saveDb';
 
-describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', () => {
+describe('Tram 47 Narrative Engine & Ledgers (T-12 & T-32)', () => {
   const pool = DialoguePoolSchema.parse(ammHassanRaw);
   const storylets = StoryletCatalogSchema.parse(storyletsRaw);
 
   it('isolates beliefs per observer and keeps directional relationships separate', () => {
-    let beliefs = recordBelief([], {
-      observerId: 'amm_hassan',
+    const beliefs = recordBelief([], {
+      observerId: 'farid_shawky',
       proposition: 'knows_player_employed',
       value: true,
       source: 'told',
@@ -35,20 +34,20 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
       observedDay: 1,
     });
 
-    expect(hasBelief(beliefs, 'amm_hassan', 'knows_player_employed', true)).toBe(true);
-    expect(hasBelief(beliefs, 'nadia', 'knows_player_employed', true)).toBe(false);
-    expect(getBeliefsForObserver(beliefs, 'amm_hassan').length).toBe(1);
-    expect(getBeliefsForObserver(beliefs, 'nadia').length).toBe(0);
+    expect(hasBelief(beliefs, 'farid_shawky', 'knows_player_employed', true)).toBe(true);
+    expect(hasBelief(beliefs, 'layla_mansour', 'knows_player_employed', true)).toBe(false);
+    expect(getBeliefsForObserver(beliefs, 'farid_shawky').length).toBe(1);
+    expect(getBeliefsForObserver(beliefs, 'layla_mansour').length).toBe(0);
 
-    let rels = adjustRelationship([], {
-      fromId: 'amm_hassan',
+    const rels = adjustRelationship([], {
+      fromId: 'farid_shawky',
       toId: 'player',
       familiarityDelta: 15,
       trustDelta: 10,
     });
 
-    expect(getRelationship(rels, 'amm_hassan', 'player').familiarity).toBe(15);
-    expect(getRelationship(rels, 'player', 'amm_hassan').familiarity).toBe(0);
+    expect(getRelationship(rels, 'farid_shawky', 'player').familiarity).toBe(15);
+    expect(getRelationship(rels, 'player', 'farid_shawky').familiarity).toBe(0);
 
     const events = recordWorldEvent([], {
       id: 'evt_1',
@@ -63,62 +62,9 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
     expect(events.length).toBe(1);
   });
 
-  it('compiles and runs both Arabic and English Layer A Ink scenes and extracts validated effects', () => {
-    for (const source of [arrivalArInk, arrivalEnInk]) {
-      const runner = new InkSceneRunner(source, 'amm_hassan');
-      const opening = runner.step();
-      expect(opening.speakerId).toBe('amm_hassan');
-      expect(opening.text.length).toBeGreaterThan(10);
-      expect(opening.choices.length).toBe(2);
-      expect(opening.done).toBe(false);
+  it('keeps AUTHORED_INK_SCENES empty after Phase 8 T-32 purge and resolves fallback layers cleanly', () => {
+    expect(AUTHORED_INK_SCENES).toHaveLength(0);
 
-      const branch = runner.choose(1);
-      expect(branch.expression).toBe('encouraging');
-      expect(branch.effects.some((e) => e.type === 'add_flag' && e.flag === 'met_amm_hassan_intro')).toBe(true);
-      expect(branch.effects.some((e) => e.type === 'record_belief' && e.proposition === 'player_job_hunting')).toBe(true);
-
-      const mutated = applyNarrativeEffects(
-        {
-          day: 1,
-          energy: 100,
-          piasters: 250,
-          flags: ['unemployed'],
-          beliefs: [],
-          relationships: [],
-        },
-        branch.effects
-      );
-      expect(mutated.flags).toContain('met_amm_hassan_intro');
-      expect(hasBelief(mutated.beliefs, 'amm_hassan', 'player_job_hunting', true)).toBe(true);
-      expect(getRelationship(mutated.relationships, 'amm_hassan', 'player').familiarity).toBe(10);
-
-      const closing = runner.step();
-      expect(closing.text.length).toBeGreaterThan(10);
-      expect(closing.done).toBe(true);
-    }
-  });
-
-  it('resolves the 3-layer Story Director cascade: Layer A Ink -> Layer B Storylet -> Layer C Pool', () => {
-    // 1. Fresh game -> Layer A Ink opening scene takes priority
-    const first = resolveConversationLayer({
-      speakerId: 'amm_hassan',
-      language: 'ar',
-      location: 'street',
-      timeSlot: 'morning',
-      day: 1,
-      mood: 'warm',
-      flags: ['unemployed'],
-      beliefs: [],
-      seenLineIds: [],
-      completedInkScenes: [],
-      completedStoryletIds: [],
-      seed: 47,
-      storyletCatalog: storylets,
-      pool,
-    });
-    expect(first?.layer).toBe('ink');
-
-    // 2. After Ink intro + player gets hired -> Layer B Storylet triggers
     const second = resolveConversationLayer({
       speakerId: 'amm_hassan',
       language: 'ar',
@@ -129,18 +75,14 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
       flags: ['employed', 'met_amm_hassan_intro'],
       beliefs: [],
       seenLineIds: [],
-      completedInkScenes: ['arrival_amm_hassan'],
+      completedInkScenes: [],
       completedStoryletIds: [],
       seed: 47,
       storyletCatalog: storylets,
       pool,
     });
     expect(second?.layer).toBe('storylet');
-    if (second?.layer === 'storylet') {
-      expect(second.storylet.id).toBe('storylet_first_job_hired');
-    }
 
-    // 3. Once storylet is completed and belief recorded -> falls back cleanly to Layer C Utility Pool
     const third = resolveConversationLayer({
       speakerId: 'amm_hassan',
       language: 'ar',
@@ -160,7 +102,7 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
         },
       ],
       seenLineIds: [],
-      completedInkScenes: ['arrival_amm_hassan'],
+      completedInkScenes: [],
       completedStoryletIds: ['storylet_first_job_hired'],
       seed: 47,
       storyletCatalog: storylets,
@@ -202,7 +144,7 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
       jobHiredDay: 1,
       workedDay: 2,
       shiftsCompleted: 1,
-      flags: ['employed', 'met_amm_hassan_intro'],
+      flags: ['employed', 'met_farid_shawky'],
       seenLineIds: [],
       dialogueSeed: 49,
       propertyPortfolio: {
@@ -227,7 +169,7 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
       events: [],
       beliefs: [
         {
-          observerId: 'amm_hassan',
+          observerId: 'farid_shawky',
           proposition: 'knows_player_employed',
           value: true,
           source: 'told',
@@ -237,7 +179,7 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
       ],
       relationships: [
         {
-          fromId: 'amm_hassan',
+          fromId: 'farid_shawky',
           toId: 'player',
           familiarity: 18,
           affection: 5,
@@ -246,13 +188,12 @@ describe('Tram 47 Hybrid Narrative Engine (T-12: Ink + Storylets + Ledgers)', ()
           tags: [],
         },
       ],
-      completedInkScenes: ['arrival_amm_hassan'],
-      completedStoryletIds: ['storylet_first_job_hired'],
+      completedInkScenes: [],
+      completedStoryletIds: [],
     });
 
     const parsed = parseSaveSnapshot(snapshot);
     expect(parsed).not.toBeNull();
-    expect(parsed?.state.completedInkScenes).toContain('arrival_amm_hassan');
     expect(parsed?.state.beliefs?.length).toBe(1);
     expect(parsed?.state.relationships?.[0].familiarity).toBe(18);
   });

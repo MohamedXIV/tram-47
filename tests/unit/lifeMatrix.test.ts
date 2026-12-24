@@ -6,10 +6,10 @@ import {
 } from '../../src/sim/lifeMatrix';
 import { useGameStore } from '../../src/store/gameStore';
 
-describe('T-21: Non-Player-Centric Living World (LifeMatrix, D-16)', () => {
+describe('T-21 & T-32: Non-Player-Centric Living World (LifeMatrix, D-16)', () => {
   it('builds independent rotating daily plans with offscreen and busy obligations', () => {
-    const day1 = buildNpcDailyPlan('nadia', 1);
-    const day2 = buildNpcDailyPlan('nadia', 2);
+    const day1 = buildNpcDailyPlan('layla_mansour', 1);
+    const day2 = buildNpcDailyPlan('layla_mansour', 2);
 
     expect(day1.personalGoal.en).not.toBe(day2.personalGoal.en);
     expect(day1.slots.work.availability).toBe('offscreen');
@@ -27,21 +27,20 @@ describe('T-21: Non-Player-Centric Living World (LifeMatrix, D-16)', () => {
     });
 
     expect(tick.generatedBeat).not.toBeNull();
-    expect(tick.generatedBeat?.actors).toEqual(['amm_hassan', 'madame_amina']);
+    expect(tick.generatedBeat?.actors).toEqual(['farid_shawky', 'hanem_safiya']);
     expect(tick.events).toHaveLength(1);
-    // Player was in hara_room while event happened on street -> NOT a witness!
     expect(tick.events[0].witnesses).not.toContain('player');
     expect(
-      hasBelief(tick.beliefs, 'amm_hassan', 'staircase_lamp_repair_scheduled')
+      hasBelief(tick.beliefs, 'farid_shawky', 'staircase_lamp_repair_scheduled')
     ).toBe(true);
     expect(
-      hasBelief(tick.beliefs, 'madame_amina', 'staircase_lamp_repair_scheduled')
+      hasBelief(tick.beliefs, 'hanem_safiya', 'staircase_lamp_repair_scheduled')
     ).toBe(true);
     expect(
       hasBelief(tick.beliefs, 'player', 'staircase_lamp_repair_scheduled')
     ).toBe(false);
 
-    const rel = getRelationship(tick.relationships, 'amm_hassan', 'madame_amina');
+    const rel = getRelationship(tick.relationships, 'farid_shawky', 'hanem_safiya');
     expect(rel.familiarity).toBeGreaterThan(0);
     expect(rel.trust).toBeGreaterThan(0);
   });
