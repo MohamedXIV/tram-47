@@ -4,13 +4,13 @@ import { createDefaultCharacterDraft } from '../../src/sim/rules';
 import { useGameStore } from '../../src/store/gameStore';
 import { buildSaveSnapshot, parseSaveSnapshot } from '../../src/store/saveDb';
 
-describe('T-29: Main Menu, New-Game-Only Creator, Owned Wardrobe & Famous Barbers', () => {
+describe('T-29 & T-33: Main Menu, New-Game-Only Creator, Owned Wardrobe & Famous Barbers (Diegetic Venues)', () => {
   beforeEach(() => {
     useGameStore.getState().startNewGame(false);
     useGameStore.setState({ hasCompletedOnboarding: false, piasters: 1500 });
   });
 
-  it('locks world input when Main Menu or Barber & Tailor modal is open', () => {
+  it('locks world input when Main Menu or Barber & Tailor modal is open inside a venue', () => {
     const store = useGameStore.getState();
     expect(isWorldInputLocked(store)).toBe(false);
 
@@ -21,11 +21,14 @@ describe('T-29: Main Menu, New-Game-Only Creator, Owned Wardrobe & Famous Barber
     store.closeMainMenu();
     expect(isWorldInputLocked(useGameStore.getState())).toBe(false);
 
-    store.openBarberSalon();
+    // T-33: Must physically walk into a salon/tailor venue before opening its service menu
+    store.setLocation('venue_hara_barber');
+    expect(useGameStore.getState().openBarberSalon()).toBe(true);
     expect(useGameStore.getState().barberSalonOpen).toBe(true);
+    expect(useGameStore.getState().activeSalonVenueId).toBe('venue_hara_barber');
     expect(isWorldInputLocked(useGameStore.getState())).toBe(true);
 
-    store.closeBarberSalon();
+    useGameStore.getState().closeBarberSalon();
     expect(isWorldInputLocked(useGameStore.getState())).toBe(false);
   });
 
@@ -51,7 +54,7 @@ describe('T-29: Main Menu, New-Game-Only Creator, Owned Wardrobe & Famous Barber
     expect(useGameStore.getState().hasCompletedOnboarding).toBe(false);
   });
 
-  it('enforces owned wardrobe purchasing at the Tailor before equipping luxury attire', () => {
+  it('enforces owned wardrobe purchasing at the Tailor venue before equipping luxury attire', () => {
     const store = useGameStore.getState();
     expect(store.ownedWardrobeIds).toContain('attire_baladi_crisp');
     expect(store.ownedWardrobeIds).not.toContain('attire_soliman_pasha_tailored');
@@ -65,9 +68,14 @@ describe('T-29: Main Menu, New-Game-Only Creator, Owned Wardrobe & Famous Barber
       store.equipAppearance('accessory', 'accessory_tortoiseshell_monocle')
     ).toBe(false);
 
-    // Purchase bespoke suit & monocle
-    expect(store.buyClothing('attire_soliman_pasha_tailored')).toBe(true);
-    expect(store.buyClothing('accessory_tortoiseshell_monocle')).toBe(true);
+    // Walk into Effendiya Tailor to purchase bespoke suit & monocle
+    store.setLocation('venue_effendiya_tailor');
+    expect(
+      useGameStore.getState().buyClothing('attire_soliman_pasha_tailored')
+    ).toBe(true);
+    expect(
+      useGameStore.getState().buyClothing('accessory_tortoiseshell_monocle')
+    ).toBe(true);
 
     const after = useGameStore.getState();
     expect(after.piasters).toBe(1500 - 650 - 260);
@@ -79,28 +87,36 @@ describe('T-29: Main Menu, New-Game-Only Creator, Owned Wardrobe & Famous Barber
     expect(visuals.hasMonocle).toBe(true);
   });
 
-  it('discovers famous Tier-3 barbers via the Newspaper and applies haircut unlocks & non-stacking grooming buffs', () => {
+  it('discovers famous Tier-3 barbers via the Newspaper and applies haircut unlocks & non-stacking grooming buffs at their salons', () => {
     const store = useGameStore.getState();
     expect(store.discoveredBarberIds).toContain('barber_usta_hanafi');
     expect(store.discoveredBarberIds).toContain('barber_usta_shukri');
     expect(store.discoveredBarberIds).not.toContain('barber_monsieur_antoine');
     expect(store.discoveredBarberIds).not.toContain('barber_khawaga_constantin');
 
-    // Undiscovered famous barber cannot be visited yet
+    // Undiscovered famous barber cannot be visited yet even inside Effendiya Salon
+    store.setLocation('venue_effendiya_salon');
     expect(
-      store.getBarberHaircut('barber_monsieur_antoine', 'hair_film_star_wave')
+      useGameStore
+        .getState()
+        .getBarberHaircut('barber_monsieur_antoine', 'hair_film_star_wave')
     ).toBe(false);
 
     // Reading the Newspaper reveals famous salon classifieds
-    store.openNewspaper();
+    useGameStore.getState().openNewspaper();
     const afterNews = useGameStore.getState();
     expect(afterNews.discoveredBarberIds).toContain('barber_monsieur_antoine');
     expect(afterNews.discoveredBarberIds).toContain('barber_khawaga_constantin');
 
-    // Visit Usta Hanafi first, then Monsieur Antoine — grooming buffs replace cleanly
+    // Visit Usta Hanafi at the Hara Barbershop, then Monsieur Antoine at Effendiya Salon
+    afterNews.setLocation('venue_hara_barber');
     expect(
-      afterNews.getBarberHaircut('barber_usta_hanafi', 'hair_classic_part')
+      useGameStore
+        .getState()
+        .getBarberHaircut('barber_usta_hanafi', 'hair_classic_part')
     ).toBe(true);
+
+    useGameStore.getState().setLocation('venue_effendiya_salon');
     expect(
       useGameStore
         .getState()
@@ -124,8 +140,14 @@ describe('T-29: Main Menu, New-Game-Only Creator, Owned Wardrobe & Famous Barber
   it('persists owned wardrobe, discovered barbers, and current barber across Save/Load', () => {
     const store = useGameStore.getState();
     store.openNewspaper();
-    store.buyClothing('accessory_silver_cane');
-    store.getBarberHaircut('barber_khawaga_constantin', 'hair_royal_grooming');
+    store.setLocation('venue_effendiya_tailor');
+    expect(useGameStore.getState().buyClothing('accessory_silver_cane')).toBe(true);
+    useGameStore.getState().setLocation('venue_effendiya_salon');
+    expect(
+      useGameStore
+        .getState()
+        .getBarberHaircut('barber_khawaga_constantin', 'hair_royal_grooming')
+    ).toBe(true);
 
     const snapshot = buildSaveSnapshot(
       useGameStore.getState().getSimulationSnapshot()
