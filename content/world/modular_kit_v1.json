@@ -1,0 +1,104 @@
+{
+  "kitId": "cairo_paper_diorama_v1",
+  "version": "1.0.0",
+  "artDirection": "hand_cut_paper_collage_diorama",
+  "status": "primary_candidate_1_environment_lookdev",
+  "driveFolderId": "1cIVJ-qVbhVpaTwZ8b7B-4rwHY4ijQ0Sd",
+  "grid": {
+    "unitWidthMeters": 2.0,
+    "fullBayWidthMeters": 4.0,
+    "groundFloorHeightMeters": 3.6,
+    "upperFloorHeightMeters": 3.2,
+    "parapetHeightMeters": 0.6,
+    "pivot": "bottom_center",
+    "zLayers": {
+      "baseWall": 0.0,
+      "newsprintDecal": 0.04,
+      "windowFrame": 0.08,
+      "shuttersAndDoors": 0.13,
+      "balconyAndAwning": 0.18
+    }
+  },
+  "modules": [
+    {
+      "id": "bay_ground_shop_4m",
+      "category": "structural_bay",
+      "glbFile": "bay_ground_shop_4m.glb",
+      "widthM": 4.0,
+      "heightM": 3.6,
+      "sockets": ["upper_bay_4m", "awning_320", "crates_ground"]
+    },
+    {
+      "id": "bay_ground_door_2m",
+      "category": "structural_bay",
+      "glbFile": "bay_ground_door_2m.glb",
+      "widthM": 2.0,
+      "heightM": 3.6,
+      "sockets": ["upper_bay_2m", "door_trigger"]
+    },
+    {
+      "id": "bay_upper_double_arch_4m",
+      "category": "structural_bay",
+      "glbFile": "bay_upper_double_arch_4m.glb",
+      "widthM": 4.0,
+      "heightM": 3.2,
+      "sockets": ["shutter_left", "shutter_right", "balcony_250"]
+    },
+    {
+      "id": "trim_window_shutter_set",
+      "category": "snap_trim",
+      "glbFile": "trim_window_shutter_set.glb",
+      "widthM": 1.6,
+      "heightM": 1.45,
+      "sockets": []
+    },
+    {
+      "id": "trim_balcony_wrought_iron",
+      "category": "snap_trim",
+      "glbFile": "trim_balcony_wrought_iron.glb",
+      "widthM": 2.5,
+      "heightM": 1.1,
+      "sockets": []
+    },
+    {
+      "id": "trim_awning_striped",
+      "category": "snap_trim",
+      "glbFile": "trim_awning_striped.glb",
+      "widthM": 3.2,
+      "heightM": 0.65,
+      "sockets": []
+    },
+    {
+      "id": "prop_streetlamp_cairo",
+      "category": "street_prop",
+      "glbFile": "prop_streetlamp_cairo.glb",
+      "widthM": 0.45,
+      "heightM": 3.45,
+      "sockets": ["night_point_light"]
+    },
+    {
+      "id": "prop_crates_and_lantern",
+      "category": "street_prop",
+      "glbFile": "prop_crates_and_lantern.glb",
+      "widthM": 1.4,
+      "heightM": 2.5,
+      "sockets": ["lantern_point_light"]
+    },
+    {
+      "id": "sidewalk_cobble_4m",
+      "category": "street_surface",
+      "glbFile": "sidewalk_cobble_4m.glb",
+      "widthM": 4.0,
+      "heightM": 0.16,
+      "sockets": ["street_prop"]
+    },
+    {
+      "id": "skyline_cairo_cards",
+      "category": "skyline_backdrop",
+      "glbFile": "skyline_cairo_cards.glb",
+      "widthM": 28.0,
+      "heightM": 10.5,
+      "sockets": []
+    }
+  ]
+}
