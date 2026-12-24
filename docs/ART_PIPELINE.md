@@ -1,54 +1,31 @@
-# Tram 47 — 2.5D Art & Animation Pipeline (Decisions D-11 / D-12)
+# Tram 47 — 2.5D Art, Environment & Character Pipeline (Locked Phase 8 Standard)
 
-> **Status Note (Phase 8 — Updated 2026-12-24):**
-> - **Environment, Objects & Overall Look-and-Feel — Primary Candidate #1:** **Hand-Cut Paper Collage & Shadowbox Diorama** (inspired by `Tram47_Concept_DirC_Paper_Collage_Diorama.jpg`, produced via `Blender + Gen AI + Krita/Aseprite`).
-> - **Characters Visual Style:** **OPEN / DEFERRED** — intentionally paused while we validate Environment, Modular Kits, and World Look-and-Feel first.
-> - **Core Rendering Facades:** Locked in `docs/05-PHASE8-ARCHITECTURE-AND-CHARACTER-SYSTEM.md` (`ActorRigSpec`, `CharacterRenderer`, `PortraitRenderer`).
+> **Status (Locked 2026-12-24):**
+> - **Environment & Objects:** **3D Modular Diorama (`Blender 3D` → `.glb` in Babylon.js)** as primary path, accented selectively with **2D cutout details & Trim Sheets/Textures** where they add craft cleanly.
+> - **Characters (Scale & Style):** **Golden-Age 1947 Cairo Cinema Beautification** (`1.65m–1.78m` real-world architectural scale, sleek `6-head` proportions, refined attractive features, delicate ink + warm painterly cel-shading — zero caricature, zero bobblehead).
+> - **Core Rendering Facades:** Unified `ActorRigSpec` (Player + NPCs) behind `CharacterRenderer` & `PortraitRenderer` (`docs/05-PHASE8-ARCHITECTURE-AND-CHARACTER-SYSTEM.md`).
 
-## 1. Environment & World Look-and-Feel (Primary Candidate #1: Hand-Cut Paper Diorama)
+## 1. Environment & World Look-and-Feel (`3D Modular Diorama + 2D Accents`)
+Under Tram 47's telephoto camera (`FOV 22°–28°`), 1947 Downtown Cairo is built from snap-together low-poly 3D Blender modules with tactile matte PBR materials (Color Master → live Monochrome Cinema LUT) and real directional/lantern shadows:
+- **Primary Geometry (`Blender 3D` → `.glb`):** Modular architectural bays, arched doors, louvered shutters, awnings, streetlamps, crates, and sidewalks on a strict metric snap grid (`content/world/modular_kit_v1.json`).
+- **Selective 2D Accents & Trim Sheets:** Used pragmatically for intricate flat details (wrought-iron balcony scrollwork, signage, distant skyline minarets/palms, interior shelf dressing) via transparent-margin texture atlases.
+- **PBR Texture Master:** `*_albedo.png` (full color), `*_normal.png` (tactile surface/paper grain), `*_orm.png` (`R=AO, G=Roughness 0.85–0.95, B=Metallic`), `*_emissive.png` (windows, streetlamps, café lanterns, tram headlamps).
 
-### Core Philosophy
-Under Tram 47's telephoto camera (`FOV 22°–28°`), the world reads as a handcrafted miniature 1947 Cairo shadowbox diorama made from layered matte cardstock, torn vintage newsprint accents, and extruded cardboard architectural pieces:
-- **Real Cardboard Thickness (`Solidify + Bevel`):** Every architectural facade panel, shutter, awning, crate, and silhouette plane has physical thickness (`20–40 mm`) and micro-beveled edges so real-time directional lights catch crisp paper rims and cast genuine soft drop shadows onto layers behind them.
-- **Shared Matte Paper PBR Master (`Color Master → Monochrome Cinema LUT`):**
-  - `*_albedo.png` — Flat, evenly lit dyed cardstock / limestone / newsprint tones (authored in full color so Monochrome Cinema LUT works live without re-authoring).
-  - `*_normal.png` — Tileable fibrous paper-grain & pressed-cardboard tangent-space normal map (vital for tactile depth in both Color and B&W).
-  - `*_orm.png` — Packed `R = Baked AO`, `G = High Roughness (0.85–0.96)`, `B = Metallic (0.0 for paper/wood, 0.4–0.7 for wrought iron)`.
-  - `*_emissive.png` — Warm interior window glow, streetlamp glass, café lanterns, and tram headlamps (`0.0` morning → `1.2` night).
-
-Implementation base: `src/world/pbrShellMaterial.ts` (`createPaintedShellPBRMaterial`).
+### Modular Environment Grid Standard
+- **Horizontal Module Grid (`X`):** `2.0 m` (half-bay) / `4.0 m` (full bay)
+- **Vertical Floor Height (`Y`):** Ground Floor `3.6 m` · Doorways `2.05 m` · Upper Floors `3.2 m` · Parapet `0.6 m`
+- **Pivot Convention:** Bottom-Center (`X=0, Y=0, Z=0`) for 1-click snapping in Blender, Babylon.js, and Creation Studio.
 
 ---
 
-## 2. Modular Environment Kit Standard (Snap-Together Rules)
+## 2. Character Visual Standard & Unified API (`ActorRigSpec`)
 
-All environment and prop kits follow a strict metric grid so facades, corners, shops, balconies, and street furniture snap cleanly with zero seams or Z-fighting:
+### Locked Character Visual Rules
+1. **Strict Architectural World Scale:** Adult characters stand **`1.65m–1.78m`** tall (noticeably shorter than `2.05m` doorways and roughly half the `3.6m` ground-floor height).
+2. **Golden-Age Cairo Cinema Beautification:** Attractive, handsome/elegant stylized designs (`~6-head` full-body proportions, expressive eyes, refined facial structure, crisp 1947 tailoring, clean hair/hat/collar separation) inspired by 1940s Egyptian cinema glamour (`Tram47_CharTest3_Rev2D_Dialogue_Portraits.jpg` & `Tram47_CharTest1_WorldScale_In_3DStreet.jpg`). Caricature and oversized bobblehead proportions are permanently retired.
 
-| Dimension / Rule | Standard Value | Purpose |
-| :--- | :--- | :--- |
-| **Horizontal Module Grid (`X`)** | `2.0 m` (half-bay) / `4.0 m` (full bay) | Facade walls, shopfronts, and balconies snap cleanly side-by-side. |
-| **Vertical Floor Height (`Y`)** | Ground Floor: `3.6 m` · Upper Floors: `3.2 m` · Cornice/Parapet: `0.6 m` | Multi-story Cairo buildings stack cleanly at any height. |
-| **Cardboard Thickness (`Solidify`)** | Walls: `0.06 m` · Trim/Frames/Shutters: `0.025 m` · Skyline Cards: `0.015 m` | Visible tactile paper edges under telephoto lighting. |
-| **Z-Layer Depth Offsets (`Z`)** | `0.00` Base Wall → `+0.04` Plaster/Newsprint Patch → `+0.08` Window Frame → `+0.13` Shutters/Doors → `+0.18` Balconies/Awnings | Guarantees zero Z-fighting and real stepped drop shadows between layers. |
-| **Pivot Convention** | Bottom-center (`X=0, Y=0, Z=0` at wall face) for wall modules; bottom-center for floor props | Enables 1-click snapping in Blender, Babylon.js, and Creation Studio. |
-
-### Modular Kit V1 — "1947 Downtown Cairo Street & Shopfront Kit"
-1. **Structural Wall Bays (4m & 2m):** Ground-floor shopfront bay, ground-floor doorway bay, upper-floor single-window bay, upper-floor double-arch bay, corner quoin pillar, parapet/cornice trim.
-2. **Snap-On Architectural Details:** Arched window frame, louvered green/teal wooden shutters (open/closed variants), wrought-iron balcony cutout, folded striped fabric awning, wooden double entrance door.
-3. **Street Furniture & Props:** Vintage Cairo iron streetlamp, wooden produce/goods crates, hanging brass café lantern, café bistro table & chairs, scattered torn newspaper scraps, cobblestone sidewalk curb modules.
-4. **Layered Background Skyline Cards:** Flat cardboard Cairo minarets, domes, palm trees, utility poles, and paper clouds placed at stepped Z-depths (`Z = -6m, -10m, -14m`).
-
----
-
-## 3. Production Toolchain (`Blender + Gen AI + Krita/Aseprite`)
-1. **Gen AI + Krita:** Generate & clean 5–6 seamless tileable cardstock/plaster/newsprint textures + shared paper-fiber normal/roughness maps + flat wrought-iron/skyline cutout masks.
-2. **Blender:** Model the ultra-low-poly Modular Kit V1 pieces on the exact `2m / 4m` grid with `Solidify + Bevel`, bake subtle contact AO into ORM, and export lightweight `.glb` modules.
-3. **Babylon.js 7:** Load `.glb` modules with shared Paper PBR materials, soft directional shadows (`BlurExponential` / `PCF`), warm-day to lantern-night lighting rigs, and Monochrome Cinema LUT toggle.
-
----
-
-## 4. Character Animation & Physics (Deferred Visual Style — Locked Architecture)
-- **Visual Style:** Deferred pending user notes after Environment Modular Kit V1 validation.
-- **In-World Facade (`CharacterRenderer`):** Unified `ActorRigSpec` supporting Modular Paper-Doll Spritesheets and/or `UXCentury/open-bone` (MIT).
-- **Dialogue Portraits (`PortraitRenderer`):** `RevStudio/Rev2D` (MIT, `*.r2d.json`, single-illustration avatar) as primary candidate; Inochi2D/Live2D kept as reference alternatives.
-- **Secondary Motion & Physics:** `SpringBone2D` (`src/world/springBone.ts`) for cloth/tassel/hair sway; **Babylon.js built-in Havok** if rigid-body physics is ever required.
+### Rendering Architecture (Shared by Player & All NPCs)
+- **Single Source of Truth (`ActorRigSpec`):** Modular slots (`head`, `hair`, `facialHair`, `hat`, `outfitTop`, `outfitBottom`/`fullSuit`, `eyewear`, `handProp`) + dynamic color-mask tinting + `SpringBone2D` anchors + portrait binding.
+- **In-World 2.5D (`CharacterRenderer`):** Modular layered character spritesheets (with optional `UXCentury/open-bone` MIT workflow for skins, two-colour tint, and video-to-skeleton animation).
+- **Close-Up Dialogue Portraits (`PortraitRenderer`):** `RevStudio/Rev2D` (MIT, `*.r2d.json`, single-illustration avatar with blinking, breathing, head turn, hair/tassel physics, and lip-sync).
+- **Secondary Motion & Physics:** Pure TS `SpringBone2D` (`src/world/springBone.ts`) for tarboosh tassels, scarves, and hair; **Babylon.js built-in Havok** if rigid-body physics is ever required.
