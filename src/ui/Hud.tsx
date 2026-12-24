@@ -107,7 +107,6 @@ export function Hud({ controller }: HudProps) {
     openSaves,
     openSettings,
     openMainMenu,
-    openBarberSalon,
     openRankSheet,
     getPlayerRuleSnapshot,
     toggleFurnishMode,
@@ -288,11 +287,6 @@ export function Hud({ controller }: HudProps) {
             <button type="button" className="btn-chip" onClick={openRankSheet}>
               <Award size={14} />
               <span>{t.hud.dossierBtn}</span>
-            </button>
-
-            <button type="button" className="btn-chip" onClick={openBarberSalon}>
-              <Scissors size={14} />
-              <span>{t.hud.barberTailorBtn}</span>
             </button>
 
             <span className="hud-controls-sep" aria-hidden="true" />

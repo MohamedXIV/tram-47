@@ -5,7 +5,6 @@ import {
   HeartHandshake,
   Sparkles,
   TrendingUp,
-  Scissors,
   X,
 } from 'lucide-react';
 import strings from '../../content/i18n/strings.json';
@@ -35,9 +34,7 @@ export function RankSheetModal() {
     piasters,
     propertyPortfolio,
     closeRankSheet,
-    openBarberSalon,
     getPlayerRuleSnapshot,
-    equipAppearance,
     requestCivilPromotion,
     donateToPhilanthropy,
     petitionRoyalTitle,
@@ -100,14 +97,6 @@ export function RankSheetModal() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
-            <button
-              type="button"
-              className="btn-secondary"
-              onClick={openBarberSalon}
-            >
-              <Scissors size={14} />
-              <span>{rs.barberTailorBtn}</span>
-            </button>
             <button
               type="button"
               className="btn-secondary"
@@ -194,7 +183,7 @@ export function RankSheetModal() {
             </div>
           </section>
 
-          {/* Active Traits & Unlocked Appearances */}
+          {/* Active Traits & Owned Wardrobe (Read-Only Dossier; visit Tailor/Barber venues in-world) */}
           <div className="rules-two-col">
             <section className="rules-section">
               <h3 className="rules-section-title">
@@ -231,28 +220,24 @@ export function RankSheetModal() {
                     const isEquipped =
                       snapshot.resolvedVisuals.equippedBySlot[item.slot] === item.id;
                     return (
-                      <button
+                      <span
                         key={item.id}
-                        type="button"
-                        className={`rules-unlock-chip rules-unlock-btn ${isEquipped ? 'is-equipped' : ''}`}
-                        onClick={() =>
-                          equipAppearance(
-                            item.slot,
-                            item.slot === 'accessory' && isEquipped ? null : item.id
-                          )
-                        }
+                        className={`rules-unlock-chip ${isEquipped ? 'is-equipped' : ''}`}
                       >
-                        <span>
-                          {isEquipped ? '✓ ' : ''}
-                          {item.label[language]}
-                        </span>
-                      </button>
+                        {isEquipped ? '✓ ' : ''}
+                        {item.label[language]}
+                      </span>
                     );
                   })}
                 </div>
               ) : (
                 <p className="rules-option-desc">{rs.standardAttire}</p>
               )}
+              <p className="rules-option-desc" style={{ marginTop: 8 }}>
+                {isAr
+                  ? 'لتغيير ملابسك أو حلاقة شعرك، ادخل محل الترزي أو صالون الحلاقة في الشارع.'
+                  : 'Walk into a neighborhood Tailor or Barbershop to purchase or change attire and grooming.'}
+              </p>
             </section>
           </div>
 
