@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { getNpcPresenceAtTime } from '../../src/sim/schedules';
 import { useGameStore } from '../../src/store/gameStore';
 import {
   PASSERBY_MESH_PREFIX,
@@ -55,6 +56,8 @@ describe('Phase 6 & T-32: Scene & UI Wiring for Composed Cast, SocialTier & Life
 
   it('attaches derived SocialTier and live LifeMatrix activity to named NPC dialogue', () => {
     const store = useGameStore.getState();
+    const faridPos = getNpcPresenceAtTime('farid_shawky', 'morning')!.position;
+    store.syncPlayerPosition(faridPos);
     store.talkToNpc('farid_shawky');
 
     const dlg = useGameStore.getState().activeDialogue;

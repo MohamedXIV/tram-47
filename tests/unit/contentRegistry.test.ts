@@ -204,8 +204,9 @@ describe('T-29.5, T-29.6 & T-32: Data-Driven ContentRegistry & Mod Overlays', ()
     });
     expect(gate.allowed).toBe(true);
 
-    // T-32: Brand-new Mod NPC talks directly via Composable Dialogue Engine with zero dialogue pool JSON!
+    // T-32 & T-34: Brand-new Mod NPC talks directly via Composable Dialogue Engine once in proximity
     useGameStore.getState().setLocation('street');
+    useGameStore.getState().syncPlayerPosition({ x: 1.8, z: 0.9 });
     useGameStore.getState().talkToNpc('monsieur_antoine_npc');
     expect(useGameStore.getState().activeDialogue?.layer).toBe('composed');
     expect(useGameStore.getState().activeDialogue?.speakerId).toBe(

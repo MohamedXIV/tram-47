@@ -13,6 +13,7 @@ import {
   propagateRumorsBetweenNpcs,
   seedRumorFromEvent,
 } from '../../src/sim/rumors';
+import { getNpcPresenceAtTime } from '../../src/sim/schedules';
 import {
   applySlowBurnInteraction,
   deriveCrushStage,
@@ -98,6 +99,8 @@ describe('T-31 & T-32: Living Composable Dialogue, Rumors, Slow-Burn Crush & Pro
     expect(store.discoveredBarberIds).not.toContain('barber_monsieur_antoine');
 
     useGameStore.getState().setLocation('street');
+    const faridPos = getNpcPresenceAtTime('farid_shawky', 'morning')!.position;
+    useGameStore.getState().syncPlayerPosition(faridPos);
     useGameStore.getState().talkToNpc('farid_shawky');
 
     if (
@@ -189,6 +192,15 @@ describe('T-31 & T-32: Living Composable Dialogue, Rumors, Slow-Burn Crush & Pro
     const prompt = useGameStore.getState().pendingProactivePrompt;
     expect(prompt).not.toBeNull();
     expect(prompt?.reason).toBe('rumor');
+
+    if (prompt && prompt.approachState === 'approaching') {
+      useGameStore
+        .getState()
+        .completeProactiveApproach(
+          prompt.npcId,
+          useGameStore.getState().playerPosition
+        );
+    }
 
     const answered = useGameStore.getState().respondToProactivePrompt();
     expect(answered).toBe(true);
