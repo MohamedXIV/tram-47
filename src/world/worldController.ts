@@ -1,5 +1,6 @@
 import { Engine } from '@babylonjs/core';
 import { cairoSoundscape } from '../audio/soundscape';
+import { getLocationDef } from '../sim/contentRegistry';
 import { isWorldInputLocked } from '../sim/interactions';
 import type { LocationId, TimeSlot, VisualMode } from '../sim/types';
 import { useGameStore } from '../store/gameStore';
@@ -8,6 +9,7 @@ import { createHaraAlleyScene } from './scenes/haraAlleyScene';
 import { createHaraRoomScene } from './scenes/haraRoomScene';
 import { createStaircaseScene } from './scenes/staircaseScene';
 import { createStreetScene, type ManagedScene } from './scenes/streetScene';
+import { createVenueInteriorScene } from './scenes/venueInteriorScene';
 import { setGlobalPlayerVisuals } from './spriteFactory';
 import { createVillaGardenScene } from './scenes/villaGardenScene';
 import { createVillaSalonScene } from './scenes/villaSalonScene';
@@ -109,7 +111,18 @@ export class WorldController {
       isOverlayOpen: () => this.isOverlayOpen(),
     };
 
-    if (location === 'hara_alley') {
+    const locDef = getLocationDef(location);
+
+    if (locDef?.venueProfile) {
+      this.activeScene = createVenueInteriorScene(
+        this.engine,
+        location,
+        mono,
+        timeSlot,
+        initialPos,
+        sharedCallbacks
+      );
+    } else if (location === 'hara_alley') {
       this.activeScene = createHaraAlleyScene(
         this.engine,
         mono,

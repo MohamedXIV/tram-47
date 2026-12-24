@@ -23,6 +23,9 @@ import {
 import { seedRumorFromEvent } from '../../sim/rumors';
 import {
   discoverFamousBarbersFromNewspaper,
+  isBarberAtVenue,
+  isClothingSoldAtVenue,
+  isSalonOrTailorVenue,
   replaceGroomingModifiers,
 } from '../../sim/wardrobeAndBarbers';
 import {
@@ -90,6 +93,7 @@ export function createModalSalonActions(
           newspaperOpen: true,
           mainMenuOpen: false,
           barberSalonOpen: false,
+          activeSalonVenueId: null,
           officeOpen: false,
           shopOpen: false,
           shopfrontOpen: false,
@@ -283,7 +287,7 @@ export function createModalSalonActions(
         timeSlot: state.timeSlot,
         location: 'street',
         actors: ['player'],
-        witnesses: ['player', 'amm_hassan'],
+        witnesses: ['player'],
         tags: ['shopping', itemId],
       });
 
@@ -356,8 +360,8 @@ export function createModalSalonActions(
             id: storeSeq.notice++,
             text:
               state.language === 'ar'
-                ? 'تأسيس الشخصية متاح عند بدء لعبة جديدة فقط — لتغيير الملابس أو قصة الشعر، زر الحلاق والخياط.'
-                : 'Character creation is only available on a New Game — visit the Barber & Tailor to change attire or hairstyles.',
+                ? 'تأسيس الشخصية متاح عند بدء لعبة جديدة فقط — لتغيير الملابس أو قصة الشعر، ادخل دكان الحلاق أو الترزي في الشارع.'
+                : 'Character creation is only available on a New Game — walk into a neighborhood barbershop or tailor shop to change attire or hairstyles.',
             tone: 'info',
           },
         });
@@ -367,6 +371,7 @@ export function createModalSalonActions(
         characterCreationOpen: true,
         mainMenuOpen: false,
         barberSalonOpen: false,
+        activeSalonVenueId: null,
         rankSheetOpen: false,
         settingsOpen: false,
         savesOpen: false,
@@ -386,6 +391,7 @@ export function createModalSalonActions(
         rankSheetOpen: true,
         mainMenuOpen: false,
         barberSalonOpen: false,
+        activeSalonVenueId: null,
         characterCreationOpen: false,
         settingsOpen: false,
         savesOpen: false,
@@ -403,6 +409,7 @@ export function createModalSalonActions(
       set({
         mainMenuOpen: true,
         barberSalonOpen: false,
+        activeSalonVenueId: null,
         rankSheetOpen: false,
         characterCreationOpen: false,
         settingsOpen: false,
@@ -417,9 +424,33 @@ export function createModalSalonActions(
 
     closeMainMenu: () => set({ mainMenuOpen: false }),
 
-    openBarberSalon: () =>
+    /**
+     * Phase 8 (T-33 — Zero Magic Buttons):
+     * Salon & Tailor menus only open when the player is physically inside a matching venue.
+     */
+    openBarberSalon: (venueId) => {
+      const state = get();
+      const targetVenueId = venueId ?? state.location;
+      if (
+        targetVenueId !== state.location ||
+        !isSalonOrTailorVenue(wardrobeAndBarbersCatalog, targetVenueId)
+      ) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text:
+              state.language === 'ar'
+                ? 'توجّه إلى دكان الحلاق أو الترزي وادخل المحل أولاً.'
+                : 'Walk into a neighborhood barbershop or tailor shop first.',
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
+
       set({
         barberSalonOpen: true,
+        activeSalonVenueId: targetVenueId,
         mainMenuOpen: false,
         rankSheetOpen: false,
         characterCreationOpen: false,
@@ -431,9 +462,12 @@ export function createModalSalonActions(
         shopfrontOpen: false,
         activeDialogue: null,
         furnishMode: false,
-      }),
+      });
+      return true;
+    },
 
-    closeBarberSalon: () => set({ barberSalonOpen: false }),
+    closeBarberSalon: () =>
+      set({ barberSalonOpen: false, activeSalonVenueId: null }),
 
     buyClothing: (itemId) => {
       const state = get();
@@ -441,6 +475,19 @@ export function createModalSalonActions(
         (c) => c.id === itemId
       );
       if (!item) return false;
+      if (!isClothingSoldAtVenue(item, state.location)) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text:
+              state.language === 'ar'
+                ? 'هذه القطعة غير متوفرة هنا — توجّه إلى محل الترزي المختص أولاً.'
+                : 'This garment is not sold here — walk into the tailor shop first.',
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
       if (state.ownedWardrobeIds.includes(item.id)) return false;
       if (state.piasters < item.pricePiasters) {
         set({
@@ -497,6 +544,19 @@ export function createModalSalonActions(
         (b) => b.id === barberId
       );
       if (!barber) return false;
+      if (!isBarberAtVenue(barber, state.location)) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text:
+              state.language === 'ar'
+                ? `هذا الحلاق غير موجود هنا — توجّه إلى ${barber.salonName.ar} أولاً.`
+                : `This barber is not here — walk into ${barber.salonName.en} first.`,
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
       const cut = barber.haircuts.find((h) => h.id === haircutId);
       if (!cut) return false;
       if (state.piasters < cut.pricePiasters) {
@@ -600,6 +660,5 @@ export function createModalSalonActions(
       saveByokSettings(next);
       set({ byokSettings: next });
     },
-
   };
 }
