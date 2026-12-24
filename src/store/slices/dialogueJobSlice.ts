@@ -19,7 +19,12 @@ import {
 } from '../../narrative/dialogueComposer';
 import { generateBackgroundNpcsForLocation } from '../../sim/cast';
 import { applyJobFlags, RENT_CYCLE_DAYS } from '../../sim/economy';
-import { isWorldInputLocked } from '../../sim/interactions';
+import {
+  distance2D,
+  isNpcWithinProximity,
+  isWorldInputLocked,
+  shouldAutoCloseActiveDialogue,
+} from '../../sim/interactions';
 import {
   askActorAboutPlace,
   askNpcAboutPlace,
@@ -204,6 +209,7 @@ export function createDialogueJobActions(
   | 'askCurrentNpcAboutPlace'
   | 'askCurrentNpcForRumor'
   | 'checkProactiveInitiation'
+  | 'completeProactiveApproach'
   | 'respondToProactivePrompt'
   | 'dismissProactivePrompt'
   | 'getBackgroundPassersby'
@@ -220,6 +226,34 @@ export function createDialogueJobActions(
   | 'pushNotice'
   | 'clearNotice'
 > {
+  const autoCloseIfOutOfProximity = (state: GameStoreState): boolean => {
+    if (
+      !shouldAutoCloseActiveDialogue({
+        activeDialogue: state.activeDialogue,
+        playerLocation: state.location,
+        playerPosition: state.playerPosition,
+        timeSlot: state.timeSlot,
+      })
+    ) {
+      return false;
+    }
+    dialogueRuntime.activeInkRunner = null;
+    dialogueRuntime.activeStorylet = null;
+    dialogueRuntime.activeProactiveChoices = null;
+    set({
+      activeDialogue: null,
+      statusNotice: {
+        id: storeSeq.notice++,
+        text:
+          state.language === 'ar'
+            ? 'انتهى الحديث بابتعادك عن المتحدث.'
+            : 'The conversation ended as you stepped away.',
+        tone: 'info',
+      },
+    });
+    return true;
+  };
+
   const maybeEnhanceWithByok = (
     lineId: string,
     speakerId: string,
@@ -404,6 +438,7 @@ export function createDialogueJobActions(
     askCurrentNpcAboutPlace: (placeId) => {
       const state = get();
       if (!state.activeDialogue) return null;
+      if (autoCloseIfOutOfProximity(state)) return null;
 
       // Support Tier-3 Generated Background Passersby directly inside DialogueOverlay
       if (state.activeDialogue.speakerActor) {
@@ -444,6 +479,7 @@ export function createDialogueJobActions(
         knowledgeLedger: result.nextLedger,
         dialogueSeed: state.dialogueSeed + 1,
         activeDialogue: {
+          ...state.activeDialogue,
           lineId: `wayfinding_${speakerId}_${placeId}_${state.dialogueSeed}`,
           speakerId,
           expression: result.outcome === 'does_not_know' ? 'curious' : 'knowing',
@@ -464,6 +500,8 @@ export function createDialogueJobActions(
       if (!state.activeDialogue || state.activeDialogue.speakerActor) {
         return false;
       }
+      if (autoCloseIfOutOfProximity(state)) return false;
+
       const speakerId = state.activeDialogue.speakerId as NpcId;
       if (!isRegisteredNamedActor(speakerId)) return false;
 
@@ -529,6 +567,7 @@ export function createDialogueJobActions(
         day: state.day,
         timeSlot: state.timeSlot,
         location: state.location,
+        playerPosition: state.playerPosition,
         relationships: state.relationships,
         knowledgeLedger: state.knowledgeLedger,
         rumors: state.rumors,
@@ -541,10 +580,53 @@ export function createDialogueJobActions(
       return prompt;
     },
 
+    /**
+     * Phase 8 (T-34 — Walk-Up Initiation):
+     * Marks a proactive NPC as having physically walked into proximity of the player.
+     */
+    completeProactiveApproach: (npcId, arrivedPosition) => {
+      const state = get();
+      const prompt = state.pendingProactivePrompt;
+      if (!prompt || prompt.npcId !== npcId) return false;
+
+      const dist = distance2D(state.playerPosition, arrivedPosition);
+      const arrived = dist <= prompt.interactionRadius;
+      set({
+        pendingProactivePrompt: {
+          ...prompt,
+          npcPosition: { ...arrivedPosition },
+          approachState: arrived ? 'arrived' : 'approaching',
+        },
+      });
+      return arrived;
+    },
+
     respondToProactivePrompt: () => {
       const state = get();
       const prompt = state.pendingProactivePrompt;
       if (!prompt) return false;
+
+      // Phase 8 (T-34): Proactive NPC must physically reach proximity before dialogue opens
+      const proximity = isNpcWithinProximity({
+        npcId: prompt.npcId,
+        playerLocation: state.location,
+        playerPosition: state.playerPosition,
+        timeSlot: state.timeSlot,
+        npcPositionOverride: prompt.npcPosition,
+      });
+      if (prompt.approachState !== 'arrived' && !proximity.inRange) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text:
+              state.language === 'ar'
+                ? 'الشخصية تقترب منك الآن — انتظر لحظة حتى تصل للحديث.'
+                : 'They are walking over to you — wait a moment until they reach you.',
+            tone: 'info',
+          },
+        });
+        return false;
+      }
 
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
@@ -615,6 +697,8 @@ export function createDialogueJobActions(
           speakerId: prompt.npcId,
           expression: composed.expression,
           text: composed.text,
+          channel: 'in_person',
+          npcPositionOverride: { ...prompt.npcPosition },
           layer: 'composed',
           rumorId: composed.rumorUsed?.id ?? prompt.rumorId,
           proactiveReason: prompt.reason,
@@ -695,6 +779,7 @@ export function createDialogueJobActions(
             ar: 'أفندم يا بيه؟ أنا في سكتي، لو بتسأل على عنوان قول لي وأشوف أعرفه ولا لأ.',
             en: 'Yes, effendi? I am on my way—if you need directions to a place, ask and I will tell you if I know it.',
           },
+          channel: 'in_person',
           layer: 'composed',
           realizedByByok: false,
         },
@@ -729,9 +814,33 @@ export function createDialogueJobActions(
       return result;
     },
 
-    talkToNpc: (speakerId) => {
+    talkToNpc: (speakerId, options) => {
       const state = get();
-      if (!isRegisteredNamedActor(speakerId)) return;
+      if (!isRegisteredNamedActor(speakerId)) return false;
+
+      const channel = options?.channel ?? 'in_person';
+      if (channel === 'in_person') {
+        const proximity = isNpcWithinProximity({
+          npcId: speakerId,
+          playerLocation: state.location,
+          playerPosition: state.playerPosition,
+          timeSlot: state.timeSlot,
+          npcPositionOverride: options?.npcPositionOverride,
+        });
+        if (!proximity.inRange) {
+          set({
+            statusNotice: {
+              id: storeSeq.notice++,
+              text:
+                state.language === 'ar'
+                  ? 'اقترب من الشخصية أولاً لتتحدث معها وجهاً لوجه.'
+                  : 'Walk closer to speak with them in person.',
+              tone: 'warning',
+            },
+          });
+          return false;
+        }
+      }
 
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
@@ -782,6 +891,10 @@ export function createDialogueJobActions(
           speakerId,
           expression: composed.expression,
           text: composed.text,
+          channel,
+          npcPositionOverride: options?.npcPositionOverride
+            ? { ...options.npcPositionOverride }
+            : undefined,
           layer: 'composed',
           rumorId: composed.rumorUsed?.id,
           realizedByByok: false,
@@ -795,11 +908,14 @@ export function createDialogueJobActions(
         composed.text[state.language],
         composed.expression
       );
+      return true;
     },
 
     introduceSelfToCurrentNpc: () => {
       const state = get();
       if (!state.activeDialogue) return false;
+      if (autoCloseIfOutOfProximity(state)) return false;
+
       const speakerId = state.activeDialogue.speakerId as NpcId;
       if (!isRegisteredNamedActor(speakerId)) return false;
 
@@ -875,6 +991,7 @@ export function createDialogueJobActions(
     selectDialogueChoice: (choiceIndex) => {
       const state = get();
       if (!state.activeDialogue) return;
+      if (autoCloseIfOutOfProximity(state)) return;
 
       if (
         state.activeDialogue.layer === 'composed' &&
@@ -1017,6 +1134,7 @@ export function createDialogueJobActions(
     continueDialogue: () => {
       const state = get();
       if (!state.activeDialogue) return;
+      if (autoCloseIfOutOfProximity(state)) return;
 
       const speaker = state.activeDialogue.speakerId as NpcId;
       if (!isRegisteredNamedActor(speaker)) return;
@@ -1038,6 +1156,7 @@ export function createDialogueJobActions(
         discoveredBarberIds: sideEffects.discoveredBarberIds,
         statusNotice: sideEffects.statusNotice,
         activeDialogue: {
+          ...state.activeDialogue,
           lineId: composed.lineId,
           speakerId: speaker,
           expression: composed.expression,

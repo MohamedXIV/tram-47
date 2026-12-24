@@ -12,6 +12,7 @@ import {
 import {
   evaluateInteractionGate,
   isWorldInputLocked,
+  shouldAutoCloseActiveDialogue,
   SPAWN_POSITIONS,
 } from '../../sim/interactions';
 import { advancePlaceStage } from '../../sim/knowledge';
@@ -69,6 +70,7 @@ export function createPropertyWorldActions(
   | 'toggleVisualMode'
   | 'toggleSoundMuted'
   | 'setNearbyInteractable'
+  | 'syncPlayerPosition'
   | 'setNearbyPasserby'
   | 'interactWith'
   | 'setLocation'
@@ -103,9 +105,72 @@ export function createPropertyWorldActions(
 
     setNearbyInteractable: (id, position) =>
       set((state) => {
-        if (state.nearbyInteractableId === id) return state;
+        const shouldClose = shouldAutoCloseActiveDialogue({
+          activeDialogue: state.activeDialogue,
+          playerLocation: state.location,
+          playerPosition: position,
+          timeSlot: state.timeSlot,
+        });
+        if (shouldClose) {
+          dialogueRuntime.activeInkRunner = null;
+          dialogueRuntime.activeStorylet = null;
+          dialogueRuntime.activeProactiveChoices = null;
+        }
+        if (state.nearbyInteractableId === id && !shouldClose) {
+          return {
+            playerPosition: { ...position },
+          };
+        }
         return {
           nearbyInteractableId: id,
+          playerPosition: { ...position },
+          ...(shouldClose
+            ? {
+                activeDialogue: null,
+                statusNotice: {
+                  id: storeSeq.notice++,
+                  text:
+                    state.language === 'ar'
+                      ? 'انتهى الحديث بابتعادك عن المتحدث.'
+                      : 'The conversation ended as you stepped away.',
+                  tone: 'info' as const,
+                },
+              }
+            : {}),
+        };
+      }),
+
+    /**
+     * Phase 8 (T-34): Syncs live player position and auto-closes any active
+     * in-person dialogue if the player steps outside the speaker's proximity radius.
+     */
+    syncPlayerPosition: (position, npcPositionOverride) =>
+      set((state) => {
+        const shouldClose = shouldAutoCloseActiveDialogue({
+          activeDialogue: state.activeDialogue,
+          playerLocation: state.location,
+          playerPosition: position,
+          timeSlot: state.timeSlot,
+          npcPositionOverride,
+        });
+        if (shouldClose) {
+          dialogueRuntime.activeInkRunner = null;
+          dialogueRuntime.activeStorylet = null;
+          dialogueRuntime.activeProactiveChoices = null;
+          return {
+            playerPosition: { ...position },
+            activeDialogue: null,
+            statusNotice: {
+              id: storeSeq.notice++,
+              text:
+                state.language === 'ar'
+                  ? 'انتهى الحديث بابتعادك عن المتحدث.'
+                  : 'The conversation ended as you stepped away.',
+              tone: 'info' as const,
+            },
+          };
+        }
+        return {
           playerPosition: { ...position },
         };
       }),
@@ -186,8 +251,7 @@ export function createPropertyWorldActions(
         }
 
         case 'talk_npc':
-          get().talkToNpc(action.npcId);
-          return true;
+          return get().talkToNpc(action.npcId, { channel });
 
         case 'open_modal':
           if (action.modal === 'newspaper') {
