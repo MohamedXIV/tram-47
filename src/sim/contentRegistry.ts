@@ -164,6 +164,7 @@ const InteractableActionSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('open_modal'),
     modal: z.enum(['newspaper', 'shop', 'shopfront', 'barber_salon']),
+    venueId: z.string().min(1).optional(),
   }),
   z.object({
     type: z.literal('transit_work'),
@@ -172,6 +173,14 @@ const InteractableActionSchema = z.discriminatedUnion('type', [
     type: z.literal('sleep_rest'),
   }),
 ]);
+
+export const VenueInteriorProfileSchema = z.object({
+  kind: z.enum(['barber', 'tailor']),
+  hostName: BilingualTextSchema,
+  hostVariant: z.enum(['bawab', 'abdo', 'player', 'amina', 'nadia', 'umm_ibrahim']),
+  wallTone: z.string().min(1).optional(),
+  accentTone: z.string().min(1).optional(),
+});
 
 export const LocationDefinitionSchema = z.object({
   id: z.string().min(1),
@@ -182,6 +191,7 @@ export const LocationDefinitionSchema = z.object({
   spawnPosition: Point2DSchema,
   returnPositions: z.record(z.string(), Point2DSchema).optional().default({}),
   lockedNotice: BilingualTextSchema.optional(),
+  venueProfile: VenueInteriorProfileSchema.optional(),
 });
 
 export const InteractableDefinitionSchema = z.object({

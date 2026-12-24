@@ -8,7 +8,8 @@
       "canFurnish": false,
       "spawnPosition": { "x": -1.4, "z": 0.4 },
       "returnPositions": {
-        "hara_room": { "x": -1.8, "z": 0.4 }
+        "hara_room": { "x": -1.8, "z": 0.4 },
+        "venue_hara_barber": { "x": -4.2, "z": 0.4 }
       }
     },
     {
@@ -24,13 +25,60 @@
       }
     },
     {
+      "id": "venue_hara_barber",
+      "name": { "ar": "دكان حلاقة الأسطى حنفي", "en": "Usta Hanafi's Hara Barbershop" },
+      "isExterior": false,
+      "canFurnish": false,
+      "spawnPosition": { "x": -1.4, "z": -0.35 },
+      "returnPositions": {},
+      "venueProfile": {
+        "kind": "barber",
+        "hostName": { "ar": "الأسطى حنفي", "en": "Usta Hanafi" },
+        "hostVariant": "bawab",
+        "wallTone": "#d9cbb5",
+        "accentTone": "#7b3b2c"
+      }
+    },
+    {
       "id": "street",
       "name": { "ar": "شارع الأفندية — محطة ترام ٤٧", "en": "Effendiya Street — Tram 47 Stop" },
       "isExterior": true,
       "canFurnish": false,
       "spawnPosition": { "x": -4.2, "z": 0.4 },
       "returnPositions": {
+        "venue_effendiya_salon": { "x": 1.0, "z": 0.4 },
+        "venue_effendiya_tailor": { "x": 5.0, "z": 0.4 },
         "*": { "x": -1.5, "z": 0.4 }
+      }
+    },
+    {
+      "id": "venue_effendiya_salon",
+      "name": { "ar": "صالون حلاقة الأفندية", "en": "Effendiya Gentleman's Salon" },
+      "isExterior": false,
+      "canFurnish": false,
+      "spawnPosition": { "x": -1.4, "z": -0.35 },
+      "returnPositions": {},
+      "venueProfile": {
+        "kind": "barber",
+        "hostName": { "ar": "الأسطى شكري", "en": "Usta Shukri" },
+        "hostVariant": "abdo",
+        "wallTone": "#dfd5c3",
+        "accentTone": "#1f4d3b"
+      }
+    },
+    {
+      "id": "venue_effendiya_tailor",
+      "name": { "ar": "ترزي وخردوات شارع الأفندية", "en": "Effendiya Tailor & Haberdashery" },
+      "isExterior": false,
+      "canFurnish": false,
+      "spawnPosition": { "x": -1.4, "z": -0.35 },
+      "returnPositions": {},
+      "venueProfile": {
+        "kind": "tailor",
+        "hostName": { "ar": "الخواجة إميل الترزي", "en": "Master Tailor Emile" },
+        "hostVariant": "player",
+        "wallTone": "#d6c8b2",
+        "accentTone": "#5a292b"
       }
     },
     {
@@ -78,6 +126,43 @@
     }
   ],
   "interactables": [
+    {
+      "id": "hara_barber_door",
+      "location": "hara_alley",
+      "kind": "shop",
+      "iconKey": "scissors",
+      "label": { "ar": "دخول دكان حلاقة الأسطى حنفي", "en": "Enter Usta Hanafi's Barbershop" },
+      "position": { "x": -4.2, "z": 0.4 },
+      "interactionRadius": 1.85,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "venue_hara_barber" }
+    },
+    {
+      "id": "hara_barber_exit",
+      "location": "venue_hara_barber",
+      "kind": "door",
+      "iconKey": "footprints",
+      "label": { "ar": "الخروج إلى حارة السيدة زينب", "en": "Step out to El-Sayeda Zeinab Alley" },
+      "position": { "x": -2.4, "z": -0.5 },
+      "interactionRadius": 1.75,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "hara_alley" }
+    },
+    {
+      "id": "hara_barber_chair",
+      "location": "venue_hara_barber",
+      "kind": "shop",
+      "iconKey": "scissors",
+      "label": { "ar": "كرسي حلاقة الأسطى حنفي", "en": "Usta Hanafi's Barber Chair" },
+      "position": { "x": 1.2, "z": 0.85 },
+      "interactionRadius": 2.0,
+      "supportedChannels": ["in_person"],
+      "action": {
+        "type": "open_modal",
+        "modal": "barber_salon",
+        "venueId": "venue_hara_barber"
+      }
+    },
     {
       "id": "hara_room_door",
       "location": "hara_alley",
@@ -173,6 +258,43 @@
       "action": { "type": "portal", "targetLocation": "staircase" }
     },
     {
+      "id": "street_barber_door",
+      "location": "street",
+      "kind": "shop",
+      "iconKey": "scissors",
+      "label": { "ar": "دخول صالون حلاقة الأفندية", "en": "Enter Effendiya Barber Salon" },
+      "position": { "x": 1.0, "z": 0.4 },
+      "interactionRadius": 1.85,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "venue_effendiya_salon" }
+    },
+    {
+      "id": "effendiya_barber_exit",
+      "location": "venue_effendiya_salon",
+      "kind": "door",
+      "iconKey": "footprints",
+      "label": { "ar": "الخروج إلى شارع الأفندية", "en": "Step out to Effendiya Street" },
+      "position": { "x": -2.4, "z": -0.5 },
+      "interactionRadius": 1.75,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "street" }
+    },
+    {
+      "id": "effendiya_barber_chair",
+      "location": "venue_effendiya_salon",
+      "kind": "shop",
+      "iconKey": "scissors",
+      "label": { "ar": "كرسي صالون الأفندية", "en": "Effendiya Salon Chair" },
+      "position": { "x": 1.2, "z": 0.85 },
+      "interactionRadius": 2.0,
+      "supportedChannels": ["in_person"],
+      "action": {
+        "type": "open_modal",
+        "modal": "barber_salon",
+        "venueId": "venue_effendiya_salon"
+      }
+    },
+    {
       "id": "newspaper_stand",
       "location": "street",
       "kind": "object",
@@ -181,6 +303,43 @@
       "interactionRadius": 2.0,
       "supportedChannels": ["in_person"],
       "action": { "type": "open_modal", "modal": "newspaper" }
+    },
+    {
+      "id": "street_tailor_door",
+      "location": "street",
+      "kind": "shop",
+      "iconKey": "shopping_bag",
+      "label": { "ar": "دخول ترزي وخردوات الأفندية", "en": "Enter Effendiya Tailor & Haberdashery" },
+      "position": { "x": 5.0, "z": 0.4 },
+      "interactionRadius": 1.85,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "venue_effendiya_tailor" }
+    },
+    {
+      "id": "effendiya_tailor_exit",
+      "location": "venue_effendiya_tailor",
+      "kind": "door",
+      "iconKey": "footprints",
+      "label": { "ar": "الخروج إلى شارع الأفندية", "en": "Step out to Effendiya Street" },
+      "position": { "x": -2.4, "z": -0.5 },
+      "interactionRadius": 1.75,
+      "supportedChannels": ["in_person"],
+      "action": { "type": "portal", "targetLocation": "street" }
+    },
+    {
+      "id": "effendiya_tailor_counter",
+      "location": "venue_effendiya_tailor",
+      "kind": "shop",
+      "iconKey": "shopping_bag",
+      "label": { "ar": "مكتب الترزي وكتالوج البدل", "en": "Tailor Counter & Suit Catalog" },
+      "position": { "x": 1.2, "z": 0.85 },
+      "interactionRadius": 2.0,
+      "supportedChannels": ["in_person"],
+      "action": {
+        "type": "open_modal",
+        "modal": "barber_salon",
+        "venueId": "venue_effendiya_tailor"
+      }
     },
     {
       "id": "zamalek_shop",

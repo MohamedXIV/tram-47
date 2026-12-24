@@ -17,6 +17,7 @@ export const ClothingItemSchema = z.object({
   slot: z.enum(['head', 'body', 'hat', 'accessory']),
   pricePiasters: z.number().int().nonnegative(),
   starterDefault: z.boolean().default(false),
+  venueIds: z.array(z.string().min(1)).default([]),
   tailorDistrict: BilingualTextSchema,
   label: BilingualTextSchema,
   description: BilingualTextSchema,
@@ -52,6 +53,7 @@ export const BarberDefinitionSchema = z.object({
   tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   famous: z.boolean(),
   discoveredByDefault: z.boolean(),
+  venueIds: z.array(z.string().min(1)).default([]),
   name: BilingualTextSchema,
   salonName: BilingualTextSchema,
   district: BilingualTextSchema,
@@ -71,6 +73,55 @@ export type BarberDefinition = z.infer<typeof BarberDefinitionSchema>;
 export type WardrobeAndBarbersCatalog = z.infer<
   typeof WardrobeAndBarbersCatalogSchema
 >;
+
+/**
+ * Phase 8 (T-33): Venue-exclusive catalog guards.
+ * Items and barbers can only be accessed when physically inside a matching venue.
+ */
+export function isClothingSoldAtVenue(
+  item: ClothingItemDefinition,
+  venueId: string
+): boolean {
+  if (!venueId) return false;
+  return item.venueIds.includes(venueId);
+}
+
+export function isBarberAtVenue(
+  barber: BarberDefinition,
+  venueId: string
+): boolean {
+  if (!venueId) return false;
+  return barber.venueIds.includes(venueId);
+}
+
+export function getClothingForVenue(
+  catalog: WardrobeAndBarbersCatalog,
+  venueId: string
+): ClothingItemDefinition[] {
+  return catalog.clothingCatalog.filter((item) =>
+    isClothingSoldAtVenue(item, venueId)
+  );
+}
+
+export function getBarbersForVenue(
+  catalog: WardrobeAndBarbersCatalog,
+  venueId: string,
+  discoveredBarberIds: readonly string[]
+): BarberDefinition[] {
+  return catalog.barbers.filter(
+    (b) => isBarberAtVenue(b, venueId) && discoveredBarberIds.includes(b.id)
+  );
+}
+
+export function isSalonOrTailorVenue(
+  catalog: WardrobeAndBarbersCatalog,
+  locationId: string
+): boolean {
+  if (!locationId) return false;
+  const hasBarber = catalog.barbers.some((b) => isBarberAtVenue(b, locationId));
+  if (hasBarber) return true;
+  return catalog.clothingCatalog.some((c) => isClothingSoldAtVenue(c, locationId));
+}
 
 export function getInitialOwnedWardrobeIds(
   catalog: WardrobeAndBarbersCatalog,
