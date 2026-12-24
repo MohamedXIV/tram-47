@@ -17,17 +17,17 @@ import {
   getInteractableById,
   isWithinInteractionRange,
 } from '../../sim/interactions';
-import { getNpcPresenceAtTime } from '../../sim/schedules';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
 import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
   type MonochromeController,
 } from '../monochromePostProcess';
+import { createGrounded2DCharacter } from '../spriteFactory';
 import {
-  type Character2DRig,
-  createGrounded2DCharacter,
-} from '../spriteFactory';
+  createSceneNpcSpawner,
+  resolveSceneNpcInteractableFromMesh,
+} from '../sceneNpcSpawner';
 import type { ManagedScene } from './streetScene';
 
 export interface StaircaseCallbacks {
@@ -55,8 +55,8 @@ function createMarbleFloorTexture(scene: Scene): DynamicTexture {
 }
 
 function resolveStaircaseInteractableFromMesh(meshName: string): InteractableId | null {
-  if (meshName.startsWith('madame_amina')) return 'madame_amina';
-  if (meshName.startsWith('nadia')) return 'nadia';
+  const npcId = resolveSceneNpcInteractableFromMesh(meshName);
+  if (npcId) return npcId;
   if (meshName.startsWith('staircase_street_door')) return 'staircase_street_door';
   if (meshName.startsWith('staircase_apt_door')) return 'staircase_apt_door';
   return null;
@@ -65,7 +65,7 @@ function resolveStaircaseInteractableFromMesh(meshName: string): InteractableId 
 /**
  * 1947 Cairo Building Staircase Hub (Sectional Dollhouse / Landing Perspective).
  * Connects the neighborhood street (left) to your second-floor flat (right),
- * hosting scheduled encounters with Madame Amina and Nadia.
+ * hosting schedule-driven neighbor encounters from the ContentRegistry.
  */
 export function createStaircaseScene(
   engine: Engine,
@@ -175,7 +175,7 @@ export function createStaircaseScene(
     post.material = ironMat;
   }
 
-  // Potted landing palm near Madame Amina's 1st-floor door
+  // Potted landing palm near the 1st-floor landing
   const potMat = new StandardMaterial('potMat', scene);
   potMat.diffuseColor = new Color3(0.58, 0.31, 0.2);
   const leafMat = new StandardMaterial('leafMat', scene);
@@ -239,30 +239,8 @@ export function createStaircaseScene(
     LANDING_Z
   );
 
-  // Schedule-driven Staircase Neighbors
-  const stairNpcs: Record<'madame_amina' | 'nadia', Character2DRig> = {
-    madame_amina: createGrounded2DCharacter(scene, 'madame_amina', 'amina'),
-    nadia: createGrounded2DCharacter(scene, 'nadia', 'nadia'),
-  };
-
-  function syncScheduledNpcs(slot: TimeSlot) {
-    (['madame_amina', 'nadia'] as const).forEach((npcId) => {
-      const rig = stairNpcs[npcId];
-      const placement = getNpcPresenceAtTime(npcId, slot);
-      if (placement && placement.location === 'staircase') {
-        rig.root.setEnabled(true);
-        rig.root.position = new Vector3(
-          placement.position.x,
-          0,
-          placement.position.z
-        );
-      } else {
-        rig.root.setEnabled(false);
-      }
-    });
-  }
-
-  syncScheduledNpcs(initialTimeSlot);
+  // Schedule-driven Staircase Neighbors (100% Data-Driven from ContentRegistry)
+  const npcSpawner = createSceneNpcSpawner(scene, 'staircase', initialTimeSlot);
 
   let keyboardDir = 0;
   let mobileDir = 0;
@@ -428,7 +406,7 @@ export function createStaircaseScene(
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
     setTimeSlot: (slot) => {
       targetSlot = slot;
-      syncScheduledNpcs(slot);
+      npcSpawner.sync(slot);
     },
     setInputDirection: (dir) => {
       mobileDir = callbacks.isOverlayOpen() ? 0 : dir;
