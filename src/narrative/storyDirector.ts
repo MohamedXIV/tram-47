@@ -1,9 +1,3 @@
-import arrivalArInk from '../../story/ar/arrival_amm_hassan.ink?raw';
-import arrivalHaraArInk from '../../story/ar/arrival_hara_abdo.ink?raw';
-import meetNadiaArInk from '../../story/ar/meet_nadia_tram.ink?raw';
-import arrivalEnInk from '../../story/en/arrival_amm_hassan.ink?raw';
-import arrivalHaraEnInk from '../../story/en/arrival_hara_abdo.ink?raw';
-import meetNadiaEnInk from '../../story/en/meet_nadia_tram.ink?raw';
 import type {
   CharacterBelief,
   Language,
@@ -28,38 +22,11 @@ export interface InkSceneDescriptor {
   sources: Record<Language, string>;
 }
 
-export const AUTHORED_INK_SCENES: readonly InkSceneDescriptor[] = [
-  {
-    id: 'arrival_hara_abdo',
-    speakerId: 'moallem_abdo',
-    locations: ['hara_alley'],
-    excludesFlags: ['met_moallem_abdo'],
-    sources: {
-      ar: arrivalHaraArInk,
-      en: arrivalHaraEnInk,
-    },
-  },
-  {
-    id: 'arrival_amm_hassan',
-    speakerId: 'amm_hassan',
-    locations: ['street'],
-    excludesFlags: ['met_amm_hassan_intro'],
-    sources: {
-      ar: arrivalArInk,
-      en: arrivalEnInk,
-    },
-  },
-  {
-    id: 'meet_nadia_tram',
-    speakerId: 'nadia',
-    locations: ['street', 'staircase'],
-    excludesFlags: ['met_nadia'],
-    sources: {
-      ar: meetNadiaArInk,
-      en: meetNadiaEnInk,
-    },
-  },
-] as const;
+/**
+ * Phase 8 (T-32): All legacy hardcoded Ink scenes have been purged.
+ * Live NPC dialogue is powered exclusively by the offline Composable Dialogue Engine.
+ */
+export const AUTHORED_INK_SCENES: readonly InkSceneDescriptor[] = [] as const;
 
 export interface DirectorContext {
   speakerId: string;
@@ -95,15 +62,12 @@ export type DirectorResolution =
   | null;
 
 /**
- * Three-Layer Hybrid Story Director:
- *   Layer A — Authored Ink scenes (highest priority)
- *   Layer B — Conditional JSON Storylets (belief/flag-driven)
- *   Layer C — Utility-Scored Local Pool (infinite offline banter fallback)
+ * Legacy fallback director kept only for compatibility tests; runtime NPC
+ * conversations now run directly through the Composable Dialogue Engine.
  */
 export function resolveConversationLayer(
   ctx: DirectorContext
 ): DirectorResolution {
-  // Layer A: Authored Ink scene
   const eligibleInk = AUTHORED_INK_SCENES.find((scene) => {
     if (scene.speakerId !== ctx.speakerId) return false;
     if (!scene.locations.includes(ctx.location)) return false;
@@ -125,7 +89,6 @@ export function resolveConversationLayer(
     };
   }
 
-  // Layer B: Conditional Storylet
   const storylet = selectStorylet(ctx.storyletCatalog, {
     speakerId: ctx.speakerId,
     location: ctx.location,
@@ -143,7 +106,6 @@ export function resolveConversationLayer(
     };
   }
 
-  // Layer C: Utility-Scored Local Pool
   const entry = selectDialogueLine(ctx.pool, {
     location: ctx.location,
     timeSlot: ctx.timeSlot,

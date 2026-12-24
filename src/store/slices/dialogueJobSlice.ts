@@ -17,7 +17,6 @@ import {
   interpolateComposerTokens,
   type ComposeContext,
 } from '../../narrative/dialogueComposer';
-import { resolveConversationLayer } from '../../narrative/storyDirector';
 import { generateBackgroundNpcsForLocation } from '../../sim/cast';
 import { applyJobFlags, RENT_CYCLE_DAYS } from '../../sim/economy';
 import { isWorldInputLocked } from '../../sim/interactions';
@@ -69,8 +68,6 @@ import {
   propertyCatalog,
   getCurrentDialogueAddress,
   interpolateDialogueAddress,
-  neighborhoodStorylets,
-  npcDialoguePools,
   starterJobsCatalog,
   storeSeq,
   wardrobeAndBarbersCatalog,
@@ -78,6 +75,10 @@ import {
   type StoreGet,
   type StoreSet,
 } from '../storeShared';
+
+function isRegisteredNamedActor(speakerId: string): boolean {
+  return Boolean(getActiveContentRegistry().namedActorsById[speakerId]);
+}
 
 function appendRecentClauses(
   existing: readonly string[],
@@ -389,7 +390,10 @@ export function createDialogueJobActions(
     },
 
     talkToAmmHassan: () => {
-      get().talkToNpc('amm_hassan');
+      const firstNpcId = getActiveContentRegistry().scheduledNpcIds[0];
+      if (firstNpcId) {
+        get().talkToNpc(firstNpcId);
+      }
     },
 
     recordKnownFact: (entry) =>
@@ -424,7 +428,7 @@ export function createDialogueJobActions(
       }
 
       const speakerId = state.activeDialogue.speakerId as NpcId;
-      if (!npcDialoguePools[speakerId]) return null;
+      if (!isRegisteredNamedActor(speakerId)) return null;
 
       const result = askNpcAboutPlace({
         ledger: state.knowledgeLedger,
@@ -444,7 +448,7 @@ export function createDialogueJobActions(
           speakerId,
           expression: result.outcome === 'does_not_know' ? 'curious' : 'knowing',
           text: result.reply,
-          layer: 'pool',
+          layer: 'composed',
           realizedByByok: false,
           socialTier: deriveSocialTier(rel),
           crushStage: deriveCrushStage(rel, isNpcRomanceEligible(speakerId)),
@@ -461,7 +465,7 @@ export function createDialogueJobActions(
         return false;
       }
       const speakerId = state.activeDialogue.speakerId as NpcId;
-      if (!npcDialoguePools[speakerId]) return false;
+      if (!isRegisteredNamedActor(speakerId)) return false;
 
       const rumor = getUnsharedRumorForNpc(state.rumors, speakerId);
       const ctx = buildComposeContextForNpc(
@@ -691,7 +695,7 @@ export function createDialogueJobActions(
             ar: 'أفندم يا بيه؟ أنا في سكتي، لو بتسأل على عنوان قول لي وأشوف أعرفه ولا لأ.',
             en: 'Yes, effendi? I am on my way—if you need directions to a place, ask and I will tell you if I know it.',
           },
-          layer: 'pool',
+          layer: 'composed',
           realizedByByok: false,
         },
       });
@@ -727,8 +731,7 @@ export function createDialogueJobActions(
 
     talkToNpc: (speakerId) => {
       const state = get();
-      const pool = npcDialoguePools[speakerId];
-      if (!pool) return;
+      if (!isRegisteredNamedActor(speakerId)) return;
 
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
@@ -748,166 +751,24 @@ export function createDialogueJobActions(
         npcActivity: planSlot.activity,
       };
 
-      const resolution = resolveConversationLayer({
-        speakerId,
-        language: state.language,
-        location: state.location,
-        timeSlot: state.timeSlot,
-        day: state.day,
-        mood: 'warm',
-        flags: state.flags,
-        beliefs: state.beliefs,
-        seenLineIds: state.seenLineIds,
-        completedInkScenes: state.completedInkScenes,
-        completedStoryletIds: state.completedStoryletIds,
-        seed: state.dialogueSeed,
-        storyletCatalog: neighborhoodStorylets,
-        pool,
-      });
-
-      if (!resolution) return;
-
-      if (resolution.layer === 'ink') {
-        const step = resolution.runner.step();
-        dialogueRuntime.activeInkRunner = step.done
-          ? null
-          : { sceneId: resolution.sceneId, runner: resolution.runner };
-
-        const mutated = applyNarrativeEffects(
-          {
-            day: state.day,
-            energy: state.energy,
-            piasters: state.piasters,
-            flags: state.flags,
-            beliefs: state.beliefs,
-            relationships: state.relationships,
-          },
-          step.effects
-        );
-
-        const nextCompletedInk =
-          step.done && !state.completedInkScenes.includes(resolution.sceneId)
-            ? [...state.completedInkScenes, resolution.sceneId]
-            : state.completedInkScenes;
-
-        set({
-          ...mutated,
-          completedInkScenes: nextCompletedInk,
-          newspaperOpen: false,
-          officeOpen: false,
-          shopOpen: false,
-          shopfrontOpen: false,
-          savesOpen: false,
-          settingsOpen: false,
-          activeDialogue: {
-            lineId: `${resolution.sceneId}_0`,
-            speakerId: step.speakerId,
-            expression: step.expression,
-            text: interpolateDialogueAddress({ ar: step.text, en: step.text }, getCurrentDialogueAddress(state, step.speakerId)),
-            layer: 'ink',
-            sceneId: resolution.sceneId,
-            choices: step.choices.map((c) => ({
-              id: `ink_choice_${c.index}`,
-              index: c.index,
-              label: { ar: c.text, en: c.text },
-            })),
-            canContinue: step.canContinue,
-            ...liveNpcMeta,
-          },
-        });
-        return;
-      }
-
-      if (resolution.layer === 'storylet') {
-        const st = resolution.storylet;
-        dialogueRuntime.activeStorylet = st;
-        set({
-          newspaperOpen: false,
-          officeOpen: false,
-          shopOpen: false,
-          shopfrontOpen: false,
-          savesOpen: false,
-          settingsOpen: false,
-          activeDialogue: {
-            lineId: st.id,
-            speakerId: st.speaker,
-            expression: st.expression,
-            text: interpolateDialogueAddress(st.opening, getCurrentDialogueAddress(state, st.speaker)),
-            layer: 'storylet',
-            sceneId: st.id,
-            choices: st.choices.map((c, idx) => ({
-              id: c.id,
-              index: idx,
-              label: c.label,
-            })),
-            canContinue: false,
-            ...liveNpcMeta,
-          },
-        });
-        return;
-      }
-
-      // Blend curated pool lines with the offline composable dialogue engine:
-      // Prefer composed synthesis when NPC has a hot unshared rumor, active crush,
-      // or on alternating turns so dialogue stays fresh and context-reactive.
-      const shouldCompose =
-        derivedCrushStage !== 'none' ||
-        state.seenLineIds.includes(resolution.entry.id);
-
-      if (shouldCompose) {
-        const ctx = buildComposeContextForNpc(state, speakerId);
-        const composed = composeNpcUtterance(getDialogueComposerCatalog(), ctx);
-        const sideEffects = applyRumorDiscoverySideEffects(
-          state,
-          composed.rumorUsed
-        );
-
-        set({
-          dialogueSeed: state.dialogueSeed + 1,
-          recentClauseIds: appendRecentClauses(
-            state.recentClauseIds,
-            composed.clauseIds
-          ),
-          rumors: sideEffects.rumors,
-          discoveredBarberIds: sideEffects.discoveredBarberIds,
-          statusNotice: sideEffects.statusNotice,
-          newspaperOpen: false,
-          officeOpen: false,
-          shopOpen: false,
-          shopfrontOpen: false,
-          savesOpen: false,
-          settingsOpen: false,
-          characterCreationOpen: false,
-          rankSheetOpen: false,
-          activeDialogue: {
-            lineId: composed.lineId,
-            speakerId,
-            expression: composed.expression,
-            text: composed.text,
-            layer: 'composed',
-            rumorId: composed.rumorUsed?.id,
-            realizedByByok: false,
-            ...liveNpcMeta,
-          },
-        });
-
-        maybeEnhanceWithByok(
-          composed.lineId,
-          speakerId,
-          composed.text[state.language],
-          composed.expression
-        );
-        return;
-      }
-
-      const picked = resolution.entry;
-      const updatedSeen = state.seenLineIds.includes(picked.id)
-        ? [picked.id]
-        : [...state.seenLineIds, picked.id];
+      // Phase 8 (T-32): Composable Dialogue Engine is the sole active dialogue layer
+      // for all data-driven named actors (zero legacy Ink / JSON pool requirements).
+      const ctx = buildComposeContextForNpc(state, speakerId);
+      const composed = composeNpcUtterance(getDialogueComposerCatalog(), ctx);
+      const sideEffects = applyRumorDiscoverySideEffects(
+        state,
+        composed.rumorUsed
+      );
 
       set({
         dialogueSeed: state.dialogueSeed + 1,
-        seenLineIds: updatedSeen,
+        recentClauseIds: appendRecentClauses(
+          state.recentClauseIds,
+          composed.clauseIds
+        ),
+        rumors: sideEffects.rumors,
+        discoveredBarberIds: sideEffects.discoveredBarberIds,
+        statusNotice: sideEffects.statusNotice,
         newspaperOpen: false,
         officeOpen: false,
         shopOpen: false,
@@ -917,21 +778,22 @@ export function createDialogueJobActions(
         characterCreationOpen: false,
         rankSheetOpen: false,
         activeDialogue: {
-          lineId: picked.id,
-          speakerId: picked.speaker,
-          expression: picked.expression,
-          text: interpolateDialogueAddress(picked.text, getCurrentDialogueAddress(state, picked.speaker)),
-          layer: 'pool',
+          lineId: composed.lineId,
+          speakerId,
+          expression: composed.expression,
+          text: composed.text,
+          layer: 'composed',
+          rumorId: composed.rumorUsed?.id,
           realizedByByok: false,
           ...liveNpcMeta,
         },
       });
 
       maybeEnhanceWithByok(
-        picked.id,
-        picked.speaker,
-        picked.text[state.language],
-        picked.expression
+        composed.lineId,
+        speakerId,
+        composed.text[state.language],
+        composed.expression
       );
     },
 
@@ -939,7 +801,7 @@ export function createDialogueJobActions(
       const state = get();
       if (!state.activeDialogue) return false;
       const speakerId = state.activeDialogue.speakerId as NpcId;
-      if (!npcDialoguePools[speakerId]) return false;
+      if (!isRegisteredNamedActor(speakerId)) return false;
 
       let nextKnowledge = recordKnowledge(state.knowledgeLedger, {
         knowerId: 'player',
@@ -1156,57 +1018,8 @@ export function createDialogueJobActions(
       const state = get();
       if (!state.activeDialogue) return;
 
-      if (
-        state.activeDialogue.layer === 'ink' &&
-        dialogueRuntime.activeInkRunner &&
-        state.activeDialogue.canContinue
-      ) {
-        const { sceneId, runner } = dialogueRuntime.activeInkRunner;
-        const step = runner.step();
-        const mutated = applyNarrativeEffects(
-          {
-            day: state.day,
-            energy: state.energy,
-            piasters: state.piasters,
-            flags: state.flags,
-            beliefs: state.beliefs,
-            relationships: state.relationships,
-          },
-          step.effects
-        );
-
-        if (step.done) {
-          dialogueRuntime.activeInkRunner = null;
-        }
-
-        const nextCompletedInk =
-          step.done && !state.completedInkScenes.includes(sceneId)
-            ? [...state.completedInkScenes, sceneId]
-            : state.completedInkScenes;
-
-        set({
-          ...mutated,
-          completedInkScenes: nextCompletedInk,
-          activeDialogue: {
-            lineId: `${sceneId}_cont_${state.dialogueSeed}`,
-            speakerId: step.speakerId,
-            expression: step.expression,
-            text: interpolateDialogueAddress({ ar: step.text, en: step.text }, getCurrentDialogueAddress(state, step.speakerId)),
-            layer: 'ink',
-            sceneId,
-            choices: step.choices.map((c) => ({
-              id: `ink_choice_${c.index}`,
-              index: c.index,
-              label: { ar: c.text, en: c.text },
-            })),
-            canContinue: step.canContinue,
-          },
-        });
-        return;
-      }
-
       const speaker = state.activeDialogue.speakerId as NpcId;
-      if (!npcDialoguePools[speaker]) return;
+      if (!isRegisteredNamedActor(speaker)) return;
 
       const ctx = buildComposeContextForNpc(state, speaker);
       const composed = composeNpcUtterance(getDialogueComposerCatalog(), ctx);
@@ -1252,7 +1065,7 @@ export function createDialogueJobActions(
       let nextKnowledge = state.knowledgeLedger;
       if (state.activeDialogue) {
         const npcId = state.activeDialogue.speakerId as NpcId;
-        if (npcDialoguePools[npcId]) {
+        if (isRegisteredNamedActor(npcId)) {
           const introFlags = getNpcIntroSelfFlags(npcId);
           const npcIntroducedSelf = introFlags.some((flag) =>
             state.flags.includes(flag)
@@ -1273,7 +1086,7 @@ export function createDialogueJobActions(
       let nextDailySocialGains = state.dailySocialGains;
       if (state.activeDialogue) {
         const spokenNpcId = state.activeDialogue.speakerId as NpcId;
-        if (npcDialoguePools[spokenNpcId]) {
+        if (isRegisteredNamedActor(spokenNpcId)) {
           const socialRuleCtx = buildPlayerRuleContext({
             profile: state.playerRuleProfile,
             piasters: state.piasters,
@@ -1348,6 +1161,5 @@ export function createDialogueJobActions(
       set({ statusNotice: { id: storeSeq.notice++, text, tone } }),
 
     clearNotice: () => set({ statusNotice: null }),
-
   };
 }
