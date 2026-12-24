@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getLocationDef } from '../../src/sim/contentRegistry';
+import {
+  getActiveContentRegistry,
+  getLocationDef,
+} from '../../src/sim/contentRegistry';
 import {
   getBarbersForVenue,
   getClothingForVenue,
@@ -129,6 +132,7 @@ describe('T-33: Zero Magic Buttons & Diegetic Walk-In Venues', () => {
   });
 
   it('defines data-driven venueProfile metadata and interior interactables for every walk-in venue', () => {
+    const registry = getActiveContentRegistry();
     for (const venueId of [
       'venue_hara_barber',
       'venue_effendiya_salon',
@@ -138,8 +142,11 @@ describe('T-33: Zero Magic Buttons & Diegetic Walk-In Venues', () => {
       const def = getLocationDef(venueId);
       expect(def).toBeDefined();
       expect(def?.venueProfile).toBeDefined();
-      expect(def?.interactables.some((i) => i.action.type === 'travel')).toBe(true);
-      expect(def?.interactables.some((i) => i.action.type === 'open_modal')).toBe(true);
+      const venueInteractables = registry.staticInteractables.filter(
+        (i) => i.location === venueId
+      );
+      expect(venueInteractables.some((i) => i.action?.type === 'portal')).toBe(true);
+      expect(venueInteractables.some((i) => i.action?.type === 'open_modal')).toBe(true);
     }
   });
 });
