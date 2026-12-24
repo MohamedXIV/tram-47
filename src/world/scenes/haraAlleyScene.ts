@@ -16,7 +16,6 @@ import {
   getInteractableById,
   isWithinInteractionRange,
 } from '../../sim/interactions';
-import { getNpcPresenceAtTime } from '../../sim/schedules';
 import type { ActorEntity } from '../../sim/cast';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
 import { STREET_LIGHTING } from '../lightingProfiles';
@@ -24,10 +23,11 @@ import {
   attachMonochromePostProcess,
   type MonochromeController,
 } from '../monochromePostProcess';
+import { createGrounded2DCharacter } from '../spriteFactory';
 import {
-  type Character2DRig,
-  createGrounded2DCharacter,
-} from '../spriteFactory';
+  createSceneNpcSpawner,
+  resolveSceneNpcInteractableFromMesh,
+} from '../sceneNpcSpawner';
 import { createPasserbyManager, resolvePasserbyIdFromMesh } from '../passerbyManager';
 import type { ManagedScene } from './streetScene';
 
@@ -45,8 +45,8 @@ const HARA_MAX_X = 6.2;
 const HARA_Z = 0.4;
 
 function resolveHaraInteractableFromMesh(meshName: string): InteractableId | null {
-  if (meshName.startsWith('moallem_abdo')) return 'moallem_abdo';
-  if (meshName.startsWith('umm_ibrahim')) return 'umm_ibrahim';
+  const npcId = resolveSceneNpcInteractableFromMesh(meshName);
+  if (npcId) return npcId;
   if (meshName.startsWith('hara_room_door')) return 'hara_room_door';
   if (meshName.startsWith('hara_news_board')) return 'hara_news_board';
   if (meshName.startsWith('hara_tram_gate')) return 'hara_tram_gate';
@@ -55,7 +55,7 @@ function resolveHaraInteractableFromMesh(meshName: string): InteractableId | nul
 
 /**
  * Tier 1 / Act 1 Starting Scene: 1947 Cairo Hara Sha'biya (Working-Class Alley).
- * Features warm stone facades, mashrabiya wood balconies, Moallem Abdo's sidewalk ahwa,
+ * Features warm stone facades, mashrabiya wood balconies, sidewalk ahwa,
  * hanging lanterns, and the archway leading out to Tram 47 Avenue.
  */
 export function createHaraAlleyScene(
@@ -158,7 +158,7 @@ export function createHaraAlleyScene(
   roomDoor.position = new Vector3(-1.8, 1.18, 1.62);
   roomDoor.material = woodMat;
 
-  // Landmark 2: Moallem Abdo's Ahwa Table & Chairs
+  // Landmark 2: Sidewalk Ahwa Table
   const ahwaTable = MeshBuilder.CreateBox(
     'ahwaTable',
     { width: 1.1, height: 0.65, depth: 0.7 },
@@ -192,29 +192,7 @@ export function createHaraAlleyScene(
     HARA_Z
   );
 
-  const npcs: Record<'moallem_abdo' | 'umm_ibrahim', Character2DRig> = {
-    moallem_abdo: createGrounded2DCharacter(scene, 'moallem_abdo', 'abdo'),
-    umm_ibrahim: createGrounded2DCharacter(scene, 'umm_ibrahim', 'umm_ibrahim'),
-  };
-
-  function syncScheduledNpcs(slot: TimeSlot) {
-    (['moallem_abdo', 'umm_ibrahim'] as const).forEach((npcId) => {
-      const rig = npcs[npcId];
-      const placement = getNpcPresenceAtTime(npcId, slot);
-      if (placement && placement.location === 'hara_alley') {
-        rig.root.setEnabled(true);
-        rig.root.position = new Vector3(
-          placement.position.x,
-          0,
-          placement.position.z
-        );
-      } else {
-        rig.root.setEnabled(false);
-      }
-    });
-  }
-
-  syncScheduledNpcs(initialTimeSlot);
+  const npcSpawner = createSceneNpcSpawner(scene, 'hara_alley', initialTimeSlot);
 
   const passerbyManager = createPasserbyManager(
     scene,
@@ -437,7 +415,7 @@ export function createHaraAlleyScene(
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
     setTimeSlot: (slot) => {
       targetSlot = slot;
-      syncScheduledNpcs(slot);
+      npcSpawner.sync(slot);
       passerbyManager.sync(targetDay, slot);
     },
     setDay: (day) => {

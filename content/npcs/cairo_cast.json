@@ -2,42 +2,42 @@
   "schemaVersion": "1.0.0",
   "namedActors": [
     {
-      "id": "nadia",
+      "id": "layla_mansour",
       "tier": "core",
       "formalName": {
-        "ar": "نادية",
-        "en": "Nadia"
+        "ar": "الآنسة ليلى منصور",
+        "en": "Miss Layla Mansour"
       },
       "introSelfFlags": [
-        "met_nadia"
+        "met_layla_mansour"
       ],
       "appearance": {
         "archetype": "lady_modern",
-        "headVariant": "head_nadia_01",
-        "bodyVariant": "coat_1947_tailored",
+        "headVariant": "head_layla_1947",
+        "bodyVariant": "dress_emerald_silk_1947",
         "hatVariant": "none",
-        "paletteHint": "warm_cream_navy"
+        "paletteHint": "emerald_ivory_gold"
       },
       "identity": {
         "observableDescriptor": {
-          "ar": "آنسة بشنطة جلد",
-          "en": "Young Woman with Leather Satchel"
+          "ar": "آنسة أنيقة تحمل مفكرة صحفية",
+          "en": "Poised Young Woman with a Press Notebook"
         },
         "knownFullLabel": {
-          "ar": "الآنسة نادية — رفيقة ترام ٤٧",
-          "en": "Miss Nadia — Tram 47 Commuter"
+          "ar": "الآنسة ليلى منصور — صحفية ثقافية",
+          "en": "Miss Layla Mansour — Cultural Journalist"
         },
         "roleLabel": {
-          "ar": "أمينة مكتبة وجارة",
-          "en": "Librarian & Commuter"
+          "ar": "صحفية ثقافية وجارة",
+          "en": "Cultural Journalist & Neighbor"
         },
         "interactPromptUnknown": {
           "ar": "كلم الآنسة عند المحطة",
           "en": "Talk to the Woman at the Stop"
         },
         "interactPromptKnown": {
-          "ar": "كلم الآنسة نادية",
-          "en": "Talk to Miss Nadia"
+          "ar": "كلم الآنسة ليلى منصور",
+          "en": "Talk to Miss Layla Mansour"
         }
       },
       "knowledgeProfile": {
@@ -87,7 +87,7 @@
             "z": 0.85
           },
           "interactionRadius": 2.0,
-          "activity": "reading_at_tram_stop"
+          "activity": "drafting_column_notes"
         },
         "evening": {
           "location": "staircase",
@@ -96,170 +96,63 @@
             "z": 0.6
           },
           "interactionRadius": 1.9,
-          "activity": "returning_from_work"
+          "activity": "returning_from_press"
         }
       },
       "dialogueVoice": "commuter_spirited",
       "romanceEligible": true
     },
     {
-      "id": "madame_amina",
+      "id": "farid_shawky",
       "tier": "core",
       "formalName": {
-        "ar": "الست أمينة",
-        "en": "Madame Amina"
+        "ar": "فريد شوقي أفندي",
+        "en": "Farid Shawky Effendi"
       },
       "introSelfFlags": [
-        "met_madame_amina"
+        "met_farid_shawky"
       ],
       "appearance": {
-        "archetype": "lady_modern",
-        "headVariant": "head_amina_01",
-        "bodyVariant": "dress_1947_bourgeois",
-        "hatVariant": "none",
-        "paletteHint": "burgundy_pearl"
+        "archetype": "effendi",
+        "headVariant": "head_farid_1947",
+        "bodyVariant": "suit_camel_tailored_1947",
+        "hatVariant": "tarboush",
+        "paletteHint": "camel_navy_crimson"
       },
       "identity": {
         "observableDescriptor": {
-          "ar": "جارة الدور الأول",
-          "en": "First-Floor Neighbor"
+          "ar": "أفندي وسيم يحمل لفافة رسوم معمارية",
+          "en": "Well-Tailored Effendi Carrying Architectural Rolls"
         },
         "knownFullLabel": {
-          "ar": "الست أمينة — جارة الدور الأول",
-          "en": "Madame Amina — 1st Floor Neighbor"
+          "ar": "فريد شوقي أفندي — مهندس معماري",
+          "en": "Farid Shawky Effendi — Architect"
         },
         "roleLabel": {
-          "ar": "جارة الدور الثاني",
-          "en": "Second-Floor Neighbor"
+          "ar": "مهندس معماري شاب",
+          "en": "Young Cairo Architect"
         },
         "interactPromptUnknown": {
-          "ar": "كلم جارة الدور الأول",
-          "en": "Talk to the 1st-Floor Neighbor"
+          "ar": "كلم الأفندي عند الباب",
+          "en": "Talk to the Effendi by the Door"
         },
         "interactPromptKnown": {
-          "ar": "كلم الست أمينة",
-          "en": "Talk to Madame Amina"
+          "ar": "كلم فريد شوقي أفندي",
+          "en": "Talk to Farid Shawky Effendi"
         }
       },
       "knowledgeProfile": {
         "homeDistrict": "effendiya_tram47",
-        "workDistrict": "garden_city_zamalek",
-        "familiarDistricts": [
-          "effendiya_tram47",
-          "garden_city_zamalek",
-          "abdeen_downtown"
-        ],
-        "knownTransitPlaces": [
-          "street",
-          "villa_garden",
-          "zamalek_furnishings",
-          "office_accounts"
-        ],
-        "knownLocalPlaces": [
-          "staircase",
-          "apartment",
-          "zamalek_furnishings",
-          "villa_garden",
-          "villa_salon"
-        ]
-      },
-      "components": {
-        "lifeMatrix": {
-          "enabled": true,
-          "autonomyWeight": 0.95
-        }
-      },
-      "schedule": {
-        "morning": {
-          "location": "staircase",
-          "position": {
-            "x": -0.9,
-            "z": 0.6
-          },
-          "interactionRadius": 1.9,
-          "activity": "watering_landing_plants"
-        },
-        "commute": {
-          "location": "street",
-          "position": {
-            "x": 4.9,
-            "z": 0.85
-          },
-          "interactionRadius": 2.0,
-          "activity": "morning_errands"
-        },
-        "work": {
-          "location": "street",
-          "position": {
-            "x": 4.9,
-            "z": 0.85
-          },
-          "interactionRadius": 2.0,
-          "activity": "chatting_by_shop"
-        },
-        "evening": {
-          "location": "staircase",
-          "position": {
-            "x": -0.9,
-            "z": 0.6
-          },
-          "interactionRadius": 1.9,
-          "activity": "evening_mint_tea"
-        }
-      },
-      "dialogueVoice": "effendi_neighbor",
-      "romanceEligible": false
-    },
-    {
-      "id": "amm_hassan",
-      "tier": "core",
-      "formalName": {
-        "ar": "عم حسن",
-        "en": "Amm Hassan"
-      },
-      "introSelfFlags": [
-        "met_amm_hassan_intro"
-      ],
-      "appearance": {
-        "archetype": "baladi",
-        "headVariant": "head_hassan_01",
-        "bodyVariant": "galabeya_coat_bawwab",
-        "hatVariant": "galabeya_cap",
-        "paletteHint": "slate_indigo_ochre"
-      },
-      "identity": {
-        "observableDescriptor": {
-          "ar": "البواب",
-          "en": "The Doorman"
-        },
-        "knownFullLabel": {
-          "ar": "عم حسن — البواب",
-          "en": "Amm Hassan — Doorman"
-        },
-        "roleLabel": {
-          "ar": "بواب عمارة الأفندية",
-          "en": "Effendiya Building Bawwab"
-        },
-        "interactPromptUnknown": {
-          "ar": "كلم البواب",
-          "en": "Talk to the Doorman"
-        },
-        "interactPromptKnown": {
-          "ar": "كلم عم حسن",
-          "en": "Talk to Amm Hassan"
-        }
-      },
-      "knowledgeProfile": {
-        "homeDistrict": "effendiya_tram47",
-        "workDistrict": "effendiya_tram47",
+        "workDistrict": "abdeen_downtown",
         "familiarDistricts": [
           "effendiya_tram47",
           "abdeen_downtown",
+          "garden_city_zamalek",
           "sayeda_zeinab"
         ],
         "knownTransitPlaces": [
-          "street",
           "hara_alley",
+          "street",
           "office_archives",
           "office_accounts",
           "office_press",
@@ -269,7 +162,6 @@
         "knownLocalPlaces": [
           "street",
           "staircase",
-          "apartment",
           "office_archives",
           "office_accounts",
           "zamalek_furnishings"
@@ -278,100 +170,186 @@
       "components": {
         "lifeMatrix": {
           "enabled": true,
-          "autonomyWeight": 0.9
-        },
-        "districtAnchor": {
-          "location": "street",
-          "role": "bawwab"
+          "autonomyWeight": 1.0
         }
       },
       "schedule": {
         "morning": {
           "location": "street",
           "position": {
-            "x": 0.4,
+            "x": -1.4,
             "z": 0.9
           },
           "interactionRadius": 2.0,
-          "activity": "morning_watch"
+          "activity": "reviewing_blueprints"
         },
         "commute": {
           "location": "street",
           "position": {
-            "x": 0.4,
+            "x": -1.4,
             "z": 0.9
           },
           "interactionRadius": 2.0,
-          "activity": "greeting_commuters"
+          "activity": "heading_to_studio"
         },
         "work": {
           "location": "street",
           "position": {
-            "x": 0.4,
+            "x": -1.4,
             "z": 0.9
           },
           "interactionRadius": 2.0,
-          "activity": "midday_tea"
+          "activity": "inspecting_facade"
         },
         "evening": {
           "location": "street",
           "position": {
-            "x": 0.4,
+            "x": -1.4,
             "z": 0.9
           },
           "interactionRadius": 2.0,
-          "activity": "evening_breeze"
-        },
-        "night": {
-          "location": "street",
-          "position": {
-            "x": 0.4,
-            "z": 0.9
-          },
-          "interactionRadius": 2.0,
-          "activity": "lantern_watch"
+          "activity": "evening_stroll"
         }
       },
-      "dialogueVoice": "doorman_watchful",
-      "romanceEligible": false
+      "dialogueVoice": "effendi_neighbor",
+      "romanceEligible": true
     },
     {
-      "id": "moallem_abdo",
-      "tier": "secondary",
+      "id": "hanem_safiya",
+      "tier": "core",
       "formalName": {
-        "ar": "المعلم عبده",
-        "en": "Moallem Abdo"
+        "ar": "صفية هانم",
+        "en": "Safiya Hanem"
       },
       "introSelfFlags": [
-        "met_moallem_abdo"
+        "met_hanem_safiya"
       ],
       "appearance": {
-        "archetype": "baladi",
-        "headVariant": "head_abdo_01",
-        "bodyVariant": "galabeya_vest_ahwagy",
-        "hatVariant": "galabeya_cap",
-        "paletteHint": "brass_umber"
+        "archetype": "lady_modern",
+        "headVariant": "head_safiya_1947",
+        "bodyVariant": "dress_burgundy_pearl_1947",
+        "hatVariant": "none",
+        "paletteHint": "burgundy_pearl"
       },
       "identity": {
         "observableDescriptor": {
-          "ar": "صاحب القهوة البلدي",
-          "en": "The Ahwa Proprietor"
+          "ar": "سيدة وقورة بقلادة لؤلؤ على البسطة",
+          "en": "Dignified Lady Wearing Pearls on the Landing"
         },
         "knownFullLabel": {
-          "ar": "المعلم عبده — صاحب القهوة البلدي",
-          "en": "Moallem Abdo — Ahwa Proprietor"
+          "ar": "صفية هانم — جارة الدور الأول",
+          "en": "Safiya Hanem — First-Floor Neighbor"
         },
         "roleLabel": {
-          "ar": "صاحب قهوة الحارة",
-          "en": "Hara Ahwa Proprietor"
+          "ar": "عازفة بيانو متقاعدة وجارة",
+          "en": "Retired Pianist & Neighbor"
         },
         "interactPromptUnknown": {
-          "ar": "كلم صاحب القهوة",
-          "en": "Talk to the Ahwa Proprietor"
+          "ar": "كلم السيدة على البسطة",
+          "en": "Talk to the Lady on the Landing"
         },
         "interactPromptKnown": {
-          "ar": "كلم المعلم عبده",
-          "en": "Talk to Moallem Abdo"
+          "ar": "كلم صفية هانم",
+          "en": "Talk to Safiya Hanem"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "effendiya_tram47",
+        "workDistrict": "effendiya_tram47",
+        "familiarDistricts": [
+          "effendiya_tram47",
+          "garden_city_zamalek",
+          "abdeen_downtown"
+        ],
+        "knownTransitPlaces": [
+          "street",
+          "staircase",
+          "zamalek_furnishings",
+          "villa_garden",
+          "office_accounts"
+        ],
+        "knownLocalPlaces": [
+          "street",
+          "staircase",
+          "apartment",
+          "zamalek_furnishings"
+        ]
+      },
+      "components": {
+        "lifeMatrix": {
+          "enabled": true,
+          "autonomyWeight": 0.9
+        }
+      },
+      "schedule": {
+        "morning": {
+          "location": "staircase",
+          "position": {
+            "x": -1.35,
+            "z": 0.6
+          },
+          "interactionRadius": 1.9,
+          "activity": "morning_tea_landing"
+        },
+        "work": {
+          "location": "street",
+          "position": {
+            "x": 2.4,
+            "z": 0.85
+          },
+          "interactionRadius": 2.0,
+          "activity": "visiting_music_shop"
+        },
+        "evening": {
+          "location": "staircase",
+          "position": {
+            "x": -1.35,
+            "z": 0.6
+          },
+          "interactionRadius": 1.9,
+          "activity": "evening_salon_chat"
+        }
+      },
+      "dialogueVoice": "neighborhood_matron",
+      "romanceEligible": false
+    },
+    {
+      "id": "ostaz_kamal",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "الأستاذ كمال",
+        "en": "Ostaz Kamal"
+      },
+      "introSelfFlags": [
+        "met_ostaz_kamal"
+      ],
+      "appearance": {
+        "archetype": "effendi",
+        "headVariant": "head_kamal_1947",
+        "bodyVariant": "vest_bookseller_1947",
+        "hatVariant": "tarboush",
+        "paletteHint": "espresso_amber"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "رجل أديب يرتب كتباً وجرائد عند القهوة",
+          "en": "Literary Gentleman Sorting Books by the Ahwa"
+        },
+        "knownFullLabel": {
+          "ar": "الأستاذ كمال — بائع الكتب ومضيف القهوة",
+          "en": "Ostaz Kamal — Bookseller & Literary Host"
+        },
+        "roleLabel": {
+          "ar": "بائع كتب ومضيف قهوة الحارة",
+          "en": "Bookseller & Alley Ahwa Host"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم صاحب الكتب عند القهوة",
+          "en": "Talk to the Bookseller by the Ahwa"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم الأستاذ كمال",
+          "en": "Talk to Ostaz Kamal"
         }
       },
       "knowledgeProfile": {
@@ -387,8 +365,7 @@
           "street",
           "office_archives",
           "office_accounts",
-          "office_press",
-          "zamalek_furnishings"
+          "office_press"
         ],
         "knownLocalPlaces": [
           "hara_alley",
@@ -399,7 +376,7 @@
       "components": {
         "lifeMatrix": {
           "enabled": true,
-          "autonomyWeight": 0.7
+          "autonomyWeight": 0.95
         },
         "districtAnchor": {
           "location": "hara_alley",
@@ -410,94 +387,88 @@
         "morning": {
           "location": "hara_alley",
           "position": {
-            "x": 0.6,
+            "x": 1.4,
+            "z": 0.85
+          },
+          "interactionRadius": 2.0,
+          "activity": "opening_bookstall_ahwa"
+        },
+        "commute": {
+          "location": "hara_alley",
+          "position": {
+            "x": 1.4,
             "z": 0.85
           },
           "interactionRadius": 2.0,
           "activity": "brewing_morning_tea"
         },
-        "commute": {
-          "location": "hara_alley",
-          "position": {
-            "x": 0.6,
-            "z": 0.85
-          },
-          "interactionRadius": 2.0,
-          "activity": "serving_ahwa"
-        },
         "work": {
           "location": "hara_alley",
           "position": {
-            "x": 0.6,
+            "x": 1.4,
             "z": 0.85
           },
           "interactionRadius": 2.0,
-          "activity": "backgammon_shade"
+          "activity": "reading_literary_journal"
         },
         "evening": {
           "location": "hara_alley",
           "position": {
-            "x": 0.6,
+            "x": 1.4,
             "z": 0.85
           },
           "interactionRadius": 2.0,
-          "activity": "evening_radio_ahwa"
-        },
-        "night": {
-          "location": "hara_alley",
-          "position": {
-            "x": 0.6,
-            "z": 0.85
-          },
-          "interactionRadius": 2.0,
-          "activity": "closing_lanterns"
+          "activity": "hosting_evening_salon"
         }
       },
       "dialogueVoice": "ahwa_sage",
       "romanceEligible": false
     },
     {
-      "id": "umm_ibrahim",
+      "id": "sitt_neamat",
       "tier": "secondary",
       "formalName": {
-        "ar": "أم إبراهيم",
-        "en": "Umm Ibrahim"
+        "ar": "الست نعمات",
+        "en": "Sitt Neamat"
       },
-      "introSelfFlags": [],
+      "introSelfFlags": [
+        "met_sitt_neamat"
+      ],
       "appearance": {
         "archetype": "lady_traditional",
-        "headVariant": "head_umm_ibrahim_01",
-        "bodyVariant": "melaya_traditional_1947",
+        "headVariant": "head_neamat_1947",
+        "bodyVariant": "dress_seamstress_1947",
         "hatVariant": "headscarf",
-        "paletteHint": "charcoal_rose"
+        "paletteHint": "indigo_terracotta"
       },
       "identity": {
         "observableDescriptor": {
-          "ar": "سيدة من الحارة",
-          "en": "Alley Neighbor"
+          "ar": "سيدة بشال أنيق تحمل لفائف قماش",
+          "en": "Graceful Lady Carrying Rolled Fabrics"
         },
         "knownFullLabel": {
-          "ar": "أم إبراهيم — جارة الحارة",
-          "en": "Umm Ibrahim — Hara Neighbor"
+          "ar": "الست نعمات — خياطة الحي وذاكرته",
+          "en": "Sitt Neamat — Master Seamstress & Chronicler"
         },
         "roleLabel": {
-          "ar": "جارة الحارة",
-          "en": "Alley Neighbor"
+          "ar": "خياطة ماهرة وجارة الحارة",
+          "en": "Master Seamstress & Neighbor"
         },
         "interactPromptUnknown": {
-          "ar": "كلم جارة الحارة",
-          "en": "Talk to the Alley Neighbor"
+          "ar": "كلم السيدة في الحارة",
+          "en": "Talk to the Lady in the Alley"
         },
         "interactPromptKnown": {
-          "ar": "كلم أم إبراهيم",
-          "en": "Talk to Umm Ibrahim"
+          "ar": "كلم الست نعمات",
+          "en": "Talk to Sitt Neamat"
         }
       },
       "knowledgeProfile": {
         "homeDistrict": "sayeda_zeinab",
         "workDistrict": "sayeda_zeinab",
         "familiarDistricts": [
-          "sayeda_zeinab"
+          "sayeda_zeinab",
+          "effendiya_tram47"
         ],
         "knownTransitPlaces": [
           "hara_alley",
@@ -505,13 +476,14 @@
         ],
         "knownLocalPlaces": [
           "hara_alley",
-          "hara_room"
+          "hara_room",
+          "street"
         ]
       },
       "components": {
         "lifeMatrix": {
           "enabled": true,
-          "autonomyWeight": 0.65
+          "autonomyWeight": 0.85
         },
         "districtAnchor": {
           "location": "hara_alley",
@@ -526,7 +498,7 @@
             "z": 0.85
           },
           "interactionRadius": 1.95,
-          "activity": "morning_market_basket"
+          "activity": "selecting_linen_bolts"
         },
         "evening": {
           "location": "hara_alley",
@@ -535,7 +507,7 @@
             "z": 0.85
           },
           "interactionRadius": 1.95,
-          "activity": "doorstep_chat"
+          "activity": "doorstep_tailoring_chat"
         }
       },
       "dialogueVoice": "neighborhood_matron",

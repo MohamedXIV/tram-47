@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { resolveConversationLayer } from '../../src/narrative/storyDirector';
 import { evaluateInteractionGate } from '../../src/sim/interactions';
 import {
   createInitialPropertyPortfolio,
@@ -9,14 +8,10 @@ import {
   leasePropertyUnit,
 } from '../../src/sim/propertyMarket';
 import { getNpcsInLocation } from '../../src/sim/schedules';
-import {
-  npcDialoguePools,
-  neighborhoodStorylets,
-  propertyCatalog,
-} from '../../src/store/gameStore';
+import { propertyCatalog, useGameStore } from '../../src/store/gameStore';
 import { buildSaveSnapshot, parseSaveSnapshot } from '../../src/store/saveDb';
 
-describe("Hara Sha'biya Arrival & Dynamic Property Progression", () => {
+describe("Hara Sha'biya Arrival & Dynamic Property Progression (T-32)", () => {
   it('starts dynamically in a budget Sayeda Zeinab rooftop room from the 16-unit catalog', () => {
     expect(propertyCatalog.length).toBeGreaterThanOrEqual(15);
     const portfolio = createInitialPropertyPortfolio(
@@ -62,15 +57,15 @@ describe("Hara Sha'biya Arrival & Dynamic Property Progression", () => {
     expect(flags).toContain('moved_to_villa');
   });
 
-  it('places Moallem Abdo and Umm Ibrahim on canonical Hara Alley schedules', () => {
+  it('places Ostaz Kamal and Sitt Neamat on canonical Hara Alley schedules', () => {
     const morningNpcs = getNpcsInLocation('hara_alley', 'morning').map(
       (n) => n.npcId
     );
-    expect(morningNpcs).toContain('moallem_abdo');
-    expect(morningNpcs).toContain('umm_ibrahim');
+    expect(morningNpcs).toContain('ostaz_kamal');
+    expect(morningNpcs).toContain('sitt_neamat');
 
     const nightGate = evaluateInteractionGate({
-      interactableId: 'umm_ibrahim',
+      interactableId: 'sitt_neamat',
       playerLocation: 'hara_alley',
       playerPosition: { x: -3.2, z: 0.85 },
       timeSlot: 'night',
@@ -80,29 +75,13 @@ describe("Hara Sha'biya Arrival & Dynamic Property Progression", () => {
     if (!nightGate.allowed) expect(nightGate.reason).toBe('not_present');
   });
 
-  it('resolves bilingual Layer A countryside-arrival Ink scene with Moallem Abdo', () => {
-    const res = resolveConversationLayer({
-      speakerId: 'moallem_abdo',
-      language: 'ar',
-      location: 'hara_alley',
-      timeSlot: 'morning',
-      day: 1,
-      mood: 'warm',
-      flags: ['unemployed', 'countryside_newcomer'],
-      beliefs: [],
-      seenLineIds: [],
-      completedInkScenes: [],
-      completedStoryletIds: [],
-      seed: 47,
-      storyletCatalog: neighborhoodStorylets,
-      pool: npcDialoguePools.moallem_abdo,
-    });
-    expect(res?.layer).toBe('ink');
-    if (res && res.layer === 'ink') {
-      const step = res.runner.step();
-      expect(step.speakerId).toBe('moallem_abdo');
-      expect(step.choices.length).toBe(2);
-    }
+  it('serves live composable dialogue for Ostaz Kamal in Hara Alley without legacy Ink scenes', () => {
+    useGameStore.getState().startNewGame(false);
+    useGameStore.getState().talkToNpc('ostaz_kamal');
+    const dlg = useGameStore.getState().activeDialogue;
+    expect(dlg?.layer).toBe('composed');
+    expect(dlg?.speakerId).toBe('ostaz_kamal');
+    expect(dlg?.text.ar.length).toBeGreaterThan(5);
   });
 
   it('persists propertyPortfolio cleanly in v2 saves', () => {

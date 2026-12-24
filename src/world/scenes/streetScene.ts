@@ -17,7 +17,6 @@ import {
   getInteractableById,
   isWithinInteractionRange,
 } from '../../sim/interactions';
-import { getNpcPresenceAtTime } from '../../sim/schedules';
 import type { ActorEntity } from '../../sim/cast';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
 import { STREET_LIGHTING } from '../lightingProfiles';
@@ -25,10 +24,11 @@ import {
   attachMonochromePostProcess,
   type MonochromeController,
 } from '../monochromePostProcess';
+import { createGrounded2DCharacter } from '../spriteFactory';
 import {
-  type Character2DRig,
-  createGrounded2DCharacter,
-} from '../spriteFactory';
+  createSceneNpcSpawner,
+  resolveSceneNpcInteractableFromMesh,
+} from '../sceneNpcSpawner';
 import { createPasserbyManager, resolvePasserbyIdFromMesh } from '../passerbyManager';
 import { createCairoStoneTexture } from '../textureFactory';
 
@@ -56,9 +56,8 @@ const STREET_MAX_X = 11.2;
 const SIDEWALK_Z = 0.4;
 
 function resolveStreetInteractableFromMesh(meshName: string): InteractableId | null {
-  if (meshName.startsWith('amm_hassan')) return 'amm_hassan';
-  if (meshName.startsWith('madame_amina')) return 'madame_amina';
-  if (meshName.startsWith('nadia')) return 'nadia';
+  const npcId = resolveSceneNpcInteractableFromMesh(meshName);
+  if (npcId) return npcId;
   if (meshName === 'buildingDoor') return 'building_door';
   if (meshName.startsWith('street_to_hara_gate')) return 'street_to_hara_gate';
   if (meshName.startsWith('tram_stop')) return 'tram_stop';
@@ -436,33 +435,8 @@ export function createStreetScene(
     SIDEWALK_Z
   );
 
-  // Schedule-driven Street Cast
-  const streetNpcIds = ['amm_hassan', 'madame_amina', 'nadia'] as const;
-  type StreetNpcId = (typeof streetNpcIds)[number];
-  const npcRigs: Record<StreetNpcId, Character2DRig> = {
-    amm_hassan: createGrounded2DCharacter(scene, 'amm_hassan', 'bawab'),
-    madame_amina: createGrounded2DCharacter(scene, 'madame_amina', 'amina'),
-    nadia: createGrounded2DCharacter(scene, 'nadia', 'nadia'),
-  };
-
-  function syncScheduledNpcs(slot: TimeSlot) {
-    streetNpcIds.forEach((npcId) => {
-      const rig = npcRigs[npcId];
-      const placement = getNpcPresenceAtTime(npcId, slot);
-      if (placement && placement.location === 'street') {
-        rig.root.setEnabled(true);
-        rig.root.position = new Vector3(
-          placement.position.x,
-          0,
-          placement.position.z
-        );
-      } else {
-        rig.root.setEnabled(false);
-      }
-    });
-  }
-
-  syncScheduledNpcs(initialTimeSlot);
+  // Schedule-driven Street Cast (100% Data-Driven from ContentRegistry)
+  const npcSpawner = createSceneNpcSpawner(scene, 'street', initialTimeSlot);
 
   const passerbyManager = createPasserbyManager(
     scene,
@@ -703,7 +677,7 @@ export function createStreetScene(
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
     setTimeSlot: (slot) => {
       targetSlot = slot;
-      syncScheduledNpcs(slot);
+      npcSpawner.sync(slot);
       passerbyManager.sync(targetDay, slot);
     },
     setDay: (day) => {

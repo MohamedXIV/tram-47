@@ -25,20 +25,23 @@ import {
 import { getNpcsInLocation } from '../../src/sim/schedules';
 import { useGameStore } from '../../src/store/gameStore';
 
-describe('T-29.5 & T-29.6: Data-Driven ContentRegistry & Mod Overlays', () => {
+describe('T-29.5, T-29.6 & T-32: Data-Driven ContentRegistry & Mod Overlays', () => {
   afterEach(() => {
     resetContentRegistry();
   });
 
-  it('loads all base Cairo 1947 actors, locations, interactables, wayfinding, lifeMatrix, and dialogue pools from JSON', () => {
+  it('loads all base Cairo 1947 clean-slate actors, locations, interactables, wayfinding, and lifeMatrix from JSON', () => {
     const reg = getActiveContentRegistry();
     expect(Object.keys(reg.namedActorsById).length).toBeGreaterThanOrEqual(7);
+    expect(reg.namedActorsById['layla_mansour']).toBeDefined();
+    expect(reg.namedActorsById['farid_shawky']).toBeDefined();
+    expect(reg.namedActorsById['hanem_safiya']).toBeDefined();
+    expect(reg.namedActorsById['ostaz_kamal']).toBeDefined();
+    expect(reg.namedActorsById['sitt_neamat']).toBeDefined();
     expect(Object.keys(reg.locationsById).length).toBeGreaterThanOrEqual(7);
     expect(reg.staticInteractables.length).toBeGreaterThanOrEqual(22);
     expect(Object.keys(reg.wayfindingPlacesById).length).toBeGreaterThanOrEqual(11);
     expect(reg.offscreenBeats.length).toBeGreaterThanOrEqual(4);
-    expect(reg.dialoguePoolsByNpcId['nadia']).toBeDefined();
-    expect(reg.dialoguePoolsByNpcId['moallem_abdo']).toBeDefined();
     expect(getLocationDef('apartment')?.canFurnish).toBe(true);
     expect(resolveLocationSpawnPosition('staircase', 'apartment')).toEqual({
       x: 2.3,
@@ -46,7 +49,7 @@ describe('T-29.5 & T-29.6: Data-Driven ContentRegistry & Mod Overlays', () => {
     });
   });
 
-  it('allows a Mod JSON patch to add a brand-new NPC with schedule, life goals, and dialogue pool without TypeScript edits', () => {
+  it('allows a Mod JSON patch to add a brand-new NPC with schedule and life goals without needing a dialogue pool', () => {
     applyContentModPatches([
       {
         modId: 'mod_soliman_pasha_salon',
@@ -130,39 +133,16 @@ describe('T-29.5 & T-29.6: Data-Driven ContentRegistry & Mod Overlays', () => {
           {
             slot: 'night',
             location: 'street',
-            actors: ['monsieur_antoine_npc', 'amm_hassan'],
+            actors: ['monsieur_antoine_npc', 'farid_shawky'],
             summary: {
-              ar: 'مسيو أنطوان وعم حسن تبادلا أخبار صالونات وسط البلد.',
-              en: 'Monsieur Antoine and Amm Hassan traded downtown salon news.',
+              ar: 'مسيو أنطوان وفريد أفندي تبادلا أخبار صالونات وسط البلد.',
+              en: 'Monsieur Antoine and Farid Effendi traded downtown salon news.',
             },
             proposition: 'salon_gossip_shared',
             propositionValue: 'new_cologne_shipment',
             relationshipDelta: { familiarity: 2 },
           },
         ],
-        dialoguePools: {
-          monsieur_antoine_npc: {
-            speakerId: 'monsieur_antoine_npc',
-            entries: [
-              {
-                id: 'antoine_hello_01',
-                speaker: 'monsieur_antoine_npc',
-                act: 'greeting',
-                conditions: {
-                  locations: ['street'],
-                  timeSlots: ['morning'],
-                },
-                weights: { base: 10 },
-                cooldownDays: 0,
-                expression: 'smile_warm',
-                text: {
-                  ar: 'أهلاً بك في صالون سليمان باشا يا أفندي.',
-                  en: 'Welcome to Soliman Pasha Salon, Effendi.',
-                },
-              },
-            ],
-          },
-        },
       },
     ]);
 
@@ -223,6 +203,14 @@ describe('T-29.5 & T-29.6: Data-Driven ContentRegistry & Mod Overlays', () => {
       locked: false,
     });
     expect(gate.allowed).toBe(true);
+
+    // T-32: Brand-new Mod NPC talks directly via Composable Dialogue Engine with zero dialogue pool JSON!
+    useGameStore.getState().setLocation('street');
+    useGameStore.getState().talkToNpc('monsieur_antoine_npc');
+    expect(useGameStore.getState().activeDialogue?.layer).toBe('composed');
+    expect(useGameStore.getState().activeDialogue?.speakerId).toBe(
+      'monsieur_antoine_npc'
+    );
   });
 
   it('allows a Mod JSON patch to add a new Location and declarative Portal that interactWith dispatches dynamically', () => {
