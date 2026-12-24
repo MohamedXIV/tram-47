@@ -1,4 +1,6 @@
-# Tram 47 — 2.5D Art & Animation Pipeline (Decision D-11)
+# Tram 47 — 2.5D Art & Animation Pipeline (Decisions D-11 / D-12)
+
+> **Status Note (Phase 8):** Core rendering architecture (`ActorRigSpec` + decoupled `CharacterRenderer` & `PortraitRenderer`) is locked in `docs/05-PHASE8-ARCHITECTURE-AND-CHARACTER-SYSTEM.md`. Final **Art Style** and **Character Authoring Workflow** remain **OPEN** during active concept-art and prototype testing.
 
 ## Core Philosophy: 80% 2D Art + Low-Poly 3D Architectural Shell
 Under Tram 47's telephoto camera (`FOV 22°–28°`), visual beauty comes from **hand-painted 2D textures & PBR maps** rather than high polygon counts:
@@ -15,19 +17,29 @@ All assets are authored in **full color ("Color Master")** so the live Monochrom
 
 Implementation: `src/world/pbrShellMaterial.ts` (`createPaintedShellPBRMaterial`).
 
-## Character Animation Methods
+## Character Animation Methods (Behind Unified `ActorRigSpec`)
 
-### Method A/1 (Active Primary for In-World 2.5D Characters): Modular Paper-Doll Spritesheets
-Implemented in `src/world/modularCharacterRig.ts`:
-- **Layer 1 (`z = 0.00`):** Swappable **Body / Outfit spritesheet** (e.g., Effendi suit, galabeya, 1947 coat/dress) with shared `idle` / `walk` / `talk` rows.
-- **Layer 2 (`z = -0.01`):** Swappable **Head sprite** tracked to per-frame `neckAnchors: [{ dx, dy }]` so new NPCs do not require redrawing walk cycles.
-- **Layer 3 (`z = -0.02`):** Swappable **Hat / Scarf / Prop** (tarboosh, headscarf, glasses) with secondary spring sway.
+### Track A (In-World 2.5D Characters — `CharacterRenderer`)
+1. **Hybrid Modular Paper-Doll Spritesheets (Primary Baseline):**
+   - **Layer 1 (`z = 0.00`):** Swappable **Body / Outfit spritesheet** with color-mask tinting (`idle` / `walk` / `talk` rows).
+   - **Layer 2 (`z = -0.01`):** Swappable **Head & Hair sprites** tracked to per-frame `neckAnchors: [{ dx, dy }]`.
+   - **Layer 3 (`z = -0.02`):** Swappable **Hat / Scarf / Prop** (tarboosh, headscarf, glasses) with `SpringBone2D` sway.
+2. **`UXCentury/open-bone` (MIT — Open Experimentation):**
+   - Spine/Rive-class open-source 2D skeletal runtime with `skins`, `two-colour tint`, physics constraints, state machines, **video-to-skeleton tracking**, and spritesheet export.
+   - Candidate both as an **offline authoring/baking pipeline** for Track A spritesheets and as an optional live Canvas-texture backend.
 
-### Method B (Optional Candidate for Close-Up Dialogue Portraits): Inochi2D vs. Live2D
-- **Inochi2D:** 100% open-source (BSD-2-Clause, no free-tier caps), ideal philosophy, though Web/WASM runtime (`Inochi2D-rs`) is still maturing for full animation/physics.
-- **Live2D Cubism:** Mature TypeScript WebGL SDK and free commercial use for individuals/small enterprises (< ¥10M/year), but the FREE editor enforces strict caps (1 texture atlas max 2048px, 100 ArtMesh, 30 parameters/parts, 9×9 warp grid) and proprietary licensing terms for AI/expandable apps.
-- **Strategy:** Keep dialogue portraits behind a clean renderer boundary so either Method A animated 2D portraits or Method B (Inochi2D/Live2D) can be swapped in without touching game simulation.
+### Track B (Close-Up Dialogue Portraits — `PortraitRenderer`)
+1. **`RevStudio/Rev2D` (MIT — Primary Candidate):**
+   - Single-file `*.r2d.json` rig with warp deformers, physics, `lipsync`, React + WebGL2 editor, and **"Avatar from one illustration"** (turning a single 1947 portrait into a blinking, breathing, head-turning living bust).
+2. **Inochi2D / Live2D (Reference Alternatives):**
+   - Kept behind the `PortraitRenderer` boundary; `Rev2D` currently avoids both Live2D's free-tier caps/proprietary license and Inochi2D's early Web/WASM runtime maturity.
 
-## Secondary Animation Layer (Composable with Method A or B)
-- **Spring Bones (`src/world/springBone.ts` — Active):** Pure TypeScript 2D damped-harmonic `SpringBone2D` and `SpringChain2D`. Zero dependencies, deterministic, sub-millisecond cost — drives tarboosh tassels, scarves, head follow-through, and hanging café lamps.
-- **Rapier / Matter.js (Optional Future Add-On):** Reserved strictly for true rigid-body collisions (stacked props, bouncing objects, physics interactions) rather than cloth/hair sway, avoiding unnecessary WASM bundle weight for everyday secondary motion.
+## Secondary Animation & Physics Layer
+- **Spring Bones (`src/world/springBone.ts` — Active):** Pure TypeScript 2D damped-harmonic `SpringBone2D` and `SpringChain2D`. Zero dependencies, deterministic, sub-millisecond cost — drives tarboosh tassels, scarves, hair follow-through, and hanging café lamps.
+- **Rigid-Body Physics (Built-In Option):** Use **Babylon.js built-in Havok** if true rigid-body collisions or physical prop interactions are needed, avoiding external WASM physics dependencies like Rapier2D.
+
+## Open Art Style Candidates (Under Active Concept Art Review)
+1. **Vintage 1940s Gouache & Paper-Grain Cutout**
+2. **Classic Ligne Claire / Cairo Editorial Ink**
+3. **Atmospheric Noir Ink & Watercolor Wash**
+4. **Modern Stylized Hand-Painted 2.5D Diorama**
