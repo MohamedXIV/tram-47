@@ -22,15 +22,17 @@ describe('T-32 Unified ActorRigSpec (Player + NPCs)', () => {
   it('builds a valid unified ActorRigSpec for the Player with Rev2D portrait binding and tassel spring', () => {
     const visuals: ResolvedPlayerVisuals = {
       equippedBySlot: {
-        hairstyle: 'soliman_slick',
-        facial_hair: 'mustache_cairo_thin',
+        body: 'soliman_tailored_suit',
+        head: 'film_star_pomade',
+        hat: 'tarboosh_classic',
+        accessory: 'silver_cane',
       },
       bodyStyle: 'soliman_tailored',
-      headStyle: 'classic',
+      headStyle: 'film_star',
       hatStyle: 'tarboosh_classic',
       hasSilverCane: true,
       hasMonocle: true,
-      visualKey: 'soliman_tailored|classic|tarboosh_classic',
+      visualKey: 'soliman_tailored|film_star|tarboosh_classic|cane|monocle',
     };
 
     const rig = buildActorRigFromPlayer(visuals);

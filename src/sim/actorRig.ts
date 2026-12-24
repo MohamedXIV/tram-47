@@ -247,8 +247,16 @@ export function buildActorRigFromPlayer(
   visuals: ResolvedPlayerVisuals,
   overrides?: Partial<Pick<ActorRigSpec, 'worldHeightMeters' | 'inWorldBackend'>>
 ): ActorRigSpec {
-  const hatId =
-    visuals.hatStyle && visuals.hatStyle !== 'none' ? visuals.hatStyle : null;
+  const hatId = visuals.equippedBySlot.hat ?? visuals.hatStyle ?? null;
+  const hairId =
+    visuals.equippedBySlot.head ??
+    (visuals.headStyle === 'film_star'
+      ? 'parted_1947_film_star'
+      : 'parted_1947_neat');
+  const facialHairId =
+    visuals.headStyle === 'film_star'
+      ? 'mustache_cairo_thin'
+      : 'mustache_classic';
 
   return ActorRigSpecSchema.parse({
     actorId: 'player',
@@ -262,12 +270,12 @@ export function buildActorRigFromPlayer(
     inWorldBackend: overrides?.inWorldBackend ?? 'modular_spritesheet',
     slots: {
       headId: visuals.headStyle || 'classic',
-      hairId: visuals.equippedBySlot.hairstyle ?? 'parted_1947_neat',
-      facialHairId: visuals.equippedBySlot.facial_hair ?? 'mustache_cairo_thin',
+      hairId,
+      facialHairId,
       hatId,
       outfitTopId: null,
       outfitBottomId: null,
-      fullOutfitId: visuals.bodyStyle || 'effendi_suit',
+      fullOutfitId: visuals.equippedBySlot.body ?? visuals.bodyStyle ?? 'effendi_suit',
       eyewearId: visuals.hasMonocle ? 'brass_monocle' : null,
       handPropId: visuals.hasSilverCane ? 'silver_cane' : null,
     },
