@@ -27,7 +27,7 @@ describe('T-34: Strict Spatial Proximity, Auto-Close on Exit & Proactive Walk-Up
         playerLocation: 'street',
         playerPosition: useGameStore.getState().playerPosition,
         timeSlot: 'morning',
-      })
+      }).inRange
     ).toBe(false);
     expect(useGameStore.getState().talkToNpc('farid_shawky')).toBe(false);
     expect(useGameStore.getState().activeDialogue).toBeNull();
