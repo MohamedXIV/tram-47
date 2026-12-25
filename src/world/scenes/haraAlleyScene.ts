@@ -19,6 +19,7 @@ import {
 import type { ActorEntity } from '../../sim/cast';
 import type { ProactivePrompt } from '../../sim/proactiveInitiation';
 import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
+import { attachHaraDioramaAccents } from '../dioramaAccents';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
@@ -30,6 +31,13 @@ import {
   resolveSceneNpcInteractableFromMesh,
 } from '../sceneNpcSpawner';
 import { createPasserbyManager, resolvePasserbyIdFromMesh } from '../passerbyManager';
+import {
+  createCairoStoneTexture,
+  createCobblestoneTexture,
+  createMashrabiyaTexture,
+  createStripedAwningTexture,
+  createWarmPlasterTexture,
+} from '../textureFactory';
 import type { ManagedScene } from './streetScene';
 
 export interface HaraAlleyCallbacks {
@@ -59,8 +67,8 @@ function resolveHaraInteractableFromMesh(meshName: string): InteractableId | nul
 
 /**
  * Tier 1 / Act 1 Starting Scene: 1947 Cairo Hara Sha'biya (Working-Class Alley).
- * Features warm stone facades, mashrabiya wood balconies, Usta Hanafi's barbershop,
- * sidewalk ahwa, hanging lanterns, and the archway leading out to Tram 47 Avenue.
+ * Features tactile paper-diorama stone & plaster facades, carved mashrabiya wood balconies,
+ * Usta Hanafi's barbershop, sidewalk ahwa, hanging lanterns, and the archway to Tram 47 Avenue.
  */
 export function createHaraAlleyScene(
   engine: Engine,
@@ -95,19 +103,43 @@ export function createHaraAlleyScene(
   lanternLight.range = 12;
 
   const cobbleMat = new StandardMaterial('haraCobbleMat', scene);
-  cobbleMat.diffuseColor = new Color3(0.45, 0.41, 0.36);
+  const cobbleTex = createCobblestoneTexture(scene, 'haraCobbleTex');
+  cobbleTex.uScale = 5;
+  cobbleTex.vScale = 2;
+  cobbleMat.diffuseTexture = cobbleTex;
+  cobbleMat.specularColor = new Color3(0.08, 0.08, 0.08);
 
   const stoneMat = new StandardMaterial('haraStoneMat', scene);
-  stoneMat.diffuseColor = new Color3(0.73, 0.65, 0.52);
+  const stoneTex = createCairoStoneTexture(scene, 'haraStoneTex');
+  stoneTex.uScale = 1.6;
+  stoneTex.vScale = 2;
+  stoneMat.diffuseTexture = stoneTex;
+  stoneMat.specularColor = new Color3(0.06, 0.06, 0.06);
 
   const plasterMat = new StandardMaterial('haraPlasterMat', scene);
-  plasterMat.diffuseColor = new Color3(0.67, 0.56, 0.44);
+  const plasterTex = createWarmPlasterTexture(scene, 'haraPlasterTex', '#d7b58d');
+  plasterTex.uScale = 1.4;
+  plasterTex.vScale = 1.8;
+  plasterMat.diffuseTexture = plasterTex;
+  plasterMat.specularColor = new Color3(0.06, 0.06, 0.06);
+
+  const mashrabiyaMat = new StandardMaterial('haraMashrabiyaMat', scene);
+  mashrabiyaMat.diffuseTexture = createMashrabiyaTexture(scene, 'haraMashrabiyaTex');
+  mashrabiyaMat.specularColor = new Color3(0.05, 0.05, 0.05);
 
   const woodMat = new StandardMaterial('haraWoodMat', scene);
   woodMat.diffuseColor = new Color3(0.32, 0.21, 0.13);
 
   const barberAwningMat = new StandardMaterial('haraBarberAwningMat', scene);
-  barberAwningMat.diffuseColor = new Color3(0.56, 0.22, 0.19);
+  const awningTex = createStripedAwningTexture(
+    scene,
+    'haraBarberAwningTex',
+    '#8d2a2f',
+    '#ead39c'
+  );
+  awningTex.uScale = 2;
+  barberAwningMat.diffuseTexture = awningTex;
+  barberAwningMat.specularColor = new Color3(0.05, 0.05, 0.05);
 
   const lanternMat = new StandardMaterial('haraLanternMat', scene);
   lanternMat.emissiveColor = new Color3(0.98, 0.78, 0.42);
@@ -121,7 +153,7 @@ export function createHaraAlleyScene(
   ground.position = new Vector3(0, -0.1, 0.6);
   ground.material = cobbleMat;
 
-  // Traditional Old Cairo row houses with wooden mashrabiya balconies
+  // Traditional Old Cairo row houses with carved wooden mashrabiya balconies
   const houses = [
     { x: -4.2, w: 3.4, h: 5.2, mat: plasterMat },
     { x: -0.8, w: 3.6, h: 5.6, mat: stoneMat },
@@ -142,8 +174,11 @@ export function createHaraAlleyScene(
       scene
     );
     mashrabiya.position = new Vector3(h.x, 3.25, 1.55);
-    mashrabiya.material = woodMat;
+    mashrabiya.material = mashrabiyaMat;
   });
+
+  // Phase 9 (T-38): 2D Diorama Skyline, Shuttered Windows & Vintage Poster
+  attachHaraDioramaAccents(scene);
 
   // Hanging lantern string
   for (let i = -3; i <= 3; i++) {

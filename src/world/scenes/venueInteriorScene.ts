@@ -1,6 +1,5 @@
 import {
   Color3,
-  DynamicTexture,
   Engine,
   FreeCamera,
   HemisphericLight,
@@ -28,12 +27,17 @@ import type {
   Point2D,
   TimeSlot,
 } from '../../sim/types';
+import { attachVenueDioramaAccents } from '../dioramaAccents';
 import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
   type MonochromeController,
 } from '../monochromePostProcess';
 import { createGrounded2DCharacter } from '../spriteFactory';
+import {
+  createVintageTileTexture,
+  createWarmPlasterTexture,
+} from '../textureFactory';
 import type { ManagedScene } from './streetScene';
 
 export interface VenueInteriorCallbacks {
@@ -47,35 +51,16 @@ const VENUE_MAX_X = 2.4;
 const VENUE_MIN_Z = -1.1;
 const VENUE_MAX_Z = 1.4;
 
-function createCairoTileFloorTexture(scene: Scene): DynamicTexture {
-  const tex = new DynamicTexture(
-    'venueTileFloor',
-    { width: 512, height: 256 },
-    scene,
-    true
-  );
-  const ctx = tex.getContext();
-  const tile = 64;
-  for (let y = 0; y < 4; y++) {
-    for (let x = 0; x < 8; x++) {
-      ctx.fillStyle = (x + y) % 2 === 0 ? '#e3d9c6' : '#6b5e50';
-      ctx.fillRect(x * tile, y * tile, tile, tile);
-    }
-  }
-  tex.update();
-  return tex;
-}
-
 function parseHexColor(hex: string | undefined, fallback: Color3): Color3 {
   if (!hex || !/^#[0-9a-fA-F]{6}$/.test(hex)) return fallback;
   return Color3.FromHexString(hex);
 }
 
 /**
- * Phase 8 (T-33 — Diegetic Walk-In Venues):
- * Reusable, 100% data-driven 1947 Cairo interior scene for any `LocationDefinition`
- * with a `venueProfile` (Barbershops, Salons, Tailors, Haberdasheries — including
- * future venues created in Creation Studio).
+ * Phase 8–9 (T-33 & T-38 — Diegetic Walk-In Venues):
+ * Reusable, 100% data-driven 1947 Cairo interior scene with vintage geometric tile floors,
+ * tactile plaster walls, and framed Art Deco plaques for any `LocationDefinition`
+ * with a `venueProfile` (Barbershops, Salons, Tailors, and Creation Studio venues).
  */
 export function createVenueInteriorScene(
   engine: Engine,
@@ -136,10 +121,15 @@ export function createVenueInteriorScene(
   lampLight.range = 10;
 
   const wallMat = new StandardMaterial('venueWallMat', scene);
-  wallMat.diffuseColor = parseHexColor(
-    venueProfile?.wallTone,
-    new Color3(0.84, 0.78, 0.68)
+  const wallTex = createWarmPlasterTexture(
+    scene,
+    'venueWallPlasterTex',
+    venueProfile?.wallTone ?? '#e4d6be'
   );
+  wallTex.uScale = 2;
+  wallTex.vScale = 1.2;
+  wallMat.diffuseTexture = wallTex;
+  wallMat.specularColor = new Color3(0.06, 0.06, 0.06);
 
   const accentMat = new StandardMaterial('venueAccentMat', scene);
   accentMat.diffuseColor = parseHexColor(
@@ -164,8 +154,16 @@ export function createVenueInteriorScene(
   );
   floor.position = new Vector3(0, -0.1, 0.35);
   const floorMat = new StandardMaterial('venueFloorMat', scene);
-  floorMat.diffuseTexture = createCairoTileFloorTexture(scene);
-  floorMat.specularColor = new Color3(0.15, 0.15, 0.15);
+  const tileTex = createVintageTileTexture(
+    scene,
+    'venueVintageTileTex',
+    '#e4dac6',
+    isTailor ? '#453b34' : '#3d5154'
+  );
+  tileTex.uScale = 3.5;
+  tileTex.vScale = 2.4;
+  floorMat.diffuseTexture = tileTex;
+  floorMat.specularColor = new Color3(0.14, 0.14, 0.14);
   floor.material = floorMat;
 
   const backWall = MeshBuilder.CreateBox(
@@ -183,6 +181,9 @@ export function createVenueInteriorScene(
   );
   wainscot.position = new Vector3(0, 0.52, 2.38);
   wainscot.material = woodMat;
+
+  // Phase 9 (T-38): Framed 1947 Cairo Art Deco wall plaques
+  attachVenueDioramaAccents(scene, isTailor);
 
   // Decorative brass hanging lamp
   const lampShade = MeshBuilder.CreateSphere(
