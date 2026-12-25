@@ -5,6 +5,7 @@ import { useGameStore } from './store/gameStore';
 import { BarberAndTailorModal } from './ui/BarberAndTailorModal';
 import { CanvasViewport } from './ui/CanvasViewport';
 import { CharacterCreationModal } from './ui/CharacterCreationModal';
+import { CreationStudioModal } from './ui/CreationStudioModal';
 import { DialogueOverlay } from './ui/DialogueOverlay';
 import { FurnitureShopModal } from './ui/FurnitureShopModal';
 import { Hud } from './ui/Hud';
@@ -42,6 +43,7 @@ export function App() {
       <Hud controller={controller} />
       <StatusNoticeBar />
       <MainMenuOverlay />
+      <CreationStudioModal />
       <DialogueOverlay />
       <NewspaperOverlay />
       <OfficeDeskOverlay />

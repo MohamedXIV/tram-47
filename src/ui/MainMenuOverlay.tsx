@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   FolderOpen,
   Globe,
+  Hammer,
   Palette,
   Play,
   PlusCircle,
@@ -22,11 +23,13 @@ export function MainMenuOverlay() {
     playerName,
     day,
     piasters,
+    creationStudioPack,
     closeMainMenu,
     startNewGame,
     restoreSimulationState,
     openSaves,
     openSettings,
+    openCreationStudio,
     toggleLanguage,
     toggleVisualMode,
   } = useGameStore();
@@ -75,6 +78,12 @@ export function MainMenuOverlay() {
   const m = strings[language].mainMenu;
   const canResumeSession = hasCompletedOnboarding;
   const canContinueSave = !canResumeSession && Boolean(latestSave?.state);
+  const studioCount =
+    creationStudioPack.namedActors.length +
+    creationStudioPack.locations.length +
+    creationStudioPack.interactables.length +
+    creationStudioPack.openings.length +
+    creationStudioPack.ambientRumors.length;
 
   const handleContinue = () => {
     if (canResumeSession) {
@@ -157,6 +166,28 @@ export function MainMenuOverlay() {
                   : latestSave
                     ? m.savesReady
                     : m.noSavesYet}
+              </span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="main-menu-btn main-menu-btn-secondary"
+            onClick={openCreationStudio}
+          >
+            <Hammer size={18} />
+            <div className="main-menu-btn-copy">
+              <strong>
+                {isAr ? 'استوديو البناء (Creation Studio)' : 'Creation Studio'}
+              </strong>
+              <span>
+                {studioCount > 0
+                  ? isAr
+                    ? `${studioCount} عنصر مفعّل حالياً · شخصيات، محلات، حوارات، إشاعات`
+                    : `${studioCount} active custom entries · NPCs, venues, dialogue & rumors`
+                  : isAr
+                    ? 'اصنع شخصيات ومحلات وحوارات وإشاعات جديدة في القاهرة ١٩٤٧'
+                    : 'Build custom 1947 Cairo NPCs, walk-in venues, portals & rumors'}
               </span>
             </div>
           </button>
