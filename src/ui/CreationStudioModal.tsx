@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import {
   DoorOpen,
   Download,
@@ -135,7 +135,7 @@ export function CreationStudioModal() {
 
   const isAr = language === 'ar';
 
-  const handleAddActor = (e: React.FormEvent) => {
+  const handleAddActor = (e: FormEvent) => {
     e.preventDefault();
     const id = slugifyId(actorId || actorNameEn || actorNameAr, 'studio_npc');
     const nameAr = actorNameAr.trim() || id;
@@ -213,7 +213,7 @@ export function CreationStudioModal() {
     setActorRoleEn('');
   };
 
-  const handleAddLocation = (e: React.FormEvent) => {
+  const handleAddLocation = (e: FormEvent) => {
     e.preventDefault();
     const id = slugifyId(
       locId || locNameEn || locNameAr,
@@ -298,7 +298,7 @@ export function CreationStudioModal() {
     setLocNameEn('');
   };
 
-  const handleAddPortal = (e: React.FormEvent) => {
+  const handleAddPortal = (e: FormEvent) => {
     e.preventDefault();
     const id = slugifyId(portalId || `door_${portalFrom}_to_${portalTarget}`, 'door');
     const x = Number.isFinite(Number(portalX)) ? Number(portalX) : 5.5;
@@ -323,7 +323,7 @@ export function CreationStudioModal() {
     setPortalLabelEn('');
   };
 
-  const handleAddClause = (e: React.FormEvent) => {
+  const handleAddClause = (e: FormEvent) => {
     e.preventDefault();
     if (!clauseAr.trim() && !clauseEn.trim()) return;
     const id = slugifyId(clauseId || 'studio_open', 'studio_open');
@@ -351,7 +351,7 @@ export function CreationStudioModal() {
     setClauseEn('');
   };
 
-  const handleAddRumor = (e: React.FormEvent) => {
+  const handleAddRumor = (e: FormEvent) => {
     e.preventDefault();
     if (!rumorAr.trim() && !rumorEn.trim()) return;
     const id = slugifyId(rumorId || 'studio_rumor', 'studio_rumor');

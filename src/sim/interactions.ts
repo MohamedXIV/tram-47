@@ -122,12 +122,12 @@ export function isNpcWithinProximity(params: {
       npcPosition,
     };
   }
-  const dist = distance2D(params.playerPosition, npcPosition);
+  const distance = distance2D(params.playerPosition, npcPosition);
   const effectiveRadius =
     placement.interactionRadius * (params.radiusMultiplier ?? 1);
   return {
-    inRange: dist <= effectiveRadius,
-    distance: dist,
+    inRange: distance <= effectiveRadius,
+    distance,
     interactionRadius: placement.interactionRadius,
     npcLocation: placement.location,
     npcPosition,
@@ -135,94 +135,91 @@ export function isNpcWithinProximity(params: {
 }
 
 /**
- * Computes the target world point where an approaching NPC stops right in front
- * of the player (within `interactionRadius * PROACTIVE_ARRIVAL_STOP_FACTOR`).
+ * Phase 8 (T-34): Auto-closes an active in-person dialogue if the player
+ * leaves the speaker's proximity radius (phone calls bypass spatial distance).
  */
-export function computeProactiveApproachStopPoint(
-  npcStart: Point2D,
-  playerPos: Point2D,
-  interactionRadius: number
-): Point2D {
-  const dx = npcStart.x - playerPos.x;
-  const dz = npcStart.z - playerPos.z;
-  const dist = Math.hypot(dx, dz);
-  const desiredGap = Math.max(
-    0.75,
-    interactionRadius * PROACTIVE_ARRIVAL_STOP_FACTOR
-  );
-  if (dist <= desiredGap || dist < 0.001) {
-    return { ...npcStart };
+export function shouldAutoCloseActiveDialogue(params: {
+  activeDialogue: ActiveDialogue | null;
+  playerLocation: LocationId;
+  playerPosition: Point2D;
+  timeSlot: TimeSlot;
+  npcPositionOverride?: Point2D;
+  graceMultiplier?: number;
+}): boolean {
+  const dlg = params.activeDialogue;
+  if (!dlg) return false;
+  if (dlg.channel === 'phone') return false;
+  if (dlg.speakerActor) {
+    if (!params.npcPositionOverride) return false;
+    return (
+      distance2D(params.playerPosition, params.npcPositionOverride) >
+      2.4 * (params.graceMultiplier ?? DIALOGUE_EXIT_HYSTERESIS_FACTOR)
+    );
   }
-  const ux = dx / dist;
-  const uz = dz / dist;
-  return {
-    x: playerPos.x + ux * desiredGap,
-    z: playerPos.z + uz * desiredGap,
-  };
+  const check = isNpcWithinProximity({
+    npcId: dlg.speakerId as NpcId,
+    playerLocation: params.playerLocation,
+    playerPosition: params.playerPosition,
+    timeSlot: params.timeSlot,
+    npcPositionOverride: params.npcPositionOverride ?? dlg.npcPositionOverride,
+    radiusMultiplier: params.graceMultiplier ?? DIALOGUE_EXIT_HYSTERESIS_FACTOR,
+  });
+  return !check.inRange;
+}
+
+function resolveDynamicPosition(
+  item: InteractableDefinition,
+  furniture?: readonly FurnitureItem[]
+): InteractableDefinition {
+  if (item.dynamicPositionFurnitureId && furniture) {
+    const piece = furniture.find(
+      (f) => f.id === item.dynamicPositionFurnitureId
+    );
+    if (piece) {
+      return {
+        ...item,
+        position: { x: piece.x, z: piece.z },
+      };
+    }
+  }
+  return item;
+}
+
+function isKnownNpcId(id: string): boolean {
+  const registry = getActiveContentRegistry();
+  return Boolean(registry.namedActorsById[id]?.schedule);
 }
 
 /**
- * Advances a 2D point toward a target point at `speed` units/sec for `dt` seconds.
+ * Store Truth; Derive Semantics:
+ * Resolves live interactables for a location purely from ContentRegistry
+ * (static interactables + scheduled NPCs + furniture-linked positions).
  */
-export function stepPointToward(
-  current: Point2D,
-  target: Point2D,
-  speed: number,
-  dt: number
-): { position: Point2D; arrived: boolean } {
-  const dx = target.x - current.x;
-  const dz = target.z - current.z;
-  const dist = Math.hypot(dx, dz);
-  const maxStep = Math.max(0, speed * dt);
-  if (dist <= maxStep || dist <= 0.04) {
-    return { position: { ...target }, arrived: true };
-  }
-  const ratio = maxStep / dist;
-  return {
-    position: {
-      x: current.x + dx * ratio,
-      z: current.z + dz * ratio,
-    },
-    arrived: false,
-  };
-}
-
 export function getInteractablesForLocation(
   location: LocationId,
   furniture?: readonly FurnitureItem[],
   timeSlot: TimeSlot = 'morning'
 ): InteractableDefinition[] {
   const registry = getActiveContentRegistry();
-  const base = registry.staticInteractables
+  const statics = registry.staticInteractables
     .filter((item) => item.location === location)
-    .map((item) => {
-      if (item.dynamicPositionFurnitureId && furniture) {
-        const furn = furniture.find(
-          (f) => f.id === item.dynamicPositionFurnitureId
-        );
-        if (furn) {
-          return {
-            ...item,
-            position: { x: furn.x, z: furn.z },
-          };
-        }
-      }
-      return item;
-    });
+    .map((item) => resolveDynamicPosition(item, furniture));
 
-  // Dynamic NPC presence from data-driven schedules (content/npcs/cairo_cast.json + mods)
-  const npcsHere = getNpcsInLocation(location, timeSlot).map((presence) => ({
-    id: `npc_${presence.npcId}`,
-    location: presence.location,
-    kind: 'npc' as const,
-    position: presence.position,
-    interactionRadius: presence.interactionRadius,
-    supportedChannels: ['in_person'] as InteractionChannel[],
-    action: { type: 'talk_npc' as const, npcId: presence.npcId },
+  const npcs: InteractableDefinition[] = getNpcsInLocation(
+    location,
+    timeSlot
+  ).map((placement) => ({
+    id: placement.npcId,
+    location: placement.location,
+    kind: 'npc',
     iconKey: 'message',
+    position: placement.position,
+    interactionRadius: placement.interactionRadius,
+    supportedChannels: ['in_person'],
+    action: { type: 'talk_npc', npcId: placement.npcId },
   }));
 
-  return [...base, ...npcsHere];
+  return [...statics, ...npcs];
 }
 
 export function getInteractableById(
@@ -230,122 +227,116 @@ export function getInteractableById(
   furniture?: readonly FurnitureItem[],
   timeSlot: TimeSlot = 'morning'
 ): InteractableDefinition | undefined {
-  const registry = getActiveContentRegistry();
-  const foundStatic = registry.staticInteractablesById[id];
-  if (foundStatic) {
-    if (foundStatic.dynamicPositionFurnitureId && furniture) {
-      const furn = furniture.find(
-        (f) => f.id === foundStatic.dynamicPositionFurnitureId
-      );
-      if (furn) {
-        return {
-          ...foundStatic,
-          position: { x: furn.x, z: furn.z },
-        };
-      }
-    }
-    return foundStatic;
+  if (isKnownNpcId(id)) {
+    const placement = getNpcPresenceAtTime(id as NpcId, timeSlot);
+    if (!placement) return undefined;
+    return {
+      id,
+      location: placement.location,
+      kind: 'npc',
+      iconKey: 'message',
+      position: placement.position,
+      interactionRadius: placement.interactionRadius,
+      supportedChannels: ['in_person'],
+      action: { type: 'talk_npc', npcId: id },
+    };
   }
 
-  // Dynamic NPC interactable lookup (`npc_<npcId>`)
-  if (id.startsWith('npc_')) {
-    const npcId = id.slice(4);
-    const presence = getNpcPresenceAtTime(npcId, timeSlot);
-    if (presence) {
-      return {
-        id,
-        location: presence.location,
-        kind: 'npc',
-        position: presence.position,
-        interactionRadius: presence.interactionRadius,
-        supportedChannels: ['in_person'],
-        action: { type: 'talk_npc', npcId },
-        iconKey: 'message',
-      };
-    }
-  }
+  const base = getActiveContentRegistry().staticInteractablesById[id];
+  if (!base) return undefined;
+  return resolveDynamicPosition(base, furniture);
+}
 
-  return undefined;
+export function isWithinInteractionRange(
+  playerPosition: Point2D,
+  target: InteractableDefinition
+): boolean {
+  return distance2D(playerPosition, target.position) <= target.interactionRadius;
 }
 
 export function findNearestInteractable(
   location: LocationId,
-  playerPos: Point2D,
+  playerPosition: Point2D,
   furniture?: readonly FurnitureItem[],
   timeSlot: TimeSlot = 'morning'
 ): InteractableDefinition | null {
   const candidates = getInteractablesForLocation(location, furniture, timeSlot);
-  let best: InteractableDefinition | null = null;
-  let bestDist = Number.POSITIVE_INFINITY;
+  let nearest: InteractableDefinition | null = null;
+  let nearestDist = Number.POSITIVE_INFINITY;
 
   for (const item of candidates) {
-    const d = distance2D(playerPos, item.position);
-    if (d <= item.interactionRadius && d < bestDist) {
-      best = item;
-      bestDist = d;
+    const dist = distance2D(playerPosition, item.position);
+    if (dist <= item.interactionRadius && dist < nearestDist) {
+      nearest = item;
+      nearestDist = dist;
     }
   }
 
-  return best;
+  return nearest;
 }
 
-export interface InteractionValidationResult {
-  allowed: boolean;
-  reason?:
-    | 'not_found'
-    | 'wrong_location'
-    | 'channel_unsupported'
-    | 'out_of_range';
-  distance?: number;
-  interactable?: InteractableDefinition;
-}
+export type InteractionDenialReason =
+  | 'unknown_interactable'
+  | 'not_present'
+  | 'session_locked'
+  | 'wrong_location'
+  | 'out_of_range'
+  | 'channel_unsupported';
 
-export function validateInteraction(params: {
+export type InteractionGateResult =
+  | { allowed: true; interactable: InteractableDefinition }
+  | { allowed: false; reason: InteractionDenialReason };
+
+export interface EvaluateInteractionGateParams {
   interactableId: InteractableId;
   playerLocation: LocationId;
   playerPosition: Point2D;
-  channel: InteractionChannel;
-  furniture?: readonly FurnitureItem[];
   timeSlot?: TimeSlot;
-}): InteractionValidationResult {
-  const def = getInteractableById(
+  channel?: InteractionChannel;
+  locked: boolean;
+  allowActiveDialogueContinuation?: boolean;
+  activeDialogueSpeakerId?: string | null;
+  furniture?: readonly FurnitureItem[];
+}
+
+export function evaluateInteractionGate(
+  params: EvaluateInteractionGateParams
+): InteractionGateResult {
+  const slot: TimeSlot = params.timeSlot ?? 'morning';
+  const interactable = getInteractableById(
     params.interactableId,
     params.furniture,
-    params.timeSlot ?? 'morning'
+    slot
   );
-  if (!def) {
-    return { allowed: false, reason: 'not_found' };
-  }
 
-  if (!def.supportedChannels.includes(params.channel)) {
-    return {
-      allowed: false,
-      reason: 'channel_unsupported',
-      interactable: def,
-    };
-  }
-
-  if (params.channel === 'in_person') {
-    if (def.location !== params.playerLocation) {
-      return {
-        allowed: false,
-        reason: 'wrong_location',
-        interactable: def,
-      };
+  if (!interactable) {
+    if (isKnownNpcId(params.interactableId)) {
+      return { allowed: false, reason: 'not_present' };
     }
-
-    const dist = distance2D(params.playerPosition, def.position);
-    if (dist > def.interactionRadius) {
-      return {
-        allowed: false,
-        reason: 'out_of_range',
-        distance: dist,
-        interactable: def,
-      };
-    }
-
-    return { allowed: true, distance: dist, interactable: def };
+    return { allowed: false, reason: 'unknown_interactable' };
   }
 
-  return { allowed: true, interactable: def };
+  const continuingSameSpeaker =
+    Boolean(params.allowActiveDialogueContinuation) &&
+    params.activeDialogueSpeakerId === params.interactableId;
+
+  if (params.locked && !continuingSameSpeaker) {
+    return { allowed: false, reason: 'session_locked' };
+  }
+
+  const channel: InteractionChannel = params.channel ?? 'in_person';
+  if (!interactable.supportedChannels.includes(channel)) {
+    return { allowed: false, reason: 'channel_unsupported' };
+  }
+
+  if (channel === 'in_person') {
+    if (interactable.location !== params.playerLocation) {
+      return { allowed: false, reason: 'wrong_location' };
+    }
+    if (!isWithinInteractionRange(params.playerPosition, interactable)) {
+      return { allowed: false, reason: 'out_of_range' };
+    }
+  }
+
+  return { allowed: true, interactable };
 }
