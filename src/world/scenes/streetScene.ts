@@ -20,6 +20,7 @@ import {
 import type { ActorEntity } from '../../sim/cast';
 import type { ProactivePrompt } from '../../sim/proactiveInitiation';
 import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
+import { attachStreetDioramaAccents } from '../dioramaAccents';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
@@ -31,7 +32,13 @@ import {
   resolveSceneNpcInteractableFromMesh,
 } from '../sceneNpcSpawner';
 import { createPasserbyManager, resolvePasserbyIdFromMesh } from '../passerbyManager';
-import { createCairoStoneTexture } from '../textureFactory';
+import {
+  createCairoStoneTexture,
+  createCobblestoneTexture,
+  createSidewalkFlagstoneTexture,
+  createStripedAwningTexture,
+  createWarmPlasterTexture,
+} from '../textureFactory';
 
 export interface StreetSceneCallbacks {
   onInteract: (id: InteractableId, position: Point2D) => void;
@@ -115,11 +122,18 @@ export function createStreetScene(
   dirLight.diffuse = startProfile.dirDiffuse.clone();
 
   const stoneMat = new StandardMaterial('stoneMat', scene);
-  stoneMat.diffuseTexture = createCairoStoneTexture(scene, 'streetCairoStone');
+  const stoneTex = createCairoStoneTexture(scene, 'streetCairoStone');
+  stoneTex.uScale = 2.5;
+  stoneTex.vScale = 1.8;
+  stoneMat.diffuseTexture = stoneTex;
   stoneMat.specularColor = new Color3(0.08, 0.08, 0.08);
 
   const warmPlasterMat = new StandardMaterial('warmPlaster', scene);
-  warmPlasterMat.diffuseColor = new Color3(0.76, 0.66, 0.52);
+  const plasterTex = createWarmPlasterTexture(scene, 'streetWarmPlaster');
+  plasterTex.uScale = 2.2;
+  plasterTex.vScale = 1.8;
+  warmPlasterMat.diffuseTexture = plasterTex;
+  warmPlasterMat.specularColor = new Color3(0.06, 0.06, 0.06);
 
   const darkTrimMat = new StandardMaterial('darkTrim', scene);
   darkTrimMat.diffuseColor = new Color3(0.24, 0.19, 0.16);
@@ -130,6 +144,17 @@ export function createStreetScene(
   const tramSignMat = new StandardMaterial('tramSignMat', scene);
   tramSignMat.diffuseColor = new Color3(0.16, 0.36, 0.28);
 
+  const emeraldAwningMat = new StandardMaterial('emeraldAwningMat', scene);
+  const emeraldAwningTex = createStripedAwningTexture(
+    scene,
+    'streetEmeraldAwningTex',
+    '#24594c',
+    '#efe2c4'
+  );
+  emeraldAwningTex.uScale = 2;
+  emeraldAwningMat.diffuseTexture = emeraldAwningTex;
+  emeraldAwningMat.specularColor = new Color3(0.05, 0.05, 0.05);
+
   const newsprintMat = new StandardMaterial('streetNewsprintMat', scene);
   newsprintMat.diffuseColor = new Color3(0.92, 0.87, 0.76);
 
@@ -138,10 +163,18 @@ export function createStreetScene(
   windowGlowMat.emissiveColor = startProfile.windowEmissive.clone();
 
   const sidewalkMat = new StandardMaterial('sidewalkMat', scene);
-  sidewalkMat.diffuseColor = new Color3(0.46, 0.43, 0.39);
+  const sidewalkTex = createSidewalkFlagstoneTexture(scene, 'streetSidewalkTex');
+  sidewalkTex.uScale = 10;
+  sidewalkTex.vScale = 1.2;
+  sidewalkMat.diffuseTexture = sidewalkTex;
+  sidewalkMat.specularColor = new Color3(0.06, 0.06, 0.06);
 
   const roadMat = new StandardMaterial('roadMat', scene);
-  roadMat.diffuseColor = new Color3(0.22, 0.22, 0.24);
+  const cobbleTex = createCobblestoneTexture(scene, 'streetCobbleTex');
+  cobbleTex.uScale = 12;
+  cobbleTex.vScale = 2.4;
+  roadMat.diffuseTexture = cobbleTex;
+  roadMat.specularColor = new Color3(0.08, 0.08, 0.08);
 
   // Layer 2: Playable Sidewalk
   const sidewalk = MeshBuilder.CreateBox(
@@ -277,7 +310,7 @@ export function createStreetScene(
   );
   streetBarberAwning.position = new Vector3(1.0, 2.58, 1.68);
   streetBarberAwning.rotation.x = 0.22;
-  streetBarberAwning.material = tramSignMat;
+  streetBarberAwning.material = emeraldAwningMat;
 
   const streetBarberSign = MeshBuilder.CreateBox(
     'street_barber_door_sign',
@@ -326,7 +359,15 @@ export function createStreetScene(
   newsStack.material = newsprintMat;
 
   const awningMat = new StandardMaterial('awningMat', scene);
-  awningMat.diffuseColor = new Color3(0.55, 0.2, 0.22);
+  const burgundyAwningTex = createStripedAwningTexture(
+    scene,
+    'streetBurgundyAwningTex',
+    '#8d2a2f',
+    '#ead39c'
+  );
+  burgundyAwningTex.uScale = 2;
+  awningMat.diffuseTexture = burgundyAwningTex;
+  awningMat.specularColor = new Color3(0.05, 0.05, 0.05);
 
   const newsRoof = MeshBuilder.CreateBox(
     'newspaper_stand_roof',
@@ -423,7 +464,7 @@ export function createStreetScene(
   );
   shopfrontAwning.position = new Vector3(10.0, 2.72, 1.62);
   shopfrontAwning.rotation.x = 0.24;
-  shopfrontAwning.material = tramSignMat;
+  shopfrontAwning.material = emeraldAwningMat;
 
   const shopfrontDoor = MeshBuilder.CreateBox(
     'neighborhood_shopfront_door',
@@ -469,6 +510,9 @@ export function createStreetScene(
     lamp.range = 8.5;
     streetLamps.push(lamp);
   });
+
+  // Phase 9 (T-37): 2D Paper-Diorama Skyline, Shuttered Windows & Vintage Posters
+  attachStreetDioramaAccents(scene);
 
   // Layer 4 & 5: Distant Atmospheric Cairo Skyline Silhouettes
   const farMat = new StandardMaterial('farMat', scene);
