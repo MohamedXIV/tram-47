@@ -2,6 +2,10 @@ import { create } from 'zustand';
 import { cairoSoundscape } from '../audio/soundscape';
 import { loadByokSettings } from '../narrative/byokRealizer';
 import { getRumorCatalog } from '../sim/contentRegistry';
+import {
+  applyStudioPackToRegistry,
+  loadStoredStudioPack,
+} from '../sim/creationStudio';
 import { RENT_CYCLE_DAYS, STARTING_PIASTERS } from '../sim/economy';
 import { SPAWN_POSITIONS } from '../sim/interactions';
 import { createInitialKnowledgeLedger } from '../sim/knowledge';
@@ -39,6 +43,9 @@ export {
   wardrobeAndBarbersCatalog,
   type GameStoreState,
 } from './storeShared';
+
+const initialStudioPack = loadStoredStudioPack();
+applyStudioPackToRegistry(initialStudioPack);
 
 export const useGameStore = create<GameStoreState>((set, get) => ({
   language: 'ar',
@@ -94,6 +101,8 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   ),
   activeDialogue: null,
   mainMenuOpen: false,
+  creationStudioOpen: false,
+  creationStudioPack: initialStudioPack,
   barberSalonOpen: false,
   activeSalonVenueId: null,
   newspaperOpen: false,

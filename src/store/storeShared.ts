@@ -1,4 +1,5 @@
 import { getActiveContentRegistry } from '../sim/contentRegistry';
+import type { CreationStudioPack } from '../sim/creationStudio';
 import storyletsRaw from '../../content/dialogue/storylets/neighborhood_storylets.json';
 import furnitureShopRaw from '../../content/items/furniture_shop.json';
 import officeContentRaw from '../../content/jobs/office_dossiers.json';
@@ -356,6 +357,8 @@ export interface GameStoreState {
   currentBarberId: string | null;
   activeDialogue: ActiveDialogue | null;
   mainMenuOpen: boolean;
+  creationStudioOpen: boolean;
+  creationStudioPack: CreationStudioPack;
   barberSalonOpen: boolean;
   activeSalonVenueId: LocationId | null;
   newspaperOpen: boolean;
@@ -419,6 +422,15 @@ export interface GameStoreState {
   closeRankSheet: () => void;
   openMainMenu: () => void;
   closeMainMenu: () => void;
+  openCreationStudio: () => void;
+  closeCreationStudio: () => void;
+  saveCreationStudioPack: (pack: CreationStudioPack) => void;
+  importCreationStudioJson: (rawJson: string) => {
+    ok: boolean;
+    error?: string;
+  };
+  loadSampleCreationStudioPack: () => void;
+  resetCreationStudioPack: () => void;
   openBarberSalon: (venueId?: LocationId) => boolean;
   closeBarberSalon: () => void;
   buyClothing: (itemId: string) => boolean;

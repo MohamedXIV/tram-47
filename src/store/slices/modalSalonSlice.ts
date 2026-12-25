@@ -8,6 +8,15 @@ import {
   getRumorCatalog,
 } from '../../sim/contentRegistry';
 import {
+  applyStudioPackToRegistry,
+  clearStoredStudioPack,
+  createEmptyStudioPack,
+  parseStudioPackJson,
+  SAMPLE_STUDIO_EXPANSION_PACK,
+  saveStoredStudioPack,
+  type CreationStudioPack,
+} from '../../sim/creationStudio';
+import {
   advancePlaceStage,
   getJobOfficePlaceId,
   getPlaceStage,
@@ -20,7 +29,7 @@ import {
   deriveOfficeShiftBonus,
   type ActorRuleProfile,
 } from '../../sim/rules';
-import { seedRumorFromEvent } from '../../sim/rumors';
+import { createInitialRumors, seedRumorFromEvent } from '../../sim/rumors';
 import {
   discoverFamousBarbersFromNewspaper,
   isBarberAtVenue,
@@ -37,6 +46,16 @@ import {
   type StoreGet,
   type StoreSet,
 } from '../storeShared';
+
+function mergeCatalogRumorsIntoState(
+  existing: GameStoreState['rumors'],
+  day: number
+): GameStoreState['rumors'] {
+  const catalogRumors = createInitialRumors(getRumorCatalog(), day);
+  const existingIds = new Set(existing.map((r) => r.id));
+  const additions = catalogRumors.filter((r) => !existingIds.has(r.id));
+  return additions.length > 0 ? [...existing, ...additions] : existing;
+}
 
 export function createModalSalonActions(
   set: StoreSet,
@@ -63,6 +82,12 @@ export function createModalSalonActions(
   | 'closeRankSheet'
   | 'openMainMenu'
   | 'closeMainMenu'
+  | 'openCreationStudio'
+  | 'closeCreationStudio'
+  | 'saveCreationStudioPack'
+  | 'importCreationStudioJson'
+  | 'loadSampleCreationStudioPack'
+  | 'resetCreationStudioPack'
   | 'openBarberSalon'
   | 'closeBarberSalon'
   | 'buyClothing'
@@ -70,6 +95,23 @@ export function createModalSalonActions(
   | 'discoverBarber'
   | 'updateByokSettings'
 > {
+  const applyAndCommitStudioPack = (
+    nextPack: CreationStudioPack,
+    noticeText: { ar: string; en: string }
+  ) => {
+    saveStoredStudioPack(nextPack);
+    applyStudioPackToRegistry(nextPack);
+    set((state) => ({
+      creationStudioPack: nextPack,
+      rumors: mergeCatalogRumorsIntoState(state.rumors, state.day),
+      statusNotice: {
+        id: storeSeq.notice++,
+        text: noticeText[state.language],
+        tone: 'success',
+      },
+    }));
+  };
+
   return {
     openNewspaper: () => {
       cairoSoundscape.playPaperRustle();
@@ -92,6 +134,7 @@ export function createModalSalonActions(
         return {
           newspaperOpen: true,
           mainMenuOpen: false,
+          creationStudioOpen: false,
           barberSalonOpen: false,
           activeSalonVenueId: null,
           officeOpen: false,
@@ -157,6 +200,7 @@ export function createModalSalonActions(
       cairoSoundscape.playTramBell();
       set({
         officeOpen: true,
+        creationStudioOpen: false,
         newspaperOpen: false,
         shopOpen: false,
         shopfrontOpen: false,
@@ -244,6 +288,7 @@ export function createModalSalonActions(
     openShop: () =>
       set({
         shopOpen: true,
+        creationStudioOpen: false,
         shopfrontOpen: false,
         newspaperOpen: false,
         officeOpen: false,
@@ -312,6 +357,7 @@ export function createModalSalonActions(
     openShopfront: () =>
       set({
         shopfrontOpen: true,
+        creationStudioOpen: false,
         shopOpen: false,
         newspaperOpen: false,
         officeOpen: false,
@@ -327,6 +373,7 @@ export function createModalSalonActions(
     openSaves: () =>
       set({
         savesOpen: true,
+        creationStudioOpen: false,
         newspaperOpen: false,
         officeOpen: false,
         shopOpen: false,
@@ -341,6 +388,7 @@ export function createModalSalonActions(
     openSettings: () =>
       set({
         settingsOpen: true,
+        creationStudioOpen: false,
         savesOpen: false,
         newspaperOpen: false,
         officeOpen: false,
@@ -370,6 +418,7 @@ export function createModalSalonActions(
       set({
         characterCreationOpen: true,
         mainMenuOpen: false,
+        creationStudioOpen: false,
         barberSalonOpen: false,
         activeSalonVenueId: null,
         rankSheetOpen: false,
@@ -390,6 +439,7 @@ export function createModalSalonActions(
       set({
         rankSheetOpen: true,
         mainMenuOpen: false,
+        creationStudioOpen: false,
         barberSalonOpen: false,
         activeSalonVenueId: null,
         characterCreationOpen: false,
@@ -408,6 +458,7 @@ export function createModalSalonActions(
     openMainMenu: () =>
       set({
         mainMenuOpen: true,
+        creationStudioOpen: false,
         barberSalonOpen: false,
         activeSalonVenueId: null,
         rankSheetOpen: false,
@@ -423,6 +474,74 @@ export function createModalSalonActions(
       }),
 
     closeMainMenu: () => set({ mainMenuOpen: false }),
+
+    openCreationStudio: () =>
+      set({
+        creationStudioOpen: true,
+        mainMenuOpen: false,
+        barberSalonOpen: false,
+        activeSalonVenueId: null,
+        rankSheetOpen: false,
+        characterCreationOpen: false,
+        settingsOpen: false,
+        savesOpen: false,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      }),
+
+    closeCreationStudio: () =>
+      set((state) => ({
+        creationStudioOpen: false,
+        mainMenuOpen: !state.hasCompletedOnboarding,
+      })),
+
+    saveCreationStudioPack: (pack) => {
+      applyAndCommitStudioPack(pack, {
+        ar: 'تم تطبيق تعديلات استوديو البناء فوراً على عالم القاهرة ١٩٤٧.',
+        en: 'Creation Studio changes applied live to 1947 Cairo.',
+      });
+    },
+
+    importCreationStudioJson: (rawJson) => {
+      const parsed = parseStudioPackJson(rawJson);
+      if (!parsed.ok) {
+        return { ok: false, error: parsed.error };
+      }
+      applyAndCommitStudioPack(parsed.pack, {
+        ar: `تم استيراد حزمة استوديو البناء بنجاح (${parsed.pack.title}).`,
+        en: `Imported Creation Studio pack (${parsed.pack.title}).`,
+      });
+      return { ok: true };
+    },
+
+    loadSampleCreationStudioPack: () => {
+      applyAndCommitStudioPack(SAMPLE_STUDIO_EXPANSION_PACK, {
+        ar: 'تم تحميل توسعة سليمان باشا وجروبي ١٩٤٧ وتفعيلها فوراً.',
+        en: 'Loaded & activated the Soliman Pasha & Groppi 1947 expansion.',
+      });
+    },
+
+    resetCreationStudioPack: () => {
+      clearStoredStudioPack();
+      const empty = createEmptyStudioPack();
+      applyStudioPackToRegistry(empty);
+      set((state) => ({
+        creationStudioPack: empty,
+        rumors: createInitialRumors(getRumorCatalog(), state.day),
+        statusNotice: {
+          id: storeSeq.notice++,
+          text:
+            state.language === 'ar'
+              ? 'تمت إعادة ضبط استوديو البناء إلى المحتوى الأصلي للعبة.'
+              : 'Creation Studio reset to the base 1947 Cairo world.',
+          tone: 'info',
+        },
+      }));
+    },
 
     /**
      * Phase 8 (T-33 — Zero Magic Buttons):
@@ -452,6 +571,7 @@ export function createModalSalonActions(
         barberSalonOpen: true,
         activeSalonVenueId: targetVenueId,
         mainMenuOpen: false,
+        creationStudioOpen: false,
         rankSheetOpen: false,
         characterCreationOpen: false,
         settingsOpen: false,
