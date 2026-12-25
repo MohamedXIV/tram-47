@@ -7,8 +7,10 @@ interface PlayerPortraitProps {
 }
 
 /**
- * Layered 1947 Cairo Paper-Doll SVG Portrait driven directly by
- * `resolvePlayerVisuals` (RulePack appearanceUnlocks + equipped slots).
+ * Phase 9 (T-36) — Golden-Age 1947 Cairo Cinema Beautified Player Portrait.
+ * Driven directly by `resolvePlayerVisuals` (RulePack appearanceUnlocks + equipped slots),
+ * styled with warm parchment backdrop, sculpted jawline, almond eyes with cinema catchlights,
+ * tailored camel/Soliman Pasha suits, and shaded crimson/velvet tarboosh.
  */
 export function PlayerPortrait({
   visuals,
@@ -32,23 +34,38 @@ export function PlayerPortrait({
       aria-label="1947 Cairo Player Portrait"
     >
       <defs>
-        <linearGradient id="p47Bg" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={isElite ? '#2a2218' : '#241e19'} />
-          <stop offset="100%" stopColor={isElite ? '#18130d' : '#191512'} />
+        <radialGradient id="p47Bg" cx="50%" cy="38%" r="72%">
+          <stop offset="0%" stopColor={isElite ? '#f7f0e2' : '#f4ebda'} />
+          <stop offset="72%" stopColor={isElite ? '#e9d8bc' : '#e5d5b8'} />
+          <stop offset="100%" stopColor={isElite ? '#d2b789' : '#cfb892'} />
+        </radialGradient>
+        <linearGradient id="p47Skin" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#e5ba95" />
+          <stop offset="76%" stopColor="#dfb18b" />
+          <stop offset="100%" stopColor="#c49068" />
+        </linearGradient>
+        <linearGradient id="p47Tarboosh" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#72161c" />
+          <stop offset="48%" stopColor="#a0242c" />
+          <stop offset="100%" stopColor="#611218" />
         </linearGradient>
         <linearGradient id="p47Velvet" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stopColor="#6c1018" />
-          <stop offset="50%" stopColor="#9d1b26" />
-          <stop offset="100%" stopColor="#5c0d14" />
+          <stop offset="0%" stopColor="#5e0d15" />
+          <stop offset="48%" stopColor="#9c1a27" />
+          <stop offset="100%" stopColor="#4f0a11" />
         </linearGradient>
         <linearGradient id="p47Silver" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#f8fafc" />
           <stop offset="55%" stopColor="#cbd5e1" />
           <stop offset="100%" stopColor="#64748b" />
         </linearGradient>
+        <radialGradient id="p47Blush" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#cf7366" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#cf7366" stopOpacity="0" />
+        </radialGradient>
       </defs>
 
-      {/* Studio Portrait Backdrop */}
+      {/* Warm Studio Portrait Backdrop */}
       <rect width="120" height="140" fill="url(#p47Bg)" rx="8" />
       <rect
         x="3.5"
@@ -57,72 +74,140 @@ export function PlayerPortrait({
         height="133"
         rx="6"
         fill="none"
-        stroke={isElite ? '#c8a357' : '#6c5a43'}
-        strokeWidth={isElite ? '1.6' : '1'}
-        strokeOpacity="0.65"
+        stroke={isElite ? '#b98f3f' : '#9c835d'}
+        strokeWidth={isElite ? '1.6' : '1.1'}
+        strokeOpacity="0.72"
       />
 
       {/* Body / Attire Layer */}
       {bodyStyle === 'baladi_galabeya' && (
         <g data-layer="body-baladi">
           {/* Crisp cream galabeya shoulders */}
-          <ellipse cx="60" cy="130" rx="45" ry="29" fill="#ece2cc" />
+          <path
+            d="M 14 140 Q 18 106 44 99 L 76 99 Q 102 106 106 140 Z"
+            fill="#f1e8d6"
+            stroke="#9a8568"
+            strokeWidth="1.2"
+          />
           {/* Warm brown sediri vest */}
           <path
-            d="M 28 112 Q 44 102 52 104 L 54 140 L 22 140 Z"
+            d="M 24 109 Q 42 100 52 102 L 54 140 L 18 140 Z"
             fill="#5e4633"
+            stroke="#36271c"
+            strokeWidth="1"
           />
           <path
-            d="M 92 112 Q 76 102 68 104 L 66 140 L 98 140 Z"
+            d="M 96 109 Q 78 100 68 102 L 66 140 L 102 140 Z"
             fill="#5e4633"
+            stroke="#36271c"
+            strokeWidth="1"
           />
           {/* Galabeya placket & embroidery */}
           <line
             x1="60"
-            y1="103"
+            y1="101"
             x2="60"
-            y2="132"
+            y2="134"
             stroke="#9a7d55"
-            strokeWidth="2.2"
+            strokeWidth="2.1"
           />
           <circle cx="60" cy="112" r="1.4" fill="#7c5e3a" />
-          <circle cx="60" cy="120" r="1.4" fill="#7c5e3a" />
+          <circle cx="60" cy="121" r="1.4" fill="#7c5e3a" />
         </g>
       )}
 
       {bodyStyle === 'effendi_suit' && (
         <g data-layer="body-effendi">
-          {/* 1947 Wool Effendi Suit */}
-          <ellipse cx="60" cy="130" rx="45" ry="29" fill="#3e4b5c" />
-          {/* Crisp white shirt V */}
-          <polygon points="48,101 72,101 60,130" fill="#f5efe2" />
-          {/* Classic burgundy tie */}
-          <polygon points="57,104 63,104 64.5,127 60,133 55.5,127" fill="#7f2329" />
-          {/* Suit lapels */}
-          <polygon points="48,101 38,116 53,128" fill="#303b49" />
-          <polygon points="72,101 82,116 67,128" fill="#303b49" />
+          {/* 1947 Golden-Age Cairo Tailored Camel Suit */}
+          <path
+            d="M 14 140 Q 18 104 44 98 L 76 98 Q 102 104 106 140 Z"
+            fill="#b68d5e"
+            stroke="#593f26"
+            strokeWidth="1.2"
+          />
+          {/* Matching tailored waistcoat */}
+          <polygon
+            points="46,101 74,101 69,140 51,140"
+            fill="#c39c6d"
+            stroke="#735334"
+            strokeWidth="0.9"
+          />
+          {/* Crisp ivory shirt V */}
+          <polygon
+            points="49,97 71,97 60,127"
+            fill="#f9f3e7"
+            stroke="#cfc1a8"
+            strokeWidth="0.7"
+          />
+          {/* Classic burgundy silk tie + gold tie-bar */}
+          <polygon
+            points="57.2,102 62.8,102 64.5,127 60,133 55.5,127"
+            fill="#7e1d24"
+            stroke="#420c10"
+            strokeWidth="0.7"
+          />
+          <line
+            x1="56.5"
+            y1="118"
+            x2="63.5"
+            y2="118"
+            stroke="#e4bf68"
+            strokeWidth="1.4"
+          />
+          {/* Peaked suit lapels */}
+          <path
+            d="M 48 98 L 35 113 L 43 116 L 39 122 L 54 135 L 50 100 Z"
+            fill="#a57c4e"
+            stroke="#593f26"
+            strokeWidth="1.1"
+          />
+          <path
+            d="M 72 98 L 85 113 L 77 116 L 81 122 L 66 135 L 70 100 Z"
+            fill="#a57c4e"
+            stroke="#593f26"
+            strokeWidth="1.1"
+          />
         </g>
       )}
 
       {bodyStyle === 'soliman_tailored' && (
         <g data-layer="body-soliman">
           {/* Bespoke Soliman Pasha double-breasted charcoal-navy suit */}
-          <ellipse cx="60" cy="130" rx="46" ry="30" fill="#1e2430" />
+          <path
+            d="M 13 140 Q 17 104 44 98 L 76 98 Q 103 104 107 140 Z"
+            fill="#1f2735"
+            stroke="#10151e"
+            strokeWidth="1.2"
+          />
           {/* Subtle tailored pinstripes */}
-          <line x1="34" y1="112" x2="34" y2="140" stroke="#364154" strokeWidth="0.9" />
-          <line x1="42" y1="108" x2="42" y2="140" stroke="#364154" strokeWidth="0.9" />
-          <line x1="78" y1="108" x2="78" y2="140" stroke="#364154" strokeWidth="0.9" />
-          <line x1="86" y1="112" x2="86" y2="140" stroke="#364154" strokeWidth="0.9" />
+          <line x1="33" y1="110" x2="33" y2="140" stroke="#364257" strokeWidth="0.9" />
+          <line x1="41" y1="106" x2="41" y2="140" stroke="#364257" strokeWidth="0.9" />
+          <line x1="79" y1="106" x2="79" y2="140" stroke="#364257" strokeWidth="0.9" />
+          <line x1="87" y1="110" x2="87" y2="140" stroke="#364257" strokeWidth="0.9" />
           {/* Ivory shirt & crimson silk tie */}
-          <polygon points="49,101 71,101 60,127" fill="#faf5ea" />
-          <polygon points="57,104 63,104 64,125 60,130 56,125" fill="#9a1d28" />
+          <polygon points="49,97 71,97 60,127" fill="#faf5ea" />
+          <polygon
+            points="57.2,102 62.8,102 64.2,126 60,131 55.8,126"
+            fill="#9a1d28"
+          />
+          <line x1="56.5" y1="118" x2="63.5" y2="118" stroke="#e4bf68" strokeWidth="1.4" />
           {/* Wide peak lapels */}
-          <polygon points="49,101 34,114 53,129" fill="#151a23" />
-          <polygon points="71,101 86,114 67,129" fill="#151a23" />
+          <path
+            d="M 49 98 L 33 113 L 42 117 L 38 123 L 54 134 L 50 100 Z"
+            fill="#151b26"
+            stroke="#0e121a"
+            strokeWidth="1"
+          />
+          <path
+            d="M 71 98 L 87 113 L 78 117 L 82 123 L 66 134 L 70 100 Z"
+            fill="#151b26"
+            stroke="#0e121a"
+            strokeWidth="1"
+          />
           {/* Silk pocket square */}
           <polygon points="75,121 86,118 84,126 75,126" fill="#f7f1e3" />
           {/* Gold lapel pin & watch chain glint */}
-          <circle cx="44" cy="116" r="1.9" fill="#e2b95b" />
+          <circle cx="43.5" cy="115" r="1.9" fill="#e2b95b" />
           <path
             d="M 46 135 Q 60 139 74 135"
             fill="none"
@@ -132,24 +217,57 @@ export function PlayerPortrait({
         </g>
       )}
 
-      {/* Neck & Head */}
-      <rect x="52" y="88" width="16" height="17" rx="5" fill="#d3a27a" />
-      <ellipse cx="60" cy="67" rx="22" ry="25" fill="#dfb38d" />
+      {/* Tapered Neck & Under-Chin Shadow */}
+      <path
+        d="M 50 83 L 50 102 Q 60 108 70 102 L 70 83 Z"
+        fill="url(#p47Skin)"
+      />
+      <path
+        d="M 51 86 Q 60 95 69 86 L 69 92 Q 60 98 51 92 Z"
+        fill="#be8c66"
+        opacity="0.55"
+      />
 
       {/* Ears */}
-      <ellipse cx="37.5" cy="68" rx="3.4" ry="5.6" fill="#d4a37b" />
-      <ellipse cx="82.5" cy="68" rx="3.4" ry="5.6" fill="#d4a37b" />
+      <ellipse
+        cx="38"
+        cy="66"
+        rx="3.3"
+        ry="5.6"
+        fill="#dfb38d"
+        stroke="#9b7252"
+        strokeWidth="0.8"
+      />
+      <ellipse
+        cx="82"
+        cy="66"
+        rx="3.3"
+        ry="5.6"
+        fill="#dfb38d"
+        stroke="#9b7252"
+        strokeWidth="0.8"
+      />
+
+      {/* Sculpted Face Contour */}
+      <path
+        d="M 39 56 Q 39 38 60 38 Q 81 38 81 56 Q 80 76 70 86 Q 60 91.5 50 86 Q 40 76 39 56 Z"
+        fill="url(#p47Skin)"
+        stroke="#8d6548"
+        strokeWidth="0.95"
+      />
+      <ellipse cx="47" cy="70" rx="6" ry="3.8" fill="url(#p47Blush)" />
+      <ellipse cx="73" cy="70" rx="6" ry="3.8" fill="url(#p47Blush)" />
 
       {/* Hair / Grooming Layer */}
       {headStyle === 'film_star' ? (
         <g data-layer="head-film-star">
           {/* Sculpted 1940s Cairo matinee-idol side-wave hair */}
           <path
-            d="M 37 64 Q 36 44 60 42 Q 84 44 83 64 Q 79 52 60 51 Q 44 51 37 64 Z"
-            fill="#1c1613"
+            d="M 38 60 Q 37 42 60 40 Q 83 42 82 60 Q 78 50 60 49 Q 44 49 38 60 Z"
+            fill="#1a1411"
           />
           <path
-            d="M 43 49 Q 57 44 73 49"
+            d="M 44 47 Q 57 42 73 47"
             fill="none"
             stroke="#4a3b31"
             strokeWidth="1.8"
@@ -157,37 +275,48 @@ export function PlayerPortrait({
           />
           {/* Sculpted arched brows */}
           <path
-            d="M 45 59 Q 51 56 56 58.5"
-            stroke="#1e1714"
+            d="M 45 55.5 Q 51 52.8 56.5 55.2"
+            stroke="#1c1512"
             strokeWidth="2.1"
             fill="none"
             strokeLinecap="round"
           />
           <path
-            d="M 64 58.5 Q 69 56 75 59"
-            stroke="#1e1714"
+            d="M 63.5 55.2 Q 69 52.8 75 55.5"
+            stroke="#1c1512"
             strokeWidth="2.1"
             fill="none"
             strokeLinecap="round"
           />
-          {/* Expressive eyes with cinema catchlights */}
-          <circle cx="51" cy="64" r="2.6" fill="#1a1411" />
-          <circle cx="69" cy="64" r="2.6" fill="#1a1411" />
-          <circle cx="51.9" cy="63.1" r="0.85" fill="#ffffff" />
-          <circle cx="69.9" cy="63.1" r="0.85" fill="#ffffff" />
-          {/* Sharp pencil mustache */}
+          {/* Almond eyes with warm iris & cinema catchlights */}
+          <path d="M 46.2 61.5 Q 51.2 58.6 56 61.5 Q 51.2 64.2 46.2 61.5 Z" fill="#fbf8f2" />
+          <circle cx="51.2" cy="61.4" r="2.4" fill="#3a2419" />
+          <circle cx="51.2" cy="61.4" r="1.2" fill="#140d09" />
+          <circle cx="52.1" cy="60.5" r="0.8" fill="#ffffff" />
+          <path d="M 45.6 61.2 Q 51.2 58.0 56.4 61.4" stroke="#1c1410" strokeWidth="1.3" fill="none" />
+
+          <path d="M 64 61.5 Q 68.8 58.6 73.8 61.5 Q 68.8 64.2 64 61.5 Z" fill="#fbf8f2" />
+          <circle cx="68.8" cy="61.4" r="2.4" fill="#3a2419" />
+          <circle cx="68.8" cy="61.4" r="1.2" fill="#140d09" />
+          <circle cx="69.7" cy="60.5" r="0.8" fill="#ffffff" />
+          <path d="M 63.6 61.4 Q 68.8 58.0 74.4 61.2" stroke="#1c1410" strokeWidth="1.3" fill="none" />
+
+          {/* Nose bridge */}
+          <path d="M 60 60 L 59.3 69.2 Q 60 70.6 61.8 69.5" stroke="#a77856" strokeWidth="1.05" fill="none" strokeLinecap="round" />
+
+          {/* Sharp Cairo cinema pencil mustache */}
           <path
-            d="M 48 76 Q 54 73.5 60 75.5 Q 66 73.5 72 76"
+            d="M 49.5 74.2 Q 55 71.8 60 73.6 Q 65 71.8 70.5 74.2"
             stroke="#1b1411"
-            strokeWidth="2.6"
+            strokeWidth="2.3"
             fill="none"
             strokeLinecap="round"
           />
           {/* Confident warm smile */}
           <path
-            d="M 52 81.5 Q 60 85.5 68 81.5"
-            stroke="#744035"
-            strokeWidth="1.9"
+            d="M 51.5 78.6 Q 60 83.4 68.5 78.6"
+            stroke="#85493e"
+            strokeWidth="1.95"
             fill="none"
             strokeLinecap="round"
           />
@@ -196,22 +325,53 @@ export function PlayerPortrait({
         <g data-layer="head-classic">
           {/* Neat classic 1947 side-part hair */}
           <path
-            d="M 38 63 Q 40 46 60 45 Q 80 46 82 63 Q 78 55 60 54 Q 43 55 38 63 Z"
-            fill="#241c18"
+            d="M 39 59 Q 40 43 60 41 Q 80 43 81 59 Q 78 51 60 50 Q 43 51 39 59 Z"
+            fill="#221a16"
           />
-          {/* Classic straight brows */}
-          <line x1="46" y1="59" x2="56" y2="59" stroke="#241c18" strokeWidth="2" />
-          <line x1="64" y1="59" x2="74" y2="59" stroke="#241c18" strokeWidth="2" />
-          {/* Eyes */}
-          <circle cx="51" cy="64" r="2.4" fill="#1e1815" />
-          <circle cx="69" cy="64" r="2.4" fill="#1e1815" />
-          {/* Classic neat mustache */}
-          <rect x="50" y="74" width="20" height="3.6" rx="1.8" fill="#241c18" />
-          {/* Gentle expression */}
+          {/* Classic brows */}
           <path
-            d="M 53 82 Q 60 84.5 67 82"
-            stroke="#6d3d33"
-            strokeWidth="1.8"
+            d="M 45.5 55.8 Q 51 53.8 56.5 55.5"
+            stroke="#221a16"
+            strokeWidth="2.1"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 63.5 55.5 Q 69 53.8 74.5 55.8"
+            stroke="#221a16"
+            strokeWidth="2.1"
+            fill="none"
+            strokeLinecap="round"
+          />
+          {/* Expressive eyes with iris & catchlights */}
+          <path d="M 46.5 61.5 Q 51.2 58.9 55.8 61.5 Q 51.2 64.0 46.5 61.5 Z" fill="#fbf8f2" />
+          <circle cx="51.2" cy="61.4" r="2.3" fill="#3a2419" />
+          <circle cx="51.2" cy="61.4" r="1.15" fill="#140d09" />
+          <circle cx="52.0" cy="60.6" r="0.7" fill="#ffffff" />
+          <path d="M 46 61.3 Q 51.2 58.4 56.2 61.4" stroke="#1c1410" strokeWidth="1.2" fill="none" />
+
+          <path d="M 64.2 61.5 Q 68.8 58.9 73.5 61.5 Q 68.8 64.0 64.2 61.5 Z" fill="#fbf8f2" />
+          <circle cx="68.8" cy="61.4" r="2.3" fill="#3a2419" />
+          <circle cx="68.8" cy="61.4" r="1.15" fill="#140d09" />
+          <circle cx="69.6" cy="60.6" r="0.7" fill="#ffffff" />
+          <path d="M 63.8 61.4 Q 68.8 58.4 74 61.3" stroke="#1c1410" strokeWidth="1.2" fill="none" />
+
+          {/* Nose bridge */}
+          <path d="M 60 60 L 59.3 69.2 Q 60 70.6 61.8 69.5" stroke="#a77856" strokeWidth="1.05" fill="none" strokeLinecap="round" />
+
+          {/* Classic neat 1947 mustache */}
+          <path
+            d="M 50 74.2 Q 55 72.1 60 73.5 Q 65 72.1 70 74.2"
+            stroke="#221a16"
+            strokeWidth="2.4"
+            fill="none"
+            strokeLinecap="round"
+          />
+          {/* Warm gentle smile */}
+          <path
+            d="M 52 78.8 Q 60 82.8 68 78.8"
+            stroke="#82483d"
+            strokeWidth="1.85"
             fill="none"
             strokeLinecap="round"
           />
@@ -222,25 +382,46 @@ export function PlayerPortrait({
       {hatStyle === 'taqiya_baladi' && (
         <g data-layer="hat-taqiya">
           <path
-            d="M 39 51 A 21 17 0 0 1 81 51 Z"
+            d="M 38.5 48 Q 39 29 60 28 Q 81 29 81.5 48 Q 60 51 38.5 48 Z"
             fill="#f2ead9"
-            stroke="#cbbba0"
-            strokeWidth="1"
+            stroke="#bda98c"
+            strokeWidth="1.1"
           />
-          <line x1="41" y1="48" x2="79" y2="48" stroke="#d5c6ab" strokeWidth="1" />
+          <path
+            d="M 40 43 Q 60 46 80 43"
+            fill="none"
+            stroke="#cbb89a"
+            strokeWidth="1.1"
+          />
         </g>
       )}
 
       {hatStyle === 'tarboosh_classic' && (
         <g data-layer="hat-tarboosh-classic">
-          <polygon points="39,49 81,49 76,22 44,22" fill="#8f1f26" />
-          <line x1="44" y1="22" x2="76" y2="22" stroke="#6c141a" strokeWidth="2" />
-          {/* Black silk tassel */}
           <path
-            d="M 75 26 Q 82 35 83 51"
-            stroke="#161414"
-            strokeWidth="2.8"
+            d="M 38.5 46 Q 60 49 81.5 46 L 76.5 18 Q 60 15.5 43.5 18 Z"
+            fill="url(#p47Tarboosh)"
+            stroke="#4c0d13"
+            strokeWidth="1.1"
+          />
+          <path
+            d="M 43.5 18 Q 60 20.5 76.5 18"
             fill="none"
+            stroke="#590f15"
+            strokeWidth="1.4"
+          />
+          {/* Draped black silk tassel */}
+          <path
+            d="M 48 18.5 Q 42 23 41 44"
+            stroke="#161414"
+            strokeWidth="3.2"
+            fill="none"
+            strokeLinecap="round"
+          />
+          <path
+            d="M 41 42 L 39.5 49 M 41.5 42 L 42.5 49"
+            stroke="#161414"
+            strokeWidth="1.3"
             strokeLinecap="round"
           />
         </g>
@@ -248,27 +429,37 @@ export function PlayerPortrait({
 
       {hatStyle === 'tarboosh_velvet' && (
         <g data-layer="hat-tarboosh-velvet">
-          <polygon points="38,49 82,49 77,18 43,18" fill="url(#p47Velvet)" />
-          <line x1="43" y1="18" x2="77" y2="18" stroke="#4d0a10" strokeWidth="2.2" />
-          {/* Velvet sheen band */}
-          <line
-            x1="46"
-            y1="26"
-            x2="51"
-            y2="46"
-            stroke="#c9404b"
-            strokeWidth="2"
-            strokeOpacity="0.45"
-          />
-          {/* Rich braided tassel */}
           <path
-            d="M 76 23 Q 84 34 85 53"
+            d="M 38 46 Q 60 49.5 82 46 L 77 15.5 Q 60 13 43 15.5 Z"
+            fill="url(#p47Velvet)"
+            stroke="#42080e"
+            strokeWidth="1.2"
+          />
+          <path
+            d="M 43 15.5 Q 60 18 77 15.5"
+            fill="none"
+            stroke="#4d0a10"
+            strokeWidth="1.6"
+          />
+          {/* Velvet sheen highlight */}
+          <line
+            x1="48"
+            y1="22"
+            x2="51"
+            y2="43"
+            stroke="#d44d59"
+            strokeWidth="2.1"
+            strokeOpacity="0.42"
+          />
+          {/* Rich braided silk tassel */}
+          <path
+            d="M 47.5 16 Q 41.5 22 40.5 45"
             stroke="#141212"
-            strokeWidth="3.4"
+            strokeWidth="3.5"
             fill="none"
             strokeLinecap="round"
           />
-          <circle cx="85" cy="54" r="2.2" fill="#141212" />
+          <circle cx="40.5" cy="46.5" r="2.2" fill="#141212" />
         </g>
       )}
 
@@ -276,16 +467,16 @@ export function PlayerPortrait({
       {hasMonocle && (
         <g data-layer="accessory-monocle">
           <circle
-            cx="69"
-            cy="64"
-            r="6.8"
+            cx="68.8"
+            cy="61.5"
+            r="6.6"
             fill="#e0f2fe"
             fillOpacity="0.18"
             stroke="#d8ae4e"
-            strokeWidth="1.6"
+            strokeWidth="1.5"
           />
           <path
-            d="M 75.5 67 Q 81 86 76 113"
+            d="M 75.2 64.5 Q 81 84 76 112"
             fill="none"
             stroke="#d8ae4e"
             strokeWidth="1.1"

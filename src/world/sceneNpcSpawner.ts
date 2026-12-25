@@ -71,10 +71,10 @@ export interface SceneNpcSpawner {
 }
 
 /**
- * Phase 8 (T-32 & T-34): Data-driven NPC spawner for any 3D scene (`street`, `hara_alley`, `staircase`, etc.).
- * Reads all named actors from ContentRegistry, scales each rig strictly to its
- * `ActorRigSpec.worldHeightMeters` (1.55m–1.85m), syncs visibility/position per TimeSlot,
- * and animates proactive NPCs physically walking over into proximity before dialogue begins.
+ * Phase 8–9 (T-32, T-34, T-36): Data-driven NPC spawner for any 3D scene.
+ * Reads all named actors from ContentRegistry, passes `ActorRigSpec.tints` for custom
+ * Creation Studio palettes, scales each rig strictly to `ActorRigSpec.worldHeightMeters`
+ * (1.55m–1.85m), syncs visibility/position per TimeSlot, and animates proactive walk-up.
  */
 export function createSceneNpcSpawner(
   scene: Scene,
@@ -88,7 +88,7 @@ export function createSceneNpcSpawner(
   for (const actor of actors) {
     const rigSpec = buildActorRigFromNpc(actor);
     const variant = mapNamedActorToSpriteVariant(actor);
-    const rig = createGrounded2DCharacter(scene, actor.id, variant);
+    const rig = createGrounded2DCharacter(scene, actor.id, variant, rigSpec.tints);
     // Apply exact ActorRigSpec architectural world height relative to the 1.72m base plane
     const scaleFactor = rigSpec.worldHeightMeters / 1.72;
     rig.root.scaling = new Vector3(scaleFactor, scaleFactor, 1);
