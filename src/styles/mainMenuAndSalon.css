@@ -473,6 +473,11 @@
   gap: 8px;
 }
 
+.studio-tabs {
+  justify-content: flex-start;
+  overflow-x: auto;
+}
+
 .studio-body {
   padding: 18px 22px 22px;
   overflow-y: auto;
