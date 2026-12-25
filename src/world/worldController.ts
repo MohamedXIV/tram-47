@@ -53,6 +53,9 @@ export class WorldController {
         this.activeScene?.setTimeSlot(state.timeSlot);
         cairoSoundscape.updateAmbience(state.location, state.timeSlot);
       }
+      if (state.creationStudioPack !== prev.creationStudioPack) {
+        this.activeScene?.setTimeSlot(state.timeSlot);
+      }
       if (
         state.playerRuleProfile !== prev.playerRuleProfile ||
         state.activeRulePack !== prev.activeRulePack ||
