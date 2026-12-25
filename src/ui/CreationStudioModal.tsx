@@ -104,7 +104,7 @@ export function CreationStudioModal() {
   const [clauseId, setClauseId] = useState('');
   const [clauseVoice, setClauseVoice] = useState('any');
   const [clauseExpression, setClauseExpression] =
-    useState<NonNullable<StudioOpeningClause['expression']>>('warm');
+    useState<NonNullable<StudioOpeningClause['expression']>>('smile_warm');
   const [clauseWeight, setClauseWeight] = useState('3.5');
   const [clauseAr, setClauseAr] = useState('');
   const [clauseEn, setClauseEn] = useState('');
@@ -1001,11 +1001,10 @@ export function CreationStudioModal() {
                         )
                       }
                     >
-                      <option value="warm">warm</option>
-                      <option value="neutral">neutral</option>
-                      <option value="amused">amused</option>
-                      <option value="concerned">concerned</option>
-                      <option value="stern">stern</option>
+                      <option value="smile_warm">smile_warm</option>
+                      <option value="curious">curious</option>
+                      <option value="knowing">knowing</option>
+                      <option value="encouraging">encouraging</option>
                     </select>
                   </label>
                   <label className="studio-field">

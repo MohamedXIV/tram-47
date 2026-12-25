@@ -430,7 +430,7 @@ export const SAMPLE_STUDIO_EXPANSION_PACK: CreationStudioPack =
         id: 'studio_open_groppi_matinee',
         voices: ['literary_salon', 'any'],
         weight: 4.5,
-        expression: 'warm',
+        expression: 'smile_warm',
         text: {
           ar: 'أهلاً {{address}}، نسيم شارع سليمان باشا اليوم يليق بفنجان شاي في جروبي.',
           en: 'Good day {{address}}, the Soliman Pasha breeze today calls for afternoon tea at Groppi.',
