@@ -122,7 +122,7 @@ export function CharacterPortrait({
       viewBox="0 0 120 140"
       className="portrait-svg"
       role="img"
-      aria-label={resolvedActor?.formalName.en ?? speakerId}
+      aria-label={resolvedActor?.identity.knownFullLabel.en ?? speakerId}
     >
       <defs>
         <radialGradient id={`bg_${uid}`} cx="50%" cy="38%" r="72%">
