@@ -8,6 +8,7 @@ import {
   Texture,
   TransformNode,
 } from '@babylonjs/core';
+import type { ActorRigTints } from '../sim/actorRig';
 import {
   createModularCharacterRig,
   type ModularCharacterRig,
@@ -16,6 +17,10 @@ import {
 import type { ResolvedPlayerVisuals } from '../sim/rules';
 import { createPaintedShellPBRMaterial } from './pbrShellMaterial';
 import type { SpringBoneConfig } from './springBone';
+
+const SPRITE_W = 512;
+const SPRITE_H = 768;
+const INK_OUTLINE = '#241a15';
 
 const DEFAULT_PLAYER_VISUALS: ResolvedPlayerVisuals = {
   equippedBySlot: {},
@@ -42,166 +47,749 @@ export function setGlobalPlayerVisuals(visuals: ResolvedPlayerVisuals): void {
   }
 }
 
-function drawPlayerCanvas(
+function fillAndStroke(
   ctx: CanvasRenderingContext2D,
-  visuals: ResolvedPlayerVisuals
+  fill: string | CanvasGradient,
+  stroke = INK_OUTLINE,
+  lineWidth = 3
 ): void {
-  ctx.clearRect(0, 0, 256, 384);
-
-  if (visuals.bodyStyle === 'baladi_galabeya') {
-    // Crisp Baladi Galabeya + warm brown sediri vest
-    ctx.fillStyle = '#ece2cc';
-    ctx.beginPath();
-    ctx.moveTo(86, 124);
-    ctx.lineTo(170, 124);
-    ctx.lineTo(182, 356);
-    ctx.lineTo(74, 356);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#5e4633';
-    ctx.fillRect(86, 124, 32, 92);
-    ctx.fillRect(138, 124, 32, 92);
-
-    ctx.strokeStyle = '#9a7d55';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(128, 126);
-    ctx.lineTo(128, 182);
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (lineWidth > 0) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
     ctx.stroke();
+  }
+}
 
-    ctx.fillStyle = '#2d231c';
-    ctx.beginPath();
-    ctx.ellipse(110, 360, 16, 8, 0, 0, Math.PI * 2);
-    ctx.ellipse(146, 360, 16, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
-  } else {
-    const isTailored = visuals.bodyStyle === 'soliman_tailored';
-    // Trousers
-    ctx.fillStyle = isTailored ? '#161b24' : '#2d343e';
-    ctx.fillRect(102, 232, 22, 126);
-    ctx.fillRect(132, 232, 22, 126);
+function drawSculptedFace(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    skinBase: string;
+    skinShadow: string;
+    hairColor: string;
+    isFemale: boolean;
+    mustacheStyle: 'none' | 'thin' | 'classic' | 'full';
+    lipColor: string;
+    hasPearls?: boolean;
+  }
+): void {
+  const cx = 256;
 
-    // Shoes
-    ctx.fillStyle = '#18181b';
-    ctx.beginPath();
-    ctx.ellipse(113, 360, 18, 9, 0, 0, Math.PI * 2);
-    ctx.ellipse(145, 360, 18, 9, 0, 0, Math.PI * 2);
-    ctx.fill();
+  // Tapered neck
+  const neckGrad = ctx.createLinearGradient(cx - 18, 228, cx + 18, 272);
+  neckGrad.addColorStop(0, opts.skinShadow);
+  neckGrad.addColorStop(0.5, opts.skinBase);
+  neckGrad.addColorStop(1, opts.skinShadow);
+  ctx.beginPath();
+  ctx.moveTo(cx - 14, 232);
+  ctx.lineTo(cx + 14, 232);
+  ctx.lineTo(cx + 17, 270);
+  ctx.quadraticCurveTo(cx, 280, cx - 17, 270);
+  ctx.closePath();
+  fillAndStroke(ctx, neckGrad, '#7e593d', 2);
 
-    // Jacket
-    ctx.fillStyle = isTailored ? '#1e2430' : '#4c5869';
-    ctx.fillRect(84, 126, 88, 114);
+  // Under-chin shadow
+  ctx.fillStyle = opts.skinShadow;
+  ctx.globalAlpha = 0.5;
+  ctx.beginPath();
+  ctx.ellipse(cx, 240, 14, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
 
-    if (isTailored) {
-      ctx.strokeStyle = '#364154';
-      ctx.lineWidth = 2;
-      for (const px of [96, 108, 148, 160]) {
-        ctx.beginPath();
-        ctx.moveTo(px, 128);
-        ctx.lineTo(px, 236);
-        ctx.stroke();
-      }
-    }
+  // Ears
+  ctx.beginPath();
+  ctx.ellipse(cx - 35, 198, 6, 10, 0, 0, Math.PI * 2);
+  fillAndStroke(ctx, opts.skinBase, '#7e593d', 2);
+  ctx.beginPath();
+  ctx.ellipse(cx + 35, 198, 6, 10, 0, 0, Math.PI * 2);
+  fillAndStroke(ctx, opts.skinBase, '#7e593d', 2);
 
-    // Crisp shirt V
-    ctx.fillStyle = '#f5f0e6';
-    ctx.beginPath();
-    ctx.moveTo(114, 126);
-    ctx.lineTo(142, 126);
-    ctx.lineTo(128, 178);
-    ctx.closePath();
-    ctx.fill();
-
-    // Silk tie
-    ctx.fillStyle = isTailored ? '#9a1d28' : '#7c2d2d';
-    ctx.fillRect(124, 132, 8, 42);
-
-    if (isTailored) {
-      // Ivory pocket square & gold watch chain
-      ctx.fillStyle = '#faf5ea';
-      ctx.fillRect(146, 154, 16, 10);
-      ctx.strokeStyle = '#d8ae4e';
-      ctx.lineWidth = 2.5;
+  if (opts.hasPearls) {
+    ctx.fillStyle = '#fbf6ec';
+    ctx.strokeStyle = '#c4b193';
+    ctx.lineWidth = 1.5;
+    for (const ex of [cx - 36, cx + 36]) {
       ctx.beginPath();
-      ctx.arc(128, 198, 22, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.ellipse(ex, 211, 3.6, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
       ctx.stroke();
     }
   }
 
-  // Head
-  ctx.fillStyle = '#dfb591';
+  // Sculpted oval face (6-head Golden-Age Cairo proportions)
+  const faceGrad = ctx.createLinearGradient(cx - 36, 152, cx + 36, 242);
+  faceGrad.addColorStop(0, opts.skinBase);
+  faceGrad.addColorStop(0.74, opts.skinBase);
+  faceGrad.addColorStop(1, opts.skinShadow);
   ctx.beginPath();
-  ctx.arc(128, 92, 29, 0, Math.PI * 2);
+  ctx.moveTo(cx - 34, 184);
+  ctx.quadraticCurveTo(cx - 34, 150, cx, 150);
+  ctx.quadraticCurveTo(cx + 34, 150, cx + 34, 184);
+  ctx.quadraticCurveTo(cx + 33, 218, cx + 16, 234);
+  ctx.quadraticCurveTo(cx, 244, cx - 16, 234);
+  ctx.quadraticCurveTo(cx - 33, 218, cx - 34, 184);
+  ctx.closePath();
+  fillAndStroke(ctx, faceGrad, '#7b563c', 2.4);
+
+  // Soft warm cheek blush
+  ctx.fillStyle = 'rgba(208, 114, 102, 0.16)';
+  ctx.beginPath();
+  ctx.ellipse(cx - 19, 206, 10, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx + 19, 206, 10, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Grooming / Eyes / Mustache
-  if (visuals.headStyle === 'film_star') {
-    ctx.fillStyle = '#1b1411';
-    ctx.beginPath();
-    ctx.arc(128, 84, 28, Math.PI, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(116, 86, 6, 6);
-    ctx.fillRect(134, 86, 6, 6);
-    ctx.strokeStyle = '#1b1411';
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.moveTo(114, 103);
-    ctx.quadraticCurveTo(128, 98, 142, 103);
-    ctx.stroke();
-  } else {
-    ctx.fillStyle = '#241c18';
-    ctx.fillRect(116, 86, 6, 6);
-    ctx.fillRect(134, 86, 6, 6);
-    ctx.fillRect(118, 102, 20, 4);
-  }
+  // Eyebrows
+  ctx.strokeStyle = opts.hairColor;
+  ctx.lineWidth = opts.isFemale ? 2.8 : 3.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, 182);
+  ctx.quadraticCurveTo(cx - 15, 177, cx - 6, 181);
+  ctx.moveTo(cx + 6, 181);
+  ctx.quadraticCurveTo(cx + 15, 177, cx + 24, 182);
+  ctx.stroke();
 
-  // Hat
-  if (visuals.hatStyle === 'taqiya_baladi') {
-    ctx.fillStyle = '#f2ead9';
+  // Almond eyes with warm brown iris + cinema catchlight
+  for (const dir of [-1, 1]) {
+    const ex = cx + dir * 15;
+    ctx.fillStyle = '#fbf8f2';
     ctx.beginPath();
-    ctx.arc(128, 69, 27, Math.PI, Math.PI * 2);
-    ctx.fill();
-  } else {
-    const isVelvet = visuals.hatStyle === 'tarboosh_velvet';
-    ctx.fillStyle = isVelvet ? '#7c121b' : '#8b1e24';
-    ctx.beginPath();
-    ctx.moveTo(100, 72);
-    ctx.lineTo(156, 72);
-    ctx.lineTo(148, isVelvet ? 28 : 34);
-    ctx.lineTo(108, isVelvet ? 28 : 34);
+    ctx.moveTo(ex - 8, 192);
+    ctx.quadraticCurveTo(ex, 186.5, ex + 8, 192);
+    ctx.quadraticCurveTo(ex, 197, ex - 8, 192);
     ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = '#18181b';
-    ctx.lineWidth = isVelvet ? 5 : 4;
+    ctx.fillStyle = '#382218';
     ctx.beginPath();
-    ctx.moveTo(148, isVelvet ? 34 : 40);
-    ctx.lineTo(162, 70);
+    ctx.arc(ex, 192, 4.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#140d09';
+    ctx.beginPath();
+    ctx.arc(ex, 192, 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(ex + 1.4, 190.4, 1.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#1a120e';
+    ctx.lineWidth = opts.isFemale ? 2.6 : 2.1;
+    ctx.beginPath();
+    ctx.moveTo(ex - 8.5, 191.5);
+    ctx.quadraticCurveTo(ex, 185.8, ex + 8.5, 191.5);
     ctx.stroke();
+  }
+
+  // Subtle nose bridge
+  ctx.strokeStyle = '#9e704f';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  ctx.moveTo(cx, 190);
+  ctx.lineTo(cx - 1.5, 206);
+  ctx.quadraticCurveTo(cx, 209, cx + 3.5, 207);
+  ctx.stroke();
+
+  // Mustache
+  if (opts.mustacheStyle === 'thin') {
+    ctx.strokeStyle = opts.hairColor;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 16, 216);
+    ctx.quadraticCurveTo(cx - 7, 212, cx, 215);
+    ctx.quadraticCurveTo(cx + 7, 212, cx + 16, 216);
+    ctx.stroke();
+  } else if (opts.mustacheStyle === 'classic') {
+    ctx.strokeStyle = opts.hairColor;
+    ctx.lineWidth = 4.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - 17, 216);
+    ctx.quadraticCurveTo(cx, 212, cx + 17, 216);
+    ctx.stroke();
+  } else if (opts.mustacheStyle === 'full') {
+    ctx.fillStyle = opts.hairColor;
+    ctx.beginPath();
+    ctx.moveTo(cx - 21, 217);
+    ctx.quadraticCurveTo(cx - 10, 210, cx, 214);
+    ctx.quadraticCurveTo(cx + 10, 210, cx + 21, 217);
+    ctx.quadraticCurveTo(cx + 10, 222, cx, 219);
+    ctx.quadraticCurveTo(cx - 10, 222, cx - 21, 217);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Warm sculpted smile
+  ctx.strokeStyle = opts.lipColor;
+  ctx.lineWidth = opts.isFemale ? 3.8 : 2.8;
+  ctx.beginPath();
+  ctx.moveTo(cx - 13, 224);
+  ctx.quadraticCurveTo(cx, 231, cx + 13, 224);
+  ctx.stroke();
+}
+
+function drawTarboosh(
+  ctx: CanvasRenderingContext2D,
+  velvet: boolean
+): void {
+  const cx = 256;
+  const topY = velvet ? 82 : 90;
+  const grad = ctx.createLinearGradient(cx - 38, topY, cx + 38, 162);
+  grad.addColorStop(0, velvet ? '#5d0d15' : '#73161d');
+  grad.addColorStop(0.48, velvet ? '#9e1c28' : '#a3242d');
+  grad.addColorStop(1, velvet ? '#4d0a11' : '#5e1117');
+
+  ctx.beginPath();
+  ctx.moveTo(cx - 36, 162);
+  ctx.quadraticCurveTo(cx, 168, cx + 36, 162);
+  ctx.lineTo(cx + 29, topY);
+  ctx.quadraticCurveTo(cx, topY - 6, cx - 29, topY);
+  ctx.closePath();
+  fillAndStroke(ctx, grad, '#470b10', 2.8);
+
+  // Draped black silk tassel
+  ctx.strokeStyle = '#161414';
+  ctx.lineWidth = velvet ? 6 : 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - 19, topY + 2);
+  ctx.quadraticCurveTo(cx - 34, topY + 18, cx - 36, 158);
+  ctx.stroke();
+
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 36, 154);
+  ctx.lineTo(cx - 39, 170);
+  ctx.moveTo(cx - 35, 154);
+  ctx.lineTo(cx - 32, 170);
+  ctx.stroke();
+}
+
+function drawEffendiSuitFigure(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    suitColor: string;
+    suitDark: string;
+    vestColor: string;
+    tieColor: string;
+    pinstripe?: boolean;
+    pocketSquare?: boolean;
+    skinBase: string;
+    skinShadow: string;
+    hairColor: string;
+    mustacheStyle: 'thin' | 'classic' | 'full';
+    hat: 'tarboosh_classic' | 'tarboosh_velvet' | 'taqiya';
+  }
+): void {
+  const cx = 256;
+
+  // Tapered trousers
+  const trouserGrad = ctx.createLinearGradient(cx - 50, 455, cx + 50, 725);
+  trouserGrad.addColorStop(0, opts.suitColor);
+  trouserGrad.addColorStop(1, opts.suitDark);
+
+  ctx.beginPath();
+  ctx.moveTo(cx - 44, 455);
+  ctx.lineTo(cx - 6, 455);
+  ctx.lineTo(cx - 14, 722);
+  ctx.lineTo(cx - 46, 722);
+  ctx.closePath();
+  fillAndStroke(ctx, trouserGrad);
+
+  ctx.beginPath();
+  ctx.moveTo(cx + 6, 455);
+  ctx.lineTo(cx + 44, 455);
+  ctx.lineTo(cx + 46, 722);
+  ctx.lineTo(cx + 14, 722);
+  ctx.closePath();
+  fillAndStroke(ctx, trouserGrad);
+
+  // Polished 1947 Oxford shoes
+  for (const sx of [cx - 32, cx + 32]) {
+    ctx.beginPath();
+    ctx.ellipse(sx, 732, 26, 13, 0, 0, Math.PI * 2);
+    fillAndStroke(ctx, '#1c1816', '#0e0c0b', 2.5);
+  }
+
+  // Arms & hands (resting naturally along tailored jacket)
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 56, 272);
+    ctx.quadraticCurveTo(cx + dir * 74, 345, cx + dir * 68, 444);
+    ctx.lineTo(cx + dir * 46, 446);
+    ctx.quadraticCurveTo(cx + dir * 48, 355, cx + dir * 44, 286);
+    ctx.closePath();
+    fillAndStroke(ctx, opts.suitColor);
+
+    // Hand
+    ctx.beginPath();
+    ctx.ellipse(cx + dir * 57, 458, 11, 15, dir * 0.12, 0, Math.PI * 2);
+    fillAndStroke(ctx, opts.skinBase, '#7b563c', 2.2);
+  }
+
+  // Tailored 1947 jacket torso
+  const coatGrad = ctx.createLinearGradient(cx - 62, 266, cx + 62, 476);
+  coatGrad.addColorStop(0, opts.suitColor);
+  coatGrad.addColorStop(1, opts.suitDark);
+  ctx.beginPath();
+  ctx.moveTo(cx - 58, 272);
+  ctx.quadraticCurveTo(cx, 258, cx + 58, 272);
+  ctx.lineTo(cx + 52, 468);
+  ctx.quadraticCurveTo(cx, 480, cx - 52, 468);
+  ctx.closePath();
+  fillAndStroke(ctx, coatGrad);
+
+  if (opts.pinstripe) {
+    ctx.strokeStyle = 'rgba(130, 148, 178, 0.35)';
+    ctx.lineWidth = 2;
+    for (const px of [-38, -24, 24, 38]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + px, 276);
+      ctx.lineTo(cx + px * 0.92, 466);
+      ctx.stroke();
+    }
+  }
+
+  // Waistcoat V
+  ctx.beginPath();
+  ctx.moveTo(cx - 24, 272);
+  ctx.lineTo(cx + 24, 272);
+  ctx.lineTo(cx + 14, 412);
+  ctx.lineTo(cx - 14, 412);
+  ctx.closePath();
+  fillAndStroke(ctx, opts.vestColor, INK_OUTLINE, 2);
+
+  // Crisp ivory shirt collar
+  ctx.beginPath();
+  ctx.moveTo(cx - 20, 268);
+  ctx.lineTo(cx + 20, 268);
+  ctx.lineTo(cx, 356);
+  ctx.closePath();
+  fillAndStroke(ctx, '#f8f2e6', '#bfb098', 1.8);
+
+  // Silk tie + gold tie bar
+  ctx.beginPath();
+  ctx.moveTo(cx - 6, 278);
+  ctx.lineTo(cx + 6, 278);
+  ctx.lineTo(cx + 9, 344);
+  ctx.lineTo(cx, 358);
+  ctx.lineTo(cx - 9, 344);
+  ctx.closePath();
+  fillAndStroke(ctx, opts.tieColor, '#3d0e12', 1.6);
+
+  ctx.strokeStyle = '#e4bf68';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx - 8, 322);
+  ctx.lineTo(cx + 8, 322);
+  ctx.stroke();
+
+  // Peaked lapels
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 20, 270);
+    ctx.lineTo(cx + dir * 42, 308);
+    ctx.lineTo(cx + dir * 28, 316);
+    ctx.lineTo(cx + dir * 34, 330);
+    ctx.lineTo(cx + dir * 8, 382);
+    ctx.closePath();
+    fillAndStroke(ctx, opts.suitDark, INK_OUTLINE, 2.2);
+  }
+
+  if (opts.pocketSquare) {
+    ctx.beginPath();
+    ctx.moveTo(cx + 24, 320);
+    ctx.lineTo(cx + 42, 314);
+    ctx.lineTo(cx + 40, 328);
+    ctx.lineTo(cx + 24, 328);
+    ctx.closePath();
+    fillAndStroke(ctx, '#faf4e6', '#b7a88e', 1.5);
+
+    ctx.strokeStyle = '#dfb555';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, 386, 30, 0.2 * Math.PI, 0.8 * Math.PI);
+    ctx.stroke();
+  }
+
+  // Face & hair
+  drawSculptedFace(ctx, {
+    skinBase: opts.skinBase,
+    skinShadow: opts.skinShadow,
+    hairColor: opts.hairColor,
+    isFemale: false,
+    mustacheStyle: opts.mustacheStyle,
+    lipColor: '#864b40',
+  });
+
+  // Side-part dark hair under hat
+  ctx.fillStyle = opts.hairColor;
+  ctx.beginPath();
+  ctx.moveTo(cx - 35, 188);
+  ctx.quadraticCurveTo(cx - 36, 152, cx, 148);
+  ctx.quadraticCurveTo(cx + 36, 152, cx + 35, 188);
+  ctx.quadraticCurveTo(cx + 28, 168, cx, 166);
+  ctx.quadraticCurveTo(cx - 28, 168, cx - 35, 188);
+  ctx.closePath();
+  ctx.fill();
+
+  if (opts.hat === 'taqiya') {
+    ctx.beginPath();
+    ctx.arc(cx, 158, 34, Math.PI, Math.PI * 2);
+    fillAndStroke(ctx, '#f2ead9', '#b5a284', 2.4);
+  } else {
+    drawTarboosh(ctx, opts.hat === 'tarboosh_velvet');
+  }
+}
+
+function drawGalabeyaFigure(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    robeColor: string;
+    vestColor: string;
+    skinBase: string;
+    skinShadow: string;
+    mustacheStyle: 'classic' | 'full';
+    headwear: 'taqiya' | 'turban';
+    hasTray?: boolean;
+  }
+): void {
+  const cx = 256;
+
+  // Shoes
+  for (const sx of [cx - 30, cx + 30]) {
+    ctx.beginPath();
+    ctx.ellipse(sx, 732, 24, 12, 0, 0, Math.PI * 2);
+    fillAndStroke(ctx, '#2a2019', '#140f0c', 2.4);
+  }
+
+  // Flowing 1947 cotton galabeya
+  const robeGrad = ctx.createLinearGradient(cx - 70, 268, cx + 70, 720);
+  robeGrad.addColorStop(0, opts.robeColor);
+  robeGrad.addColorStop(1, '#b8a98f');
+  ctx.beginPath();
+  ctx.moveTo(cx - 56, 272);
+  ctx.quadraticCurveTo(cx, 258, cx + 56, 272);
+  ctx.lineTo(cx + 76, 718);
+  ctx.quadraticCurveTo(cx, 732, cx - 76, 718);
+  ctx.closePath();
+  fillAndStroke(ctx, robeGrad);
+
+  // Sleeves & hands
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 54, 274);
+    ctx.lineTo(cx + dir * 74, 434);
+    ctx.lineTo(cx + dir * 48, 438);
+    ctx.lineTo(cx + dir * 42, 290);
+    ctx.closePath();
+    fillAndStroke(ctx, opts.robeColor);
+
+    ctx.beginPath();
+    ctx.ellipse(cx + dir * 60, 450, 11, 14, 0, 0, Math.PI * 2);
+    fillAndStroke(ctx, opts.skinBase, '#7b563c', 2.2);
+  }
+
+  // Tailored sediri vest
+  ctx.beginPath();
+  ctx.moveTo(cx - 52, 272);
+  ctx.lineTo(cx - 10, 272);
+  ctx.lineTo(cx - 10, 432);
+  ctx.lineTo(cx - 58, 428);
+  ctx.closePath();
+  fillAndStroke(ctx, opts.vestColor);
+
+  ctx.beginPath();
+  ctx.moveTo(cx + 10, 272);
+  ctx.lineTo(cx + 52, 272);
+  ctx.lineTo(cx + 58, 428);
+  ctx.lineTo(cx + 10, 432);
+  ctx.closePath();
+  fillAndStroke(ctx, opts.vestColor);
+
+  // Placket embroidery
+  ctx.strokeStyle = '#9a7d55';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(cx, 276);
+  ctx.lineTo(cx, 380);
+  ctx.stroke();
+
+  if (opts.hasTray) {
+    // Brass Cairo ahwa tray
+    ctx.beginPath();
+    ctx.ellipse(cx + 84, 412, 42, 14, 0, 0, Math.PI * 2);
+    fillAndStroke(ctx, '#cfa14b', '#6d4e1b', 2.5);
+  }
+
+  drawSculptedFace(ctx, {
+    skinBase: opts.skinBase,
+    skinShadow: opts.skinShadow,
+    hairColor: opts.headwear === 'turban' ? '#4a433d' : '#241c18',
+    isFemale: false,
+    mustacheStyle: opts.mustacheStyle,
+    lipColor: '#82473c',
+  });
+
+  if (opts.headwear === 'turban') {
+    ctx.beginPath();
+    ctx.ellipse(cx, 140, 48, 28, 0, 0, Math.PI * 2);
+    fillAndStroke(ctx, '#f2ead9', '#ad9c80', 2.6);
+    ctx.beginPath();
+    ctx.moveTo(cx - 24, 118);
+    ctx.lineTo(cx + 24, 118);
+    ctx.lineTo(cx + 18, 134);
+    ctx.lineTo(cx - 18, 134);
+    ctx.closePath();
+    fillAndStroke(ctx, '#8b1e24', '#4d1014', 2);
+  } else {
+    ctx.beginPath();
+    ctx.arc(cx, 158, 35, Math.PI, Math.PI * 2);
+    fillAndStroke(ctx, '#f3ece0', '#b5a284', 2.4);
+  }
+}
+
+function drawModernLadyFigure(
+  ctx: CanvasRenderingContext2D,
+  opts: {
+    dressColor: string;
+    dressDark: string;
+    skinBase: string;
+    skinShadow: string;
+    hairColor: string;
+    isMatriarch?: boolean;
+  }
+): void {
+  const cx = 256;
+
+  // Back wavy 1947 hair silhouette
+  ctx.beginPath();
+  ctx.moveTo(cx - 50, 198);
+  ctx.quadraticCurveTo(cx - 56, 152, cx - 32, 136);
+  ctx.quadraticCurveTo(cx, 118, cx + 32, 136);
+  ctx.quadraticCurveTo(cx + 56, 152, cx + 50, 198);
+  ctx.quadraticCurveTo(cx + 54, 232, cx + 38, 246);
+  ctx.lineTo(cx - 38, 246);
+  ctx.quadraticCurveTo(cx - 54, 232, cx - 50, 198);
+  ctx.closePath();
+  fillAndStroke(ctx, opts.hairColor, '#140e0b', 2.5);
+
+  // Calves & 1947 heels
+  for (const lx of [cx - 20, cx + 20]) {
+    ctx.beginPath();
+    ctx.moveTo(lx - 10, 646);
+    ctx.lineTo(lx + 10, 646);
+    ctx.lineTo(lx + 7, 722);
+    ctx.lineTo(lx - 7, 722);
+    ctx.closePath();
+    fillAndStroke(ctx, opts.skinBase, '#855f44', 2);
+
+    ctx.beginPath();
+    ctx.ellipse(lx, 732, 20, 10, 0, 0, Math.PI * 2);
+    fillAndStroke(ctx, '#201815', '#0e0b0a', 2.2);
+  }
+
+  // Graceful tailored 1947 midi silk dress (cinched waist + A-line skirt)
+  const dressGrad = ctx.createLinearGradient(cx - 72, 270, cx + 72, 660);
+  dressGrad.addColorStop(0, opts.dressColor);
+  dressGrad.addColorStop(1, opts.dressDark);
+  ctx.beginPath();
+  ctx.moveTo(cx - 46, 274);
+  ctx.quadraticCurveTo(cx, 264, cx + 46, 274);
+  ctx.quadraticCurveTo(cx + 52, 326, cx + 34, 396);
+  ctx.quadraticCurveTo(cx + 68, 520, cx + 76, 654);
+  ctx.quadraticCurveTo(cx, 672, cx - 76, 654);
+  ctx.quadraticCurveTo(cx - 68, 520, cx - 34, 396);
+  ctx.quadraticCurveTo(cx - 52, 326, cx - 46, 274);
+  ctx.closePath();
+  fillAndStroke(ctx, dressGrad);
+
+  // Delicate sleeves & arms
+  for (const dir of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 44, 274);
+    ctx.quadraticCurveTo(cx + dir * 64, 294, cx + dir * 58, 336);
+    ctx.lineTo(cx + dir * 40, 336);
+    ctx.closePath();
+    fillAndStroke(ctx, opts.dressColor);
+
+    ctx.beginPath();
+    ctx.moveTo(cx + dir * 52, 336);
+    ctx.lineTo(cx + dir * 56, 444);
+    ctx.lineTo(cx + dir * 40, 444);
+    ctx.lineTo(cx + dir * 42, 336);
+    ctx.closePath();
+    fillAndStroke(ctx, opts.skinBase, '#855f44', 2);
+  }
+
+  // Sweetheart neckline + ivory lace trim
+  ctx.beginPath();
+  ctx.moveTo(cx - 26, 270);
+  ctx.quadraticCurveTo(cx, 306, cx + 26, 270);
+  ctx.closePath();
+  fillAndStroke(ctx, opts.skinBase, '#f5ecd8', 3.5);
+
+  // Waist belt
+  ctx.beginPath();
+  ctx.rect(cx - 35, 390, 70, 14);
+  fillAndStroke(ctx, opts.dressDark, INK_OUTLINE, 2);
+
+  // Vintage pearl brooch
+  ctx.beginPath();
+  ctx.ellipse(cx + 26, 304, 7, 5.5, 0, 0, Math.PI * 2);
+  fillAndStroke(ctx, '#d4af5e', '#735822', 1.6);
+  ctx.beginPath();
+  ctx.ellipse(cx + 26, 304, 3.8, 3, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#fbf6ec';
+  ctx.fill();
+
+  drawSculptedFace(ctx, {
+    skinBase: opts.skinBase,
+    skinShadow: opts.skinShadow,
+    hairColor: opts.hairColor,
+    isFemale: true,
+    mustacheStyle: 'none',
+    lipColor: opts.isMatriarch ? '#9c4a46' : '#b24143',
+    hasPearls: !opts.isMatriarch,
+  });
+
+  // Pearl necklace
+  if (!opts.isMatriarch) {
+    ctx.fillStyle = '#fbf6ec';
+    ctx.strokeStyle = '#c4b193';
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6;
+      const px = cx - 22 + t * 44;
+      const py = 266 + Math.sin(t * Math.PI) * 14;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // Front hair wave
+  ctx.fillStyle = opts.hairColor;
+  ctx.beginPath();
+  ctx.moveTo(cx - 35, 186);
+  ctx.quadraticCurveTo(cx - 32, 152, cx - 4, 148);
+  ctx.quadraticCurveTo(cx + 16, 156, cx + 33, 166);
+  ctx.quadraticCurveTo(cx + 38, 178, cx + 35, 190);
+  ctx.quadraticCurveTo(cx + 28, 166, cx + 2, 160);
+  ctx.quadraticCurveTo(cx - 22, 160, cx - 35, 186);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawTraditionalLadyFigure(
+  ctx: CanvasRenderingContext2D,
+  opts: { skinBase: string; skinShadow: string }
+): void {
+  const cx = 256;
+
+  // Shoes
+  for (const sx of [cx - 26, cx + 26]) {
+    ctx.beginPath();
+    ctx.ellipse(sx, 732, 22, 10, 0, 0, Math.PI * 2);
+    fillAndStroke(ctx, '#1c1816', '#0e0c0b', 2.2);
+  }
+
+  // Traditional 1940s Cairo melaya wrap over warm embroidered dress
+  ctx.beginPath();
+  ctx.moveTo(cx - 56, 266);
+  ctx.quadraticCurveTo(cx - 48, 134, cx, 132);
+  ctx.quadraticCurveTo(cx + 48, 134, cx + 56, 266);
+  ctx.lineTo(cx + 76, 718);
+  ctx.quadraticCurveTo(cx, 732, cx - 76, 718);
+  ctx.closePath();
+  fillAndStroke(ctx, '#262326', '#141114', 2.8);
+
+  // Warm terracotta embroidered bodice peek
+  ctx.beginPath();
+  ctx.moveTo(cx - 30, 272);
+  ctx.lineTo(cx + 30, 272);
+  ctx.lineTo(cx + 24, 438);
+  ctx.lineTo(cx - 24, 438);
+  ctx.closePath();
+  fillAndStroke(ctx, '#954738', '#4f2219', 2);
+
+  drawSculptedFace(ctx, {
+    skinBase: opts.skinBase,
+    skinShadow: opts.skinShadow,
+    hairColor: '#2c2420',
+    isFemale: true,
+    mustacheStyle: 'none',
+    lipColor: '#954b43',
+  });
+}
+
+function drawPlayerCanvas(
+  ctx: CanvasRenderingContext2D,
+  visuals: ResolvedPlayerVisuals
+): void {
+  ctx.clearRect(0, 0, SPRITE_W, SPRITE_H);
+
+  if (visuals.bodyStyle === 'baladi_galabeya') {
+    drawGalabeyaFigure(ctx, {
+      robeColor: '#efe6d2',
+      vestColor: '#5e4633',
+      skinBase: '#e3b690',
+      skinShadow: '#c18d67',
+      mustacheStyle: 'classic',
+      headwear: visuals.hatStyle === 'taqiya_baladi' ? 'taqiya' : 'taqiya',
+    });
+    if (visuals.hatStyle !== 'taqiya_baladi') {
+      drawTarboosh(ctx, visuals.hatStyle === 'tarboosh_velvet');
+    }
+  } else {
+    const isTailored = visuals.bodyStyle === 'soliman_tailored';
+    drawEffendiSuitFigure(ctx, {
+      suitColor: isTailored ? '#1f2736' : '#b78e5f',
+      suitDark: isTailored ? '#141a25' : '#997144',
+      vestColor: isTailored ? '#253042' : '#c49d6e',
+      tieColor: isTailored ? '#9a1d28' : '#7f1d24',
+      pinstripe: isTailored,
+      pocketSquare: isTailored,
+      skinBase: '#e3b690',
+      skinShadow: '#c18d67',
+      hairColor: '#1d1512',
+      mustacheStyle: visuals.headStyle === 'film_star' ? 'thin' : 'classic',
+      hat:
+        visuals.hatStyle === 'taqiya_baladi'
+          ? 'taqiya'
+          : visuals.hatStyle === 'tarboosh_velvet'
+            ? 'tarboosh_velvet'
+            : 'tarboosh_classic',
+    });
   }
 
   // Accessories
   if (visuals.hasMonocle) {
     ctx.strokeStyle = '#e0b752';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.5;
     ctx.beginPath();
-    ctx.arc(137, 89, 8, 0, Math.PI * 2);
+    ctx.arc(271, 192, 12, 0, Math.PI * 2);
     ctx.stroke();
   }
 
   if (visuals.hasSilverCane) {
     ctx.strokeStyle = '#181514';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 8;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(182, 206);
-    ctx.lineTo(198, 360);
+    ctx.moveTo(334, 456);
+    ctx.lineTo(356, 734);
     ctx.stroke();
 
     ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 6;
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.arc(188, 202, 10, Math.PI, Math.PI * 2);
+    ctx.arc(342, 448, 14, Math.PI, Math.PI * 2);
     ctx.stroke();
   }
 }
@@ -213,7 +801,6 @@ function drawPlayerCosmeticOverlayCanvas(
   ctx.clearRect(0, 0, 256, 384);
 
   if (visuals.bodyStyle === 'soliman_tailored') {
-    // Ivory silk pocket square & subtle gold watch chain over the PBR suit
     ctx.fillStyle = '#faf5ea';
     ctx.fillRect(142, 152, 14, 9);
     ctx.strokeStyle = '#e2b95b';
@@ -224,7 +811,6 @@ function drawPlayerCosmeticOverlayCanvas(
   }
 
   if (visuals.hatStyle === 'tarboosh_velvet') {
-    // Velvet tarboosh crimson sheen highlight & braided tassel accent
     ctx.fillStyle = 'rgba(138, 16, 28, 0.42)';
     ctx.beginPath();
     ctx.moveTo(104, 62);
@@ -326,21 +912,17 @@ function attachPbrCutoutFallback(
     roughness: 0.9,
     metallic: 0.0,
   });
-  // Keep emissive strictly zero: PBRMaterial adds emissive in linear space, so even 0.14 lifts pure blacks to ~41% gray.
   pbrMat.emissiveColor = Color3.Black();
-  // Avoid double-darkening hand-painted creases or losing diffuse energy without an IBL environment texture.
   pbrMat.useAmbientOcclusionFromMetallicTextureRed = false;
   pbrMat.useMetallnessFromMetallicTextureBlue = false;
   pbrMat.usePhysicalLightFalloff = false;
   pbrMat.directIntensity = 1.35;
   pbrMat.specularIntensity = 0.12;
-  // Ensure normals stay properly lit when scaling.x flips to -1 for left-facing movement.
   pbrMat.twoSidedLighting = true;
   if (pbrMat.bumpTexture) {
     pbrMat.bumpTexture.level = 0.5;
   }
 
-  // Matches extracted 224x452 cutout aspect ratio (0.4956 * 1.72 = 0.852)
   const pbrPlane = MeshBuilder.CreatePlane(
     `${name}_pbr_card`,
     { width: 0.852, height: 1.72 },
@@ -364,7 +946,6 @@ function attachPbrCutoutFallback(
         : Color3.White();
   };
 
-  // Reveal seamlessly once the albedo PNG finishes loading to prevent a blank frame.
   albedo.onLoadObservable.addOnce(() => {
     pbrLoaded = true;
     syncPbrWithVisuals(currentPlayerVisuals);
@@ -494,7 +1075,6 @@ function attachModularUpgradeIfAvailable(
         const facing: -1 | 1 = fallbackPlane.scaling.x < 0 ? -1 : 1;
         modularRig.setFacing(facing);
 
-        // Gentle 1947 Cairo breeze on spring-driven accessories
         const breezeX = Math.sin(elapsed * 1.9) * 0.45;
         modularRig.update(dt, moving ? 'walk' : 'idle', breezeX);
       });
@@ -515,206 +1095,61 @@ function attachModularUpgradeIfAvailable(
 function drawCharacterTexture(
   scene: Scene,
   name: string,
-  variant: CharacterSpriteVariant
+  variant: CharacterSpriteVariant,
+  tints?: ActorRigTints
 ): DynamicTexture {
-  const tex = new DynamicTexture(name, { width: 256, height: 384 }, scene, true);
+  const tex = new DynamicTexture(
+    name,
+    { width: SPRITE_W, height: SPRITE_H },
+    scene,
+    true
+  );
   const ctx = tex.getContext() as unknown as CanvasRenderingContext2D;
-  ctx.clearRect(0, 0, 256, 384);
+  ctx.clearRect(0, 0, SPRITE_W, SPRITE_H);
 
   if (variant === 'player') {
     drawPlayerCanvas(ctx, currentPlayerVisuals);
   } else if (variant === 'bawab') {
-    // Amm Hassan (Doorman) in warm galabeya, dark vest & wrapped turban
-    ctx.fillStyle = '#c8b89b';
-    ctx.beginPath();
-    ctx.moveTo(86, 124);
-    ctx.lineTo(170, 124);
-    ctx.lineTo(182, 356);
-    ctx.lineTo(74, 356);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#3f352e';
-    ctx.fillRect(88, 124, 80, 94);
-
-    ctx.fillStyle = '#c9976f';
-    ctx.beginPath();
-    ctx.arc(128, 92, 28, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#2b2420';
-    ctx.fillRect(116, 87, 6, 5);
-    ctx.fillRect(134, 87, 6, 5);
-    ctx.fillStyle = '#e5e0d8';
-    ctx.fillRect(112, 102, 32, 6);
-
-    ctx.fillStyle = '#efe8da';
-    ctx.beginPath();
-    ctx.ellipse(128, 60, 34, 20, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#8b1e24';
-    ctx.fillRect(114, 46, 28, 10);
+    drawGalabeyaFigure(ctx, {
+      robeColor: tints?.secondaryHex ?? '#d4c5ab',
+      vestColor: tints?.primaryHex ?? '#3f352e',
+      skinBase: tints?.skinToneHex ?? '#d4a179',
+      skinShadow: '#b07c55',
+      mustacheStyle: 'full',
+      headwear: 'turban',
+    });
   } else if (variant === 'abdo') {
-    // Moallem Abdo — 1947 Hara Sha'biya ahwa proprietor with striped galabeya & apron
-    ctx.fillStyle = '#5c4d3c';
-    ctx.beginPath();
-    ctx.moveTo(82, 124);
-    ctx.lineTo(174, 124);
-    ctx.lineTo(186, 356);
-    ctx.lineTo(70, 356);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#ece4d4';
-    ctx.fillRect(96, 178, 64, 134);
-
-    ctx.fillStyle = '#c79a43';
-    ctx.beginPath();
-    ctx.ellipse(180, 194, 28, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#c9936a';
-    ctx.beginPath();
-    ctx.arc(128, 92, 29, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#261e1a';
-    ctx.fillRect(116, 86, 6, 5);
-    ctx.fillRect(134, 86, 6, 5);
-    ctx.fillRect(108, 101, 40, 7);
-
-    ctx.fillStyle = '#f3ece0';
-    ctx.beginPath();
-    ctx.arc(128, 66, 26, Math.PI, Math.PI * 2);
-    ctx.fill();
+    drawGalabeyaFigure(ctx, {
+      robeColor: tints?.primaryHex ?? '#6b5845',
+      vestColor: '#4a3a2c',
+      skinBase: tints?.skinToneHex ?? '#d19b72',
+      skinShadow: '#ae7952',
+      mustacheStyle: 'full',
+      headwear: 'taqiya',
+      hasTray: true,
+    });
   } else if (variant === 'umm_ibrahim') {
-    // Umm Ibrahim — warm Hara Sha'biya neighbor in traditional 1940s melaya wrap
-    ctx.fillStyle = '#282524';
-    ctx.beginPath();
-    ctx.moveTo(80, 120);
-    ctx.lineTo(176, 120);
-    ctx.lineTo(188, 356);
-    ctx.lineTo(68, 356);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#8b3a2e';
-    ctx.fillRect(102, 122, 52, 86);
-
-    ctx.fillStyle = '#332d2a';
-    ctx.beginPath();
-    ctx.arc(128, 88, 32, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#d7aa84';
-    ctx.beginPath();
-    ctx.arc(128, 94, 23, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#241c18';
-    ctx.fillRect(118, 90, 5, 5);
-    ctx.fillRect(134, 90, 5, 5);
-    ctx.strokeStyle = '#7a3b34';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(128, 102, 8, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
+    drawTraditionalLadyFigure(ctx, {
+      skinBase: tints?.skinToneHex ?? '#dfb38d',
+      skinShadow: '#bd8d68',
+    });
   } else if (variant === 'amina') {
-    // Madame Amina — warm 1940s Cairo matriarch with burgundy shawl & cream dress
-    ctx.fillStyle = '#dfd3be';
-    ctx.beginPath();
-    ctx.moveTo(84, 134);
-    ctx.lineTo(172, 134);
-    ctx.lineTo(186, 354);
-    ctx.lineTo(70, 354);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#73292d';
-    ctx.beginPath();
-    ctx.moveTo(80, 126);
-    ctx.lineTo(176, 126);
-    ctx.lineTo(166, 214);
-    ctx.lineTo(90, 214);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#5e5650';
-    ctx.beginPath();
-    ctx.arc(128, 86, 33, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#ddb38f';
-    ctx.beginPath();
-    ctx.arc(128, 94, 26, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#28201b';
-    ctx.fillRect(117, 90, 5, 5);
-    ctx.fillRect(134, 90, 5, 5);
-    ctx.strokeStyle = '#7a3b34';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(128, 102, 9, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
-
-    ctx.fillStyle = '#261d18';
-    ctx.beginPath();
-    ctx.ellipse(110, 358, 15, 8, 0, 0, Math.PI * 2);
-    ctx.ellipse(146, 358, 15, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawModernLadyFigure(ctx, {
+      dressColor: tints?.primaryHex ?? '#782d36',
+      dressDark: '#4f1b22',
+      skinBase: tints?.skinToneHex ?? '#e5be9c',
+      skinShadow: '#c59876',
+      hairColor: '#5c534c',
+      isMatriarch: true,
+    });
   } else {
-    // Nadia — 1947 modern Cairo young woman in tailored teal-navy midi coat & book
-    ctx.fillStyle = '#284952';
-    ctx.beginPath();
-    ctx.moveTo(92, 130);
-    ctx.lineTo(164, 130);
-    ctx.lineTo(178, 322);
-    ctx.lineTo(78, 322);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#f2eadb';
-    ctx.beginPath();
-    ctx.moveTo(106, 128);
-    ctx.lineTo(150, 128);
-    ctx.lineTo(128, 162);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = '#1b2c32';
-    ctx.fillRect(92, 206, 72, 10);
-
-    ctx.fillStyle = '#cfa37e';
-    ctx.fillRect(108, 322, 14, 34);
-    ctx.fillRect(134, 322, 14, 34);
-    ctx.fillStyle = '#1f1916';
-    ctx.beginPath();
-    ctx.ellipse(115, 358, 14, 7, 0, 0, Math.PI * 2);
-    ctx.ellipse(141, 358, 14, 7, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#7e2f2b';
-    ctx.fillRect(148, 198, 22, 32);
-
-    ctx.fillStyle = '#231b17';
-    ctx.beginPath();
-    ctx.arc(128, 86, 32, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillRect(96, 86, 64, 34);
-
-    ctx.fillStyle = '#e5be9b';
-    ctx.beginPath();
-    ctx.arc(128, 94, 24, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#201814';
-    ctx.fillRect(118, 90, 5, 5);
-    ctx.fillRect(133, 90, 5, 5);
-    ctx.strokeStyle = '#8b2f35';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(128, 102, 8, 0.15 * Math.PI, 0.85 * Math.PI);
-    ctx.stroke();
+    drawModernLadyFigure(ctx, {
+      dressColor: tints?.primaryHex ?? '#1e6966',
+      dressDark: '#124644',
+      skinBase: tints?.skinToneHex ?? '#edc6a6',
+      skinShadow: '#cc9d7b',
+      hairColor: '#211712',
+    });
   }
 
   tex.hasAlpha = true;
@@ -723,14 +1158,14 @@ function drawCharacterTexture(
 }
 
 /**
- * Creates a grounded 2D character standing in the 3D world with a soft contact shadow
- * and scene-reactive lighting. For the player, automatically upgrades to the Method A/1
- * Modular Paper-Doll PBR Rig if /assets/characters/protagonist/manifest.json is present.
+ * Creates a grounded 2D character standing in the 3D world with a soft contact shadow,
+ * 6-head Golden-Age 1947 Cairo Cinema proportions, and optional data-driven `ActorRigTints`.
  */
 export function createGrounded2DCharacter(
   scene: Scene,
   name: string,
-  variant: CharacterSpriteVariant
+  variant: CharacterSpriteVariant,
+  tints?: ActorRigTints
 ): Character2DRig {
   const root = new TransformNode(`${name}_root`, scene);
 
@@ -743,7 +1178,7 @@ export function createGrounded2DCharacter(
   plane.parent = root;
 
   const mat = new StandardMaterial(`${name}_mat`, scene);
-  const tex = drawCharacterTexture(scene, `${name}_tex`, variant);
+  const tex = drawCharacterTexture(scene, `${name}_tex`, variant, tints);
   mat.diffuseTexture = tex;
   mat.useAlphaFromDiffuseTexture = true;
   mat.specularColor = new Color3(0.05, 0.05, 0.05);
