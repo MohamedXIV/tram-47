@@ -17,7 +17,8 @@ import {
   getInteractableById,
   isWithinInteractionRange,
 } from '../../sim/interactions';
-import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
+import type { ProactivePrompt } from '../../sim/proactiveInitiation';
+import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
 import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
@@ -33,6 +34,8 @@ import type { ManagedScene } from './streetScene';
 export interface StaircaseCallbacks {
   onInteract: (id: InteractableId, position: Point2D) => void;
   onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
+  getPendingProactivePrompt?: () => ProactivePrompt | null;
+  onProactiveArrived?: (npcId: NpcId, position: Point2D) => void;
   isOverlayOpen: () => boolean;
 }
 
@@ -372,6 +375,15 @@ export function createStaircaseScene(
     }
 
     const currentPos = getPlayerPos();
+
+    if (!blocked) {
+      npcSpawner.updateApproach(
+        dt,
+        currentPos,
+        callbacks.getPendingProactivePrompt?.() ?? null,
+        callbacks.onProactiveArrived
+      );
+    }
 
     if (!blocked && pendingInteractableId) {
       const pendingTarget = getInteractableById(

@@ -209,6 +209,8 @@ export function Hud({ controller }: HudProps) {
       : pendingProactivePrompt?.reason === 'rumor'
         ? t.dialogue.proactiveKickerRumor
         : t.dialogue.proactiveKickerCheckin;
+  const isProactiveApproaching =
+    pendingProactivePrompt?.approachState === 'approaching';
 
   if (mainMenuOpen) return null;
 
@@ -363,13 +365,19 @@ export function Hud({ controller }: HudProps) {
             </span>
           </div>
           <div className="proactive-callout-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => respondToProactivePrompt()}
-            >
-              {t.dialogue.proactiveAnswer}
-            </button>
+            {isProactiveApproaching ? (
+              <span className="btn-chip">
+                {isAr ? 'يقترب نحوك…' : 'Walking over…'}
+              </span>
+            ) : (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => respondToProactivePrompt()}
+              >
+                {t.dialogue.proactiveAnswer}
+              </button>
+            )}
             <button
               type="button"
               className="btn-secondary"

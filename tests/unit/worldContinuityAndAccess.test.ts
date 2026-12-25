@@ -8,6 +8,7 @@ import {
   rentOutPropertyToNpc,
 } from '../../src/sim/propertyMarket';
 import { knowsFact } from '../../src/sim/knowledge';
+import { getNpcPresenceAtTime } from '../../src/sim/schedules';
 import {
   resolveVocativeAddressForNpc,
   useGameStore,
@@ -134,9 +135,11 @@ describe('T-28 & T-32 World Continuity, Property Access Gating & Explicit Introd
       }).ar
     ).toBe('يا محمود باشا');
 
+    const faridPos = getNpcPresenceAtTime('farid_shawky', 'morning')!.position;
     useGameStore.setState({
       location: 'street',
       playerName: 'محمود',
+      playerPosition: faridPos,
     });
     useGameStore.getState().talkToNpc('farid_shawky');
     const openingText = useGameStore.getState().activeDialogue?.text.ar ?? '';
@@ -158,9 +161,11 @@ describe('T-28 & T-32 World Continuity, Property Access Gating & Explicit Introd
   });
 
   it('serves composed dialogue cleanly for Safiya Hanem on the staircase without legacy storylets', () => {
+    const safiyaPos = getNpcPresenceAtTime('hanem_safiya', 'morning')!.position;
     useGameStore.setState({
       location: 'staircase',
       timeSlot: 'morning',
+      playerPosition: safiyaPos,
     });
     useGameStore.getState().talkToNpc('hanem_safiya');
     const dlg = useGameStore.getState().activeDialogue;

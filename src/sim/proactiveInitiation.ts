@@ -7,6 +7,11 @@ import {
   interpolateComposerTokens,
   type ComposerCatalog,
 } from '../narrative/dialogueComposer';
+import {
+  distance2D,
+  PROACTIVE_ARRIVAL_STOP_FACTOR,
+  PROACTIVE_WALKUP_APPROACH_SPEED,
+} from './interactions';
 import { resolveSpeakerDisplayName, type KnowledgeEntry } from './knowledge';
 import { getRelationship } from './ledgers';
 import { getUnsharedRumorForNpc, type RumorRecord } from './rumors';
@@ -20,24 +25,27 @@ import type {
   BilingualText,
   LocationId,
   NpcId,
+  Point2D,
   RelationshipRecord,
   TimeSlot,
 } from './types';
 
 /**
- * T-31: Proactive NPC Initiation Engine
+ * T-31 & T-34: Proactive NPC Initiation & Physical Walk-Up Engine
  *
- * Allows NPCs present in the player's current location to proactively wave or
- * call out to the player for:
+ * Allows NPCs present in the player's current location to proactively approach
+ * and initiate a conversation for:
  * 1. Slow-burn crush moments (`crush`, when `romanceEligible` & `crushStage !== 'none'`)
  * 2. Hot unshared neighborhood rumors (`rumor`, when holding an unshared rumor with heat >= 55)
  * 3. Friendly neighborhood check-ins (`checkin`, when SocialTier >= 'acquaintance')
  *
- * Enforces per-NPC-per-day and per-slot-location cooldowns so the world feels
- * alive without ever feeling spammy.
+ * T-34 Walk-Up Rule: If the initiating NPC is outside their interaction radius,
+ * `approachState` starts as `'approaching'` and the 3D scene walks them over until
+ * they physically enter proximity (`approachState: 'arrived'`).
  */
 
 export type ProactiveReason = 'rumor' | 'crush' | 'checkin';
+export type ProactiveApproachState = 'approaching' | 'arrived';
 
 export interface ProactivePrompt {
   id: string;
@@ -49,12 +57,16 @@ export interface ProactivePrompt {
   day: number;
   timeSlot: TimeSlot;
   location: LocationId;
+  npcPosition: Point2D;
+  interactionRadius: number;
+  approachState: ProactiveApproachState;
 }
 
 export interface EvaluateProactiveParams {
   day: number;
   timeSlot: TimeSlot;
   location: LocationId;
+  playerPosition?: Point2D;
   relationships: readonly RelationshipRecord[];
   knowledgeLedger: readonly KnowledgeEntry[];
   rumors: readonly RumorRecord[];
@@ -72,6 +84,66 @@ export function buildSlotProactiveCooldownKey(
   location: LocationId
 ): string {
   return `slot:${day}:${timeSlot}:${location}`;
+}
+
+export interface StepNpcApproachParams {
+  currentPosition: Point2D;
+  targetPosition: Point2D;
+  interactionRadius: number;
+  dt: number;
+  speed?: number;
+}
+
+export interface StepNpcApproachResult {
+  nextPosition: Point2D;
+  arrived: boolean;
+  moved: boolean;
+  facingX: number;
+}
+
+/**
+ * Deterministic 2D approach step for a proactive NPC walking into proximity
+ * of the player before initiating dialogue.
+ */
+export function stepNpcApproachPosition(
+  params: StepNpcApproachParams
+): StepNpcApproachResult {
+  const stopDistance = Math.max(
+    0.5,
+    params.interactionRadius * PROACTIVE_ARRIVAL_STOP_FACTOR
+  );
+  const dx = params.targetPosition.x - params.currentPosition.x;
+  const dz = params.targetPosition.z - params.currentPosition.z;
+  const dist = Math.hypot(dx, dz);
+  const facingX = Math.abs(dx) > 0.04 ? (dx < 0 ? -1 : 1) : 1;
+
+  if (dist <= stopDistance) {
+    return {
+      nextPosition: { ...params.currentPosition },
+      arrived: true,
+      moved: false,
+      facingX,
+    };
+  }
+
+  const speed = params.speed ?? PROACTIVE_WALKUP_APPROACH_SPEED;
+  const maxStep = Math.max(0, speed * params.dt);
+  const remainingToStop = dist - stopDistance;
+  const step = Math.min(remainingToStop, maxStep);
+  const ratio = dist > 0 ? step / dist : 0;
+
+  const nextPosition: Point2D = {
+    x: params.currentPosition.x + dx * ratio,
+    z: params.currentPosition.z + dz * ratio,
+  };
+  const nextDist = distance2D(nextPosition, params.targetPosition);
+
+  return {
+    nextPosition,
+    arrived: nextDist <= params.interactionRadius,
+    moved: step > 0.001,
+    facingX,
+  };
 }
 
 export function evaluateProactiveInitiation(
@@ -143,6 +215,15 @@ export function evaluateProactiveInitiation(
 
   candidates.sort((a, b) => b.priority - a.priority);
   const chosen = candidates[0];
+  const scheduleEntry = getNpcScheduleEntry(chosen.npcId, params.timeSlot);
+  const npcPosition: Point2D = scheduleEntry
+    ? { ...scheduleEntry.position }
+    : { x: 0, z: 0.4 };
+  const interactionRadius = scheduleEntry?.interactionRadius ?? 2.0;
+
+  const alreadyInRange = params.playerPosition
+    ? distance2D(params.playerPosition, npcPosition) <= interactionRadius
+    : false;
 
   const speakerName: BilingualText = {
     ar: resolveSpeakerDisplayName(chosen.npcId, 'ar', params.knowledgeLedger),
@@ -167,5 +248,8 @@ export function evaluateProactiveInitiation(
     day: params.day,
     timeSlot: params.timeSlot,
     location: params.location,
+    npcPosition,
+    interactionRadius,
+    approachState: alreadyInRange ? 'arrived' : 'approaching',
   };
 }

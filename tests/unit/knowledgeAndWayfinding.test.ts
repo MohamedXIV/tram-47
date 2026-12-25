@@ -11,6 +11,7 @@ import {
   resolveSpeakerDisplayName,
 } from '../../src/sim/knowledge';
 import { createInitialPropertyPortfolio } from '../../src/sim/propertyMarket';
+import { getNpcPresenceAtTime } from '../../src/sim/schedules';
 import { propertyCatalog, useGameStore } from '../../src/store/gameStore';
 import { buildSaveSnapshot, parseSaveSnapshot } from '../../src/store/saveDb';
 
@@ -132,10 +133,12 @@ describe('T-18 & T-32 (D-13 & D-15): Symmetric Knowledge Fog-of-War & Diegetic W
 
   it('gates Tram 47 work commute in useGameStore until player asks someone for transit directions', () => {
     const freshPortfolio = createInitialPropertyPortfolio(propertyCatalog);
+    const faridPos = getNpcPresenceAtTime('farid_shawky', 'morning')!.position;
     useGameStore.setState({
       day: 1,
       timeSlot: 'morning',
       location: 'street',
+      playerPosition: faridPos,
       activeJobId: null,
       workedDay: 0,
       officeOpen: false,

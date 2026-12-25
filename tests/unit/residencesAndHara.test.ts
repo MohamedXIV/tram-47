@@ -7,7 +7,7 @@ import {
   getPropertyById,
   leasePropertyUnit,
 } from '../../src/sim/propertyMarket';
-import { getNpcsInLocation } from '../../src/sim/schedules';
+import { getNpcPresenceAtTime, getNpcsInLocation } from '../../src/sim/schedules';
 import { propertyCatalog, useGameStore } from '../../src/store/gameStore';
 import { buildSaveSnapshot, parseSaveSnapshot } from '../../src/store/saveDb';
 
@@ -77,6 +77,8 @@ describe("Hara Sha'biya Arrival & Dynamic Property Progression (T-32)", () => {
 
   it('serves live composable dialogue for Ostaz Kamal in Hara Alley without legacy Ink scenes', () => {
     useGameStore.getState().startNewGame(false);
+    const kamalPos = getNpcPresenceAtTime('ostaz_kamal', 'morning')!.position;
+    useGameStore.getState().syncPlayerPosition(kamalPos);
     useGameStore.getState().talkToNpc('ostaz_kamal');
     const dlg = useGameStore.getState().activeDialogue;
     expect(dlg?.layer).toBe('composed');

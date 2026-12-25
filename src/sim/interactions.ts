@@ -15,6 +15,10 @@ import type {
   TimeSlot,
 } from './types';
 
+export const PROACTIVE_WALKUP_APPROACH_SPEED = 2.15;
+export const PROACTIVE_ARRIVAL_STOP_FACTOR = 0.72;
+export const DIALOGUE_EXIT_HYSTERESIS_FACTOR = 1.15;
+
 /**
  * Dynamic proxy over ContentRegistry location spawn positions for backwards compatibility.
  */
@@ -73,6 +77,92 @@ export function isWorldInputLocked(state: WorldLockInput): boolean {
 
 export function distance2D(a: Point2D, b: Point2D): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+export interface NpcProximityResult {
+  inRange: boolean;
+  distance: number;
+  interactionRadius: number;
+  npcLocation: LocationId | null;
+  npcPosition: Point2D | null;
+}
+
+/**
+ * Phase 8 (T-34 — Strict Spatial Proximity):
+ * Canonical check for whether the player is physically within an NPC's
+ * in-person interaction radius in the same scene (respecting live approaching positions).
+ */
+export function isNpcWithinProximity(params: {
+  npcId: NpcId;
+  playerLocation: LocationId;
+  playerPosition: Point2D;
+  timeSlot: TimeSlot;
+  npcPositionOverride?: Point2D;
+  radiusMultiplier?: number;
+}): NpcProximityResult {
+  const placement = getNpcPresenceAtTime(params.npcId, params.timeSlot);
+  if (!placement) {
+    return {
+      inRange: false,
+      distance: Number.POSITIVE_INFINITY,
+      interactionRadius: 0,
+      npcLocation: null,
+      npcPosition: null,
+    };
+  }
+  const npcPosition = params.npcPositionOverride ?? placement.position;
+  if (placement.location !== params.playerLocation) {
+    return {
+      inRange: false,
+      distance: Number.POSITIVE_INFINITY,
+      interactionRadius: placement.interactionRadius,
+      npcLocation: placement.location,
+      npcPosition,
+    };
+  }
+  const distance = distance2D(params.playerPosition, npcPosition);
+  const effectiveRadius =
+    placement.interactionRadius * (params.radiusMultiplier ?? 1);
+  return {
+    inRange: distance <= effectiveRadius,
+    distance,
+    interactionRadius: placement.interactionRadius,
+    npcLocation: placement.location,
+    npcPosition,
+  };
+}
+
+/**
+ * Phase 8 (T-34): Auto-closes an active in-person dialogue if the player
+ * leaves the speaker's proximity radius (phone calls bypass spatial distance).
+ */
+export function shouldAutoCloseActiveDialogue(params: {
+  activeDialogue: ActiveDialogue | null;
+  playerLocation: LocationId;
+  playerPosition: Point2D;
+  timeSlot: TimeSlot;
+  npcPositionOverride?: Point2D;
+  graceMultiplier?: number;
+}): boolean {
+  const dlg = params.activeDialogue;
+  if (!dlg) return false;
+  if (dlg.channel === 'phone') return false;
+  if (dlg.speakerActor) {
+    if (!params.npcPositionOverride) return false;
+    return (
+      distance2D(params.playerPosition, params.npcPositionOverride) >
+      2.4 * (params.graceMultiplier ?? DIALOGUE_EXIT_HYSTERESIS_FACTOR)
+    );
+  }
+  const check = isNpcWithinProximity({
+    npcId: dlg.speakerId as NpcId,
+    playerLocation: params.playerLocation,
+    playerPosition: params.playerPosition,
+    timeSlot: params.timeSlot,
+    npcPositionOverride: params.npcPositionOverride ?? dlg.npcPositionOverride,
+    radiusMultiplier: params.graceMultiplier ?? DIALOGUE_EXIT_HYSTERESIS_FACTOR,
+  });
+  return !check.inRange;
 }
 
 function resolveDynamicPosition(

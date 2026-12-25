@@ -199,6 +199,8 @@ export interface ActiveDialogue {
   speakerId: string;
   expression: ExpressionId;
   text: BilingualText;
+  channel?: InteractionChannel;
+  npcPositionOverride?: Point2D;
   layer?: NarrativeLayer;
   sceneId?: string;
   choices?: DialogueChoiceView[];

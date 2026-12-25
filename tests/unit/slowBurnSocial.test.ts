@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getRelationship } from '../../src/sim/ledgers';
+import { getNpcPresenceAtTime } from '../../src/sim/schedules';
 import {
   applySlowBurnInteraction,
   DAILY_SOCIAL_CAPS,
@@ -73,6 +74,8 @@ describe('T-20 & T-32: Slow-Burn Social Progression (D-15)', () => {
   it('persists dailySocialGains cleanly through Save Schema v2 round-trip', () => {
     useGameStore.getState().startNewGame(false);
     const store = useGameStore.getState();
+    const kamalPos = getNpcPresenceAtTime('ostaz_kamal', 'morning')!.position;
+    store.syncPlayerPosition(kamalPos);
     store.talkToNpc('ostaz_kamal');
     store.closeDialogue();
 

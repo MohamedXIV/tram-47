@@ -17,7 +17,8 @@ import {
   isWithinInteractionRange,
 } from '../../sim/interactions';
 import type { ActorEntity } from '../../sim/cast';
-import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
+import type { ProactivePrompt } from '../../sim/proactiveInitiation';
+import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
@@ -36,6 +37,8 @@ export interface HaraAlleyCallbacks {
   onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
   onInteractPasserby?: (actorId: string, position: Point2D) => void;
   onNearbyPasserbyChange?: (actor: ActorEntity | null, position: Point2D) => void;
+  getPendingProactivePrompt?: () => ProactivePrompt | null;
+  onProactiveArrived?: (npcId: NpcId, position: Point2D) => void;
   initialDay?: number;
   isOverlayOpen: () => boolean;
 }
@@ -385,6 +388,16 @@ export function createHaraAlleyScene(
     camera.setTarget(new Vector3(camera.position.x, 1.5, 0.5));
 
     const currentPos = getPlayerPos();
+
+    if (!blocked) {
+      npcSpawner.updateApproach(
+        dt,
+        currentPos,
+        callbacks.getPendingProactivePrompt?.() ?? null,
+        callbacks.onProactiveArrived
+      );
+    }
+
     if (!blocked && pendingInteractableId) {
       const pendingTarget = getInteractableById(
         pendingInteractableId,

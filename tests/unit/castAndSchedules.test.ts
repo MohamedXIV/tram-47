@@ -51,6 +51,8 @@ describe('Tram 47 Staircase Hub & Living Cast Schedules (T-13 & T-32)', () => {
   it('drives live NPC conversations exclusively through the Composable Dialogue Engine', () => {
     useGameStore.getState().startNewGame(false);
     useGameStore.getState().setLocation('staircase');
+    const safiyaPos = getNpcPresenceAtTime('hanem_safiya', 'morning')!.position;
+    useGameStore.getState().syncPlayerPosition(safiyaPos);
     useGameStore.getState().talkToNpc('hanem_safiya');
     const dlg = useGameStore.getState().activeDialogue;
     expect(dlg?.layer).toBe('composed');

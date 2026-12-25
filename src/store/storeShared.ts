@@ -379,6 +379,7 @@ export interface GameStoreState {
     id: InteractableId | null,
     position: Point2D
   ) => void;
+  syncPlayerPosition: (position: Point2D, npcPositionOverride?: Point2D) => void;
   setNearbyPasserby: (actor: ActorEntity | null, position: Point2D) => void;
   interactWith: (
     id: InteractableId,
@@ -426,11 +427,15 @@ export interface GameStoreState {
   updateByokSettings: (next: ByokSettings) => void;
   applyForJob: (jobId: string) => void;
   payRent: () => boolean;
-  talkToNpc: (speakerId: NpcId) => void;
+  talkToNpc: (
+    speakerId: NpcId,
+    options?: { channel?: InteractionChannel; npcPositionOverride?: Point2D }
+  ) => boolean;
   talkToAmmHassan: () => void;
   askCurrentNpcAboutPlace: (placeId: WayfindingPlaceId) => DirectionInquiryResult | null;
   askCurrentNpcForRumor: () => boolean;
   checkProactiveInitiation: () => ProactivePrompt | null;
+  completeProactiveApproach: (npcId: NpcId, arrivedPosition: Point2D) => boolean;
   respondToProactivePrompt: () => boolean;
   dismissProactivePrompt: () => void;
   introduceSelfToCurrentNpc: () => boolean;

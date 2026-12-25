@@ -108,6 +108,16 @@ export class WorldController {
           ReturnType<typeof useGameStore.getState>['setNearbyPasserby']
         >[1]
       ) => useGameStore.getState().setNearbyPasserby(actor, pos),
+      getPendingProactivePrompt: () =>
+        useGameStore.getState().pendingProactivePrompt,
+      onProactiveArrived: (
+        npcId: Parameters<
+          ReturnType<typeof useGameStore.getState>['completeProactiveApproach']
+        >[0],
+        pos: Parameters<
+          ReturnType<typeof useGameStore.getState>['completeProactiveApproach']
+        >[1]
+      ) => useGameStore.getState().completeProactiveApproach(npcId, pos),
       isOverlayOpen: () => this.isOverlayOpen(),
     };
 
