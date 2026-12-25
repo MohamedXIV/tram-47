@@ -16,6 +16,8 @@ import { listSaveSlots, type SaveSlotSummary } from '../store/saveDb';
 export function MainMenuOverlay() {
   const {
     mainMenuOpen,
+    savesOpen,
+    settingsOpen,
     language,
     visualMode,
     hasCompletedOnboarding,
@@ -61,13 +63,15 @@ export function MainMenuOverlay() {
   }, [mainMenuOpen]);
 
   useEffect(() => {
-    if (!mainMenuOpen || !hasCompletedOnboarding) return;
+    if (!mainMenuOpen || !hasCompletedOnboarding || savesOpen || settingsOpen) {
+      return;
+    }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') closeMainMenu();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mainMenuOpen, hasCompletedOnboarding, closeMainMenu]);
+  }, [mainMenuOpen, hasCompletedOnboarding, savesOpen, settingsOpen, closeMainMenu]);
 
   if (!mainMenuOpen) return null;
 
