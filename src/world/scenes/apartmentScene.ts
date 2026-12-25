@@ -1,6 +1,5 @@
 import {
   Color3,
-  DynamicTexture,
   Engine,
   FreeCamera,
   HemisphericLight,
@@ -24,12 +23,17 @@ import type {
   Point2D,
   TimeSlot,
 } from '../../sim/types';
+import { attachApartmentDioramaAccents } from '../dioramaAccents';
 import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
   type MonochromeController,
 } from '../monochromePostProcess';
 import { createGrounded2DCharacter } from '../spriteFactory';
+import {
+  createVintageTileTexture,
+  createWarmPlasterTexture,
+} from '../textureFactory';
 import type { ManagedScene } from './streetScene';
 
 export interface ApartmentCallbacks {
@@ -55,24 +59,6 @@ function clampAptPosition(pos: Point2D): Point2D {
     x: Math.max(APT_MIN_X, Math.min(APT_MAX_X, pos.x)),
     z: Math.max(APT_MIN_Z, Math.min(APT_MAX_Z, pos.z)),
   };
-}
-
-function createCairoTileTexture(scene: Scene): DynamicTexture {
-  const tex = new DynamicTexture('cairoTiles', { width: 512, height: 512 }, scene, true);
-  const ctx = tex.getContext();
-  const tile = 64;
-
-  for (let y = 0; y < 8; y++) {
-    for (let x = 0; x < 8; x++) {
-      ctx.fillStyle = (x + y) % 2 === 0 ? '#cfc2ac' : '#7f7261';
-      ctx.fillRect(x * tile, y * tile, tile, tile);
-      ctx.strokeStyle = '#5a4f43';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x * tile + 6, y * tile + 6, tile - 12, tile - 12);
-    }
-  }
-  tex.update();
-  return tex;
 }
 
 export function createApartmentScene(
@@ -114,12 +100,22 @@ export function createApartmentScene(
   );
   floor.position = new Vector3(0, -0.08, 0);
   const floorMat = new StandardMaterial('floorMat', scene);
-  floorMat.diffuseTexture = createCairoTileTexture(scene);
+  floorMat.diffuseTexture = createVintageTileTexture(
+    scene,
+    'aptCairoTiles',
+    '#d8cab4',
+    '#6d5e4e'
+  );
   floorMat.specularColor = new Color3(0.12, 0.12, 0.12);
   floor.material = floorMat;
 
   const wallMat = new StandardMaterial('wallMat', scene);
-  wallMat.diffuseColor = new Color3(0.8, 0.74, 0.63);
+  wallMat.diffuseTexture = createWarmPlasterTexture(
+    scene,
+    'aptWallPlaster',
+    '#e0d0b4'
+  );
+  wallMat.specularColor = new Color3(0.06, 0.06, 0.06);
 
   const backWall = MeshBuilder.CreateBox(
     'backWall',
@@ -154,6 +150,9 @@ export function createApartmentScene(
   );
   windowPane.position = new Vector3(0, 2.1, 2.52);
   windowPane.material = winMat;
+
+  // Phase 9 (T-39): Framed 1947 Cairo prints & louvered window shutters
+  attachApartmentDioramaAccents(scene);
 
   const woodMat = new StandardMaterial('woodMat', scene);
   woodMat.diffuseColor = new Color3(0.36, 0.23, 0.16);

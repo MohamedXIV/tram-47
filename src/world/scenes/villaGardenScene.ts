@@ -18,6 +18,7 @@ import {
 } from '../../sim/interactions';
 import type { ActorEntity } from '../../sim/cast';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
+import { attachVillaGardenDioramaAccents } from '../dioramaAccents';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
@@ -25,7 +26,10 @@ import {
 } from '../monochromePostProcess';
 import { createGrounded2DCharacter } from '../spriteFactory';
 import { createPasserbyManager, resolvePasserbyIdFromMesh } from '../passerbyManager';
-import { createCairoStoneTexture } from '../textureFactory';
+import {
+  createCairoStoneTexture,
+  createSidewalkFlagstoneTexture,
+} from '../textureFactory';
 import type { ManagedScene } from './streetScene';
 
 export interface VillaGardenCallbacks {
@@ -86,6 +90,13 @@ export function createVillaGardenScene(
   const lawnMat = new StandardMaterial('villaLawnMat', scene);
   lawnMat.diffuseColor = new Color3(0.32, 0.48, 0.31);
 
+  const pathMat = new StandardMaterial('villaPathMat', scene);
+  pathMat.diffuseTexture = createSidewalkFlagstoneTexture(
+    scene,
+    'villaGardenPathTex'
+  );
+  pathMat.specularColor = new Color3(0.08, 0.08, 0.08);
+
   const stoneMat = new StandardMaterial('villaStoneMat', scene);
   stoneMat.diffuseTexture = createCairoStoneTexture(scene, 'villaFacadeStone');
 
@@ -102,6 +113,16 @@ export function createVillaGardenScene(
   );
   ground.position = new Vector3(0, -0.1, 0.6);
   ground.material = lawnMat;
+
+  // Stone walkway from wrought-iron street gate to classical villa porch
+  const gardenWalkway = MeshBuilder.CreateBox(
+    'villaGardenWalkway',
+    { width: 12.2, height: 0.04, depth: 1.45 },
+    scene
+  );
+  gardenWalkway.position = new Vector3(-0.6, 0.02, 0.45);
+  gardenWalkway.material = pathMat;
+  gardenWalkway.isPickable = false;
 
   // Classical Villa Facade & Columns
   const villaFacade = MeshBuilder.CreateBox(
@@ -121,6 +142,9 @@ export function createVillaGardenScene(
     col.position = new Vector3(x, 2.2, 1.65);
     col.material = stoneMat;
   });
+
+  // Phase 9 (T-39): 2D paper-cutout Cairo skyline & upper shuttered villa windows
+  attachVillaGardenDioramaAccents(scene);
 
   // Wrought-iron gate back to Effendiya Avenue
   const streetGate = MeshBuilder.CreateBox(

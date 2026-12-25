@@ -1,6 +1,5 @@
 import {
   Color3,
-  DynamicTexture,
   Engine,
   FreeCamera,
   HemisphericLight,
@@ -19,6 +18,7 @@ import {
 } from '../../sim/interactions';
 import type { ProactivePrompt } from '../../sim/proactiveInitiation';
 import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
+import { attachStaircaseDioramaAccents } from '../dioramaAccents';
 import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
@@ -29,6 +29,10 @@ import {
   createSceneNpcSpawner,
   resolveSceneNpcInteractableFromMesh,
 } from '../sceneNpcSpawner';
+import {
+  createVintageTileTexture,
+  createWarmPlasterTexture,
+} from '../textureFactory';
 import type { ManagedScene } from './streetScene';
 
 export interface StaircaseCallbacks {
@@ -42,20 +46,6 @@ export interface StaircaseCallbacks {
 const STAIR_MIN_X = -3.4;
 const STAIR_MAX_X = 3.3;
 const LANDING_Z = 0.35;
-
-function createMarbleFloorTexture(scene: Scene): DynamicTexture {
-  const tex = new DynamicTexture('stairMarble', { width: 512, height: 256 }, scene, true);
-  const ctx = tex.getContext();
-  const tile = 64;
-  for (let y = 0; y < 4; y++) {
-    for (let x = 0; x < 8; x++) {
-      ctx.fillStyle = (x + y) % 2 === 0 ? '#ddd4c4' : '#59524a';
-      ctx.fillRect(x * tile, y * tile, tile, tile);
-    }
-  }
-  tex.update();
-  return tex;
-}
 
 function resolveStaircaseInteractableFromMesh(meshName: string): InteractableId | null {
   const npcId = resolveSceneNpcInteractableFromMesh(meshName);
@@ -108,7 +98,12 @@ export function createStaircaseScene(
   sconceLightRight.range = 9;
 
   const wallMat = new StandardMaterial('stairWallMat', scene);
-  wallMat.diffuseColor = new Color3(0.79, 0.73, 0.63);
+  wallMat.diffuseTexture = createWarmPlasterTexture(
+    scene,
+    'stairWallPlaster',
+    '#ded1bc'
+  );
+  wallMat.specularColor = new Color3(0.06, 0.06, 0.06);
 
   const woodMat = new StandardMaterial('stairWoodMat', scene);
   woodMat.diffuseColor = new Color3(0.32, 0.21, 0.14);
@@ -129,7 +124,12 @@ export function createStaircaseScene(
   );
   floor.position = new Vector3(0, -0.1, 0.6);
   const floorMat = new StandardMaterial('stairFloorMat', scene);
-  floorMat.diffuseTexture = createMarbleFloorTexture(scene);
+  floorMat.diffuseTexture = createVintageTileTexture(
+    scene,
+    'stairMarbleTiles',
+    '#e2d9c8',
+    '#524b43'
+  );
   floorMat.specularColor = new Color3(0.18, 0.18, 0.18);
   floor.material = floorMat;
 
@@ -158,6 +158,9 @@ export function createStaircaseScene(
   );
   stairWindow.position = new Vector3(0.15, 2.25, 2.15);
   stairWindow.material = winMat;
+
+  // Phase 9 (T-39): Louvered stairwell window trim & vintage tram schedule plaque
+  attachStaircaseDioramaAccents(scene);
 
   // Decorative 1947 Cairo Marble Steps & Wrought-Iron Banister in background
   for (let i = 0; i < 6; i++) {

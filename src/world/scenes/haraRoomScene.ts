@@ -17,12 +17,17 @@ import {
   isWithinInteractionRange,
 } from '../../sim/interactions';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
+import { attachHaraRoomDioramaAccents } from '../dioramaAccents';
 import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
   type MonochromeController,
 } from '../monochromePostProcess';
 import { createGrounded2DCharacter } from '../spriteFactory';
+import {
+  createSidewalkFlagstoneTexture,
+  createWarmPlasterTexture,
+} from '../textureFactory';
 import type { ManagedScene } from './streetScene';
 
 export interface HaraRoomCallbacks {
@@ -79,10 +84,19 @@ export function createHaraRoomScene(
   bulbLight.range = 8;
 
   const floorMat = new StandardMaterial('haraFloorMat', scene);
-  floorMat.diffuseColor = new Color3(0.52, 0.46, 0.38);
+  floorMat.diffuseTexture = createSidewalkFlagstoneTexture(
+    scene,
+    'haraRoomFloorTex'
+  );
+  floorMat.specularColor = new Color3(0.08, 0.08, 0.08);
 
   const wallMat = new StandardMaterial('haraWallMat', scene);
-  wallMat.diffuseColor = new Color3(0.75, 0.69, 0.58);
+  wallMat.diffuseTexture = createWarmPlasterTexture(
+    scene,
+    'haraRoomWallPlaster',
+    '#d4c1a0'
+  );
+  wallMat.specularColor = new Color3(0.05, 0.05, 0.05);
 
   const woodMat = new StandardMaterial('haraWoodMat', scene);
   woodMat.diffuseColor = new Color3(0.35, 0.23, 0.14);
@@ -105,6 +119,9 @@ export function createHaraRoomScene(
   );
   backWall.position = new Vector3(0, 1.7, 2.3);
   backWall.material = wallMat;
+
+  // Phase 9 (T-39): Rooftop shuttered window & vintage cinema print
+  attachHaraRoomDioramaAccents(scene);
 
   // Exit door to Hara Alley
   const exitDoor = MeshBuilder.CreateBox(

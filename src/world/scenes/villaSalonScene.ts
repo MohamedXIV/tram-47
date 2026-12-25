@@ -17,13 +17,17 @@ import {
   isWithinInteractionRange,
 } from '../../sim/interactions';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
+import { attachVillaSalonDioramaAccents } from '../dioramaAccents';
 import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
   type MonochromeController,
 } from '../monochromePostProcess';
 import { createGrounded2DCharacter } from '../spriteFactory';
-import { createVintageTileTexture } from '../textureFactory';
+import {
+  createVintageTileTexture,
+  createWarmPlasterTexture,
+} from '../textureFactory';
 import type { ManagedScene } from './streetScene';
 
 export interface VillaSalonCallbacks {
@@ -89,7 +93,12 @@ export function createVillaSalonScene(
   );
 
   const wallMat = new StandardMaterial('villaWallMat', scene);
-  wallMat.diffuseColor = new Color3(0.86, 0.81, 0.72);
+  wallMat.diffuseTexture = createWarmPlasterTexture(
+    scene,
+    'villaSalonWallPlaster',
+    '#e9decb'
+  );
+  wallMat.specularColor = new Color3(0.06, 0.06, 0.06);
 
   const mahoganyMat = new StandardMaterial('villaMahoganyMat', scene);
   mahoganyMat.diffuseColor = new Color3(0.32, 0.16, 0.1);
@@ -112,6 +121,9 @@ export function createVillaSalonScene(
   );
   backWall.position = new Vector3(0, 2.0, 2.8);
   backWall.material = wallMat;
+
+  // Phase 9 (T-39): Shuttered French window & framed Art Deco salon paintings
+  attachVillaSalonDioramaAccents(scene);
 
   const exitDoor = MeshBuilder.CreateBox(
     'villa_exit_door',
