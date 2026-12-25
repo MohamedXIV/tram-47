@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attachHaraDioramaAccents,
+  attachStreetDioramaAccents,
+  attachVenueDioramaAccents,
+} from '../../src/world/dioramaAccents';
+import {
   createCairoSkylineTexture,
   createCairoStoneTexture,
   createCobblestoneTexture,
@@ -13,7 +18,7 @@ import {
   DIORAMA_TEXTURE_CATALOG,
 } from '../../src/world/textureFactory';
 
-describe('Phase 9 (T-37): 1947 Cairo Paper-Diorama Textures & 2D Architectural Accents', () => {
+describe('Phase 9 (T-37 & T-38): 1947 Cairo Paper-Diorama Textures & 2D Architectural Accents', () => {
   it('registers all tactile masonry, ground, 2D facade, and skyline textures in the catalog', () => {
     const ids = DIORAMA_TEXTURE_CATALOG.map((entry) => entry.id);
     expect(ids).toEqual(
@@ -35,7 +40,7 @@ describe('Phase 9 (T-37): 1947 Cairo Paper-Diorama Textures & 2D Architectural A
     }
   });
 
-  it('exports all procedural 2D/3D diorama texture generators', () => {
+  it('exports all procedural 2D/3D diorama texture generators and scene accent helpers', () => {
     expect(typeof createCairoStoneTexture).toBe('function');
     expect(typeof createWarmPlasterTexture).toBe('function');
     expect(typeof createCobblestoneTexture).toBe('function');
@@ -46,5 +51,9 @@ describe('Phase 9 (T-37): 1947 Cairo Paper-Diorama Textures & 2D Architectural A
     expect(typeof createShutteredWindowTexture).toBe('function');
     expect(typeof createVintagePosterTexture).toBe('function');
     expect(typeof createCairoSkylineTexture).toBe('function');
+
+    expect(typeof attachStreetDioramaAccents).toBe('function');
+    expect(typeof attachHaraDioramaAccents).toBe('function');
+    expect(typeof attachVenueDioramaAccents).toBe('function');
   });
 });
