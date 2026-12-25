@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  attachApartmentDioramaAccents,
   attachHaraDioramaAccents,
+  attachHaraRoomDioramaAccents,
+  attachStaircaseDioramaAccents,
   attachStreetDioramaAccents,
   attachVenueDioramaAccents,
+  attachVillaGardenDioramaAccents,
+  attachVillaSalonDioramaAccents,
 } from '../../src/world/dioramaAccents';
 import {
   createCairoSkylineTexture,
@@ -18,7 +23,7 @@ import {
   DIORAMA_TEXTURE_CATALOG,
 } from '../../src/world/textureFactory';
 
-describe('Phase 9 (T-37 & T-38): 1947 Cairo Paper-Diorama Textures & 2D Architectural Accents', () => {
+describe('Phase 9 (T-37, T-38 & T-39): 1947 Cairo Paper-Diorama Textures & 2D Architectural Accents', () => {
   it('registers all tactile masonry, ground, 2D facade, and skyline textures in the catalog', () => {
     const ids = DIORAMA_TEXTURE_CATALOG.map((entry) => entry.id);
     expect(ids).toEqual(
@@ -55,5 +60,10 @@ describe('Phase 9 (T-37 & T-38): 1947 Cairo Paper-Diorama Textures & 2D Architec
     expect(typeof attachStreetDioramaAccents).toBe('function');
     expect(typeof attachHaraDioramaAccents).toBe('function');
     expect(typeof attachVenueDioramaAccents).toBe('function');
+    expect(typeof attachApartmentDioramaAccents).toBe('function');
+    expect(typeof attachStaircaseDioramaAccents).toBe('function');
+    expect(typeof attachHaraRoomDioramaAccents).toBe('function');
+    expect(typeof attachVillaGardenDioramaAccents).toBe('function');
+    expect(typeof attachVillaSalonDioramaAccents).toBe('function');
   });
 });
