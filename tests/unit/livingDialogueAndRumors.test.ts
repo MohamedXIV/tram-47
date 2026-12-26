@@ -98,6 +98,22 @@ describe('T-31 & T-32: Living Composable Dialogue, Rumors, Slow-Burn Crush & Pro
     const store = useGameStore.getState();
     expect(store.discoveredBarberIds).not.toContain('barber_monsieur_antoine');
 
+    // Raise familiarity to 'recognized' so Farid shares neighborhood rumors
+    useGameStore.setState({
+      relationships: [
+        ...store.relationships,
+        {
+          fromId: 'farid_shawky',
+          toId: 'player',
+          familiarity: 18,
+          affection: 6,
+          trust: 8,
+          respect: 8,
+          tags: [],
+        },
+      ],
+    });
+
     useGameStore.getState().setLocation('street');
     const faridPos = getNpcPresenceAtTime('farid_shawky', 'morning')!.position;
     useGameStore.getState().syncPlayerPosition(faridPos);
@@ -188,6 +204,32 @@ describe('T-31 & T-32: Living Composable Dialogue, Rumors, Slow-Burn Crush & Pro
   });
 
   it('triggers proactive NPC initiation, opens interactive choices, and enforces cooldowns', () => {
+    // NPCs only initiate proactive rumors once they have genuinely met and recognize the player
+    useGameStore.setState({
+      relationships: [
+        {
+          fromId: 'layla_mansour',
+          toId: 'player',
+          familiarity: 20,
+          affection: 5,
+          trust: 10,
+          respect: 8,
+          tags: [],
+        },
+      ],
+      npcMemories: [
+        {
+          npcId: 'layla_mansour',
+          interactionCount: 2,
+          firstMetDay: 1,
+          firstMetLocation: 'street',
+          lastSpokenDay: 1,
+          lastSpokenMinute: 430,
+          lastLocation: 'street',
+          events: [{ kind: 'first_meeting', day: 1, location: 'street' }],
+        },
+      ],
+    });
     useGameStore.getState().setLocation('street');
     const prompt = useGameStore.getState().pendingProactivePrompt;
     expect(prompt).not.toBeNull();

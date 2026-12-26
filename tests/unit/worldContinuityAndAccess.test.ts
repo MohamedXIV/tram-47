@@ -161,10 +161,11 @@ describe('T-28 & T-32 World Continuity, Property Access Gating & Explicit Introd
   });
 
   it('serves composed dialogue cleanly for Safiya Hanem on the staircase without legacy storylets', () => {
-    const safiyaPos = getNpcPresenceAtTime('hanem_safiya', 'morning')!.position;
+    const safiyaPos = getNpcPresenceAtTime('hanem_safiya', 'morning', 1, 500)!.position;
     useGameStore.setState({
       location: 'staircase',
       timeSlot: 'morning',
+      minuteOfDay: 500,
       playerPosition: safiyaPos,
     });
     useGameStore.getState().talkToNpc('hanem_safiya');

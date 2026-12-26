@@ -1,0 +1,171 @@
+{
+  "schemaVersion": "1.0.0",
+  "mapTitle": {
+    "ar": "شبكة ترام وأتوبيس القاهرة الملكية — ١٩٤٧",
+    "en": "Royal Cairo Tram & Omnibus Network — 1947"
+  },
+  "mapSubtitle": {
+    "ar": "مصلحة المساحة وشركة الترامواي بالقاهرة · اختر محطة معروفة لقطع التذكرة",
+    "en": "Cairo Tramways & Municipal Omnibus · Select a known stop to board"
+  },
+  "transferWaitMinutes": 6,
+  "transferExtraFarePiasters": 1,
+  "stops": [
+    {
+      "id": "stop_sayeda_zeinab",
+      "locationId": "hara_alley",
+      "wayfindingPlaceId": "hara_alley",
+      "districtId": "sayeda_zeinab",
+      "name": {
+        "ar": "ميدان السيدة زينب (الحارة)",
+        "en": "El-Sayeda Zeinab Square"
+      },
+      "veiledLabel": {
+        "ar": "حي جنوبي قديم",
+        "en": "Old Southern Quarter"
+      },
+      "mapX": 30,
+      "mapY": 76,
+      "spawnPosition": { "x": 4.4, "z": 0.4 },
+      "knownByDefault": true
+    },
+    {
+      "id": "stop_effendiya_47",
+      "locationId": "street",
+      "wayfindingPlaceId": "street",
+      "districtId": "effendiya",
+      "name": {
+        "ar": "شارع حي الأفندية (محطة ٤٧)",
+        "en": "Effendiya Avenue (Stop 47)"
+      },
+      "veiledLabel": {
+        "ar": "شارع تجاري وسكني",
+        "en": "Commercial Avenue"
+      },
+      "mapX": 46,
+      "mapY": 55,
+      "spawnPosition": { "x": -5.6, "z": 0.4 },
+      "knownByDefault": true
+    },
+    {
+      "id": "stop_lazoughli",
+      "locationId": "venue_office_archives",
+      "wayfindingPlaceId": "office_archives",
+      "districtId": "lazoughli",
+      "name": {
+        "ar": "ميدان لاظوغلي — ديوان المحفوظات",
+        "en": "Lazoughli Sq. — General Registry"
+      },
+      "veiledLabel": {
+        "ar": "مربع الدواوين الحكومية (غير مستكشف)",
+        "en": "Ministry Quarter (Uncharted)"
+      },
+      "mapX": 54,
+      "mapY": 67,
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "knownByDefault": false
+    },
+    {
+      "id": "stop_bab_el_louq",
+      "locationId": "venue_office_press",
+      "wayfindingPlaceId": "office_press",
+      "districtId": "bab_el_louq",
+      "name": {
+        "ar": "باب اللوق — دار الوادي للصحافة",
+        "en": "Bab El-Louq — Al-Wadi Press"
+      },
+      "veiledLabel": {
+        "ar": "محطة وسط البلد الجنوبية (مغشّاة)",
+        "en": "South Downtown Stop (Uncharted)"
+      },
+      "mapX": 62,
+      "mapY": 48,
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "knownByDefault": false
+    },
+    {
+      "id": "stop_fouad_first",
+      "locationId": "venue_office_accounts",
+      "wayfindingPlaceId": "office_accounts",
+      "districtId": "fouad_first",
+      "name": {
+        "ar": "شارع فؤاد الأول — شركة النيل للأقطان",
+        "en": "Fouad I St. — Nile Cotton House"
+      },
+      "veiledLabel": {
+        "ar": "شارع البنوك والشركات (مغشّى)",
+        "en": "Banking Avenue (Uncharted)"
+      },
+      "mapX": 66,
+      "mapY": 31,
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "knownByDefault": false
+    },
+    {
+      "id": "stop_zamalek_bridge",
+      "locationId": "villa_garden",
+      "wayfindingPlaceId": "villa_garden",
+      "districtId": "zamalek",
+      "name": {
+        "ar": "كوبري الزمالك — حدائق الجزيرة",
+        "en": "Zamalek Bridge — Gezira Gardens"
+      },
+      "veiledLabel": {
+        "ar": "جزيرة النيل والقصور (مغشّاة)",
+        "en": "Nile Island Villas (Uncharted)"
+      },
+      "mapX": 22,
+      "mapY": 32,
+      "spawnPosition": { "x": -4.6, "z": 0.4 },
+      "knownByDefault": false
+    }
+  ],
+  "lines": [
+    {
+      "id": "tram_47",
+      "code": "47",
+      "vehicleType": "tram",
+      "colorHex": "#9E2A2B",
+      "farePiasters": 2,
+      "name": {
+        "ar": "ترام ٤٧ (السيدة — الأفندية — فؤاد الأول)",
+        "en": "Tram 47 (Sayeda — Effendiya — Fouad I)"
+      },
+      "segments": [
+        { "from": "stop_sayeda_zeinab", "to": "stop_effendiya_47", "minutes": 11 },
+        { "from": "stop_effendiya_47", "to": "stop_bab_el_louq", "minutes": 9 },
+        { "from": "stop_bab_el_louq", "to": "stop_fouad_first", "minutes": 8 }
+      ]
+    },
+    {
+      "id": "tram_30",
+      "code": "30",
+      "vehicleType": "tram",
+      "colorHex": "#B35C2E",
+      "farePiasters": 2,
+      "name": {
+        "ar": "ترام ٣٠ (السيدة — لاظوغلي — باب اللوق)",
+        "en": "Tram 30 (Sayeda — Lazoughli — Bab El-Louq)"
+      },
+      "segments": [
+        { "from": "stop_sayeda_zeinab", "to": "stop_lazoughli", "minutes": 8 },
+        { "from": "stop_lazoughli", "to": "stop_bab_el_louq", "minutes": 7 }
+      ]
+    },
+    {
+      "id": "bus_12",
+      "code": "B12",
+      "vehicleType": "bus",
+      "colorHex": "#1E4D6B",
+      "farePiasters": 3,
+      "name": {
+        "ar": "أتوبيس ١٢ (الأفندية — كوبري الزمالك — فؤاد الأول)",
+        "en": "Omnibus 12 (Effendiya — Zamalek — Fouad I)"
+      },
+      "segments": [
+        { "from": "stop_effendiya_47", "to": "stop_zamalek_bridge", "minutes": 14 },
+        { "from": "stop_zamalek_bridge", "to": "stop_fouad_first", "minutes": 12 }
+      ]
+    }
+  ]
+}

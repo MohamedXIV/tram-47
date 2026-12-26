@@ -1,8 +1,17 @@
 import { getActiveContentRegistry, type NamedActorRecord } from './contentRegistry';
-import type { DistrictId } from './propertyMarket';
+import type { NpcImpressionWeights } from './impressions';
 import type { WayfindingPlaceId } from './knowledge';
-import type { BilingualText, LocationId, NpcId, TimeSlot } from './types';
+import type { WeeklyScheduleBlock } from './npcLifeEngine';
+import type { DistrictId } from './propertyMarket';
 import type { ActorRuleProfile } from './rules/types';
+import type {
+  BilingualText,
+  LocationId,
+  NpcId,
+  NpcServiceOffering,
+  Point2D,
+  TimeSlot,
+} from './types';
 
 /**
  * D-14: 3-Tier Composed Cast (Composition over Inheritance)
@@ -18,7 +27,13 @@ export type DistrictAnchorRole =
   | 'ahwagy'
   | 'conductor'
   | 'broker'
-  | 'neighbor_elder';
+  | 'neighbor_elder'
+  | 'merchant'
+  | 'barber'
+  | 'tailor'
+  | 'clerk'
+  | 'pension_keeper'
+  | 'landlord';
 
 export interface ModularAppearanceComponent {
   archetype: 'effendi' | 'baladi' | 'lady_modern' | 'lady_traditional' | 'worker';
@@ -64,6 +79,13 @@ export interface ActorComponents {
   ruleProfile?: ActorRuleProfile;
 }
 
+export interface ActorLegacyScheduleSlot {
+  location: LocationId;
+  position: Point2D;
+  interactionRadius: number;
+  activity: string;
+}
+
 export interface ActorEntity {
   id: string;
   tier: ActorTier;
@@ -71,6 +93,14 @@ export interface ActorEntity {
   identity: ActorIdentityComponent;
   knowledgeProfile: ActorKnowledgeProfile;
   components: ActorComponents;
+  homeLocationId?: LocationId;
+  workplaceLocationId?: LocationId;
+  romanceEligible?: boolean;
+  portraitRigId?: string;
+  impressionWeights?: NpcImpressionWeights;
+  serviceOfferings?: readonly NpcServiceOffering[];
+  weeklySchedule?: readonly WeeklyScheduleBlock[];
+  schedule?: Partial<Record<TimeSlot, ActorLegacyScheduleSlot>>;
 }
 
 export type SecondaryAnchorId = string;
@@ -105,6 +135,40 @@ function toActorEntity(record: NamedActorRecord): ActorEntity {
         ? { districtAnchor: { ...record.components.districtAnchor } }
         : {}),
     },
+    homeLocationId: record.homeLocationId,
+    workplaceLocationId: record.workplaceLocationId,
+    romanceEligible: record.romanceEligible,
+    portraitRigId: record.portraitRigId,
+    impressionWeights: record.impressionWeights
+      ? { ...record.impressionWeights }
+      : undefined,
+    serviceOfferings: record.serviceOfferings
+      ? record.serviceOfferings.map((s) => ({
+          ...s,
+          label: { ...s.label },
+        }))
+      : undefined,
+    weeklySchedule: record.weeklySchedule
+      ? record.weeklySchedule.map((b) => ({
+          ...b,
+          days: [...b.days],
+          position: { ...b.position },
+          goalLabel: { ...b.goalLabel },
+          availability:
+            b.availability === 'busy'
+              ? ('busy_brief' as const)
+              : b.availability === 'unavailable'
+                ? ('offscreen' as const)
+                : ('available' as const),
+        }))
+      : undefined,
+    schedule: record.schedule
+      ? Object.fromEntries(
+          Object.entries(record.schedule)
+            .filter(([, v]) => Boolean(v))
+            .map(([k, v]) => [k, { ...v!, position: { ...v!.position } }])
+        )
+      : undefined,
   };
 }
 

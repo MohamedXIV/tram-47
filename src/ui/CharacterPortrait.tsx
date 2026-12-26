@@ -1,28 +1,40 @@
+import type { CSSProperties } from 'react';
 import { buildActorRigFromNpc } from '../sim/actorRig';
 import { getNamedActor, type ActorEntity } from '../sim/cast';
+import {
+  derivePortraitMotionDirective,
+  getPortraitRendererAdapter,
+  getPortraitRigBinding,
+  type PortraitMotionDirective,
+} from '../sim/portraitMotion';
 import type { ExpressionId } from '../sim/types';
 
 interface CharacterPortraitProps {
   speakerId: string;
   expression: ExpressionId;
   archetype?: ActorEntity['appearance']['archetype'];
+  motionDirective?: PortraitMotionDirective;
 }
 
 /**
- * Phase 9 (T-36) — Golden-Age 1947 Cairo Cinema Beautified Portraits.
- * Warm painterly illustration aesthetic with sculpted jawlines, expressive eyes
- * with catchlights, tailored 1947 fashion (camel suits, crimson tarboosh,
- * wavy dark bob, emerald silk & pearls), and full data-driven palette support
- * for Creation Studio NPCs and Tier-3 passersby.
+ * Phase 9 (T-36) + Portrait & Motion Framework API — Golden-Age 1947 Cairo Cinema
+ * Beautified Portraits. Driven by `PortraitRendererAdapter` CSS motion tokens so
+ * future layered spritesheets / Spine / Live2D rigs plug in cleanly without changing UI.
  */
 export function CharacterPortrait({
   speakerId,
   expression,
   archetype,
+  motionDirective,
 }: CharacterPortraitProps) {
   const uid = speakerId.replace(/[^a-zA-Z0-9_-]/g, '_');
   const resolvedActor = getNamedActor(speakerId);
   const rig = resolvedActor ? buildActorRigFromNpc(resolvedActor) : null;
+  const effectiveDirective =
+    motionDirective ?? derivePortraitMotionDirective({ expression });
+  const rigBinding = getPortraitRigBinding(speakerId);
+  const adapter = getPortraitRendererAdapter(rigBinding?.adapterId);
+  const motionVars = adapter.computeMotionStyleVars(effectiveDirective);
   const effectiveArchetype =
     archetype ?? resolvedActor?.appearance.archetype ?? 'effendi';
 
@@ -118,12 +130,19 @@ export function CharacterPortrait({
           : 'M 51 77.6 Q 60 82.4 69 77.6';
 
   return (
-    <svg
-      viewBox="0 0 120 140"
-      className="portrait-svg"
-      role="img"
-      aria-label={resolvedActor?.identity.knownFullLabel.en ?? speakerId}
+    <div
+      className="portrait-motion-stage"
+      style={motionVars as CSSProperties}
+      data-portrait-adapter={adapter.id}
+      data-portrait-gaze={effectiveDirective.gaze}
+      data-portrait-posture={effectiveDirective.posture}
     >
+      <svg
+        viewBox="0 0 120 140"
+        className="portrait-svg"
+        role="img"
+        aria-label={resolvedActor?.identity.knownFullLabel.en ?? speakerId}
+      >
       <defs>
         <radialGradient id={`bg_${uid}`} cx="50%" cy="38%" r="72%">
           <stop offset="0%" stopColor="#f6efe1" />
@@ -452,9 +471,11 @@ export function CharacterPortrait({
         strokeWidth="0.95"
       />
 
-      {/* Soft Warm Cheek Blush */}
-      <ellipse cx="47" cy="70" rx="6.5" ry="4" fill={`url(#blush_${uid})`} />
-      <ellipse cx="73" cy="70" rx="6.5" ry="4" fill={`url(#blush_${uid})`} />
+      {/* Soft Warm Cheek Blush (modulated by PortraitMotionDirective) */}
+      <g className="portrait-cheek-blush">
+        <ellipse cx="47" cy="70" rx="6.5" ry="4" fill={`url(#blush_${uid})`} />
+        <ellipse cx="73" cy="70" rx="6.5" ry="4" fill={`url(#blush_${uid})`} />
+      </g>
 
       {/* Front Hair Waves / Sideburns */}
       {isLadyModern ? (
@@ -492,9 +513,11 @@ export function CharacterPortrait({
           d="M 46.2 61.5 Q 51.2 58.6 56 61.5 Q 51.2 64.2 46.2 61.5 Z"
           fill="#fbf8f2"
         />
-        <circle cx="51.2" cy="61.4" r="2.35" fill="#3a2419" />
-        <circle cx="51.2" cy="61.4" r="1.2" fill="#140d09" />
-        <circle cx="52.1" cy="60.5" r="0.75" fill="#ffffff" />
+        <g className="portrait-iris-group">
+          <circle cx="51.2" cy="61.4" r="2.35" fill="#3a2419" />
+          <circle cx="51.2" cy="61.4" r="1.2" fill="#140d09" />
+          <circle cx="52.1" cy="60.5" r="0.75" fill="#ffffff" />
+        </g>
         <path
           d="M 45.6 61.2 Q 51.2 58.0 56.4 61.4"
           stroke="#1c1410"
@@ -507,9 +530,11 @@ export function CharacterPortrait({
           d="M 64 61.5 Q 68.8 58.6 73.8 61.5 Q 68.8 64.2 64 61.5 Z"
           fill="#fbf8f2"
         />
-        <circle cx="68.8" cy="61.4" r="2.35" fill="#3a2419" />
-        <circle cx="68.8" cy="61.4" r="1.2" fill="#140d09" />
-        <circle cx="69.7" cy="60.5" r="0.75" fill="#ffffff" />
+        <g className="portrait-iris-group">
+          <circle cx="68.8" cy="61.4" r="2.35" fill="#3a2419" />
+          <circle cx="68.8" cy="61.4" r="1.2" fill="#140d09" />
+          <circle cx="69.7" cy="60.5" r="0.75" fill="#ffffff" />
+        </g>
         <path
           d="M 63.6 61.4 Q 68.8 58.0 74.4 61.2"
           stroke="#1c1410"
@@ -610,6 +635,7 @@ export function CharacterPortrait({
           />
         </g>
       )}
-    </svg>
+      </svg>
+    </div>
   );
 }

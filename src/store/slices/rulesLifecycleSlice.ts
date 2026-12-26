@@ -1,12 +1,14 @@
-import { formatPiasters } from '../../sim/clock';
+import {
+  DEFAULT_START_MINUTE,
+  formatPiasters,
+  getDefaultMinuteForTimeSlot,
+} from '../../sim/clock';
 import { getRumorCatalog } from '../../sim/contentRegistry';
 import { SPAWN_POSITIONS } from '../../sim/interactions';
 import { createInitialKnowledgeLedger } from '../../sim/knowledge';
 import { recordWorldEvent } from '../../sim/ledgers';
-import {
-  createInitialPropertyPortfolio,
-  DEFAULT_STARTING_PROPERTY_ID,
-} from '../../sim/propertyMarket';
+import { evaluateAllNpcLiveStates } from '../../sim/npcLifeEngine';
+import { createEmptyPropertyPortfolio } from '../../sim/propertyMarket';
 import {
   buildActiveRulePack,
   buildInitialPlayerProfile,
@@ -33,11 +35,11 @@ import {
 import {
   clonePortfolio,
   cloneRuleProfile,
+  DEFAULT_ARRIVAL_LOCATION,
   DEFAULT_INITIAL_RULE_PROFILE,
   deriveNetWeeklyRentDue,
   dialogueRuntime,
   extractSimulationState,
-  propertyCatalog,
   STARTING_PROPERTY,
   storeSeq,
   wardrobeAndBarbersCatalog,
@@ -376,24 +378,24 @@ export function createRulesLifecycleActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
-      const freshPortfolio = createInitialPropertyPortfolio(
-        propertyCatalog,
-        DEFAULT_STARTING_PROPERTY_ID
-      );
+      const freshPortfolio = createEmptyPropertyPortfolio();
       const freshProfile = buildInitialPlayerProfile(
         createDefaultCharacterDraft(state.activeRulePack),
         state.activeRulePack
       ).profile;
       set({
         propertyPortfolio: freshPortfolio,
-        location: STARTING_PROPERTY.sceneBinding.exteriorLocation,
+        location: DEFAULT_ARRIVAL_LOCATION,
         playerPosition: {
-          ...SPAWN_POSITIONS[STARTING_PROPERTY.sceneBinding.exteriorLocation],
+          ...SPAWN_POSITIONS[DEFAULT_ARRIVAL_LOCATION],
         },
         nearbyInteractableId: null,
         nearbyPasserby: null,
         day: 1,
+        minuteOfDay: DEFAULT_START_MINUTE,
+        timeScale: 1,
         timeSlot: 'morning',
+        npcRuntimeStates: evaluateAllNpcLiveStates(1, DEFAULT_START_MINUTE),
         energy: 100,
         piasters: 1400,
         rentAmountPiasters: deriveNetWeeklyRentDue(freshPortfolio),
@@ -403,11 +405,7 @@ export function createRulesLifecycleActions(
         jobHiredDay: null,
         workedDay: 0,
         shiftsCompleted: 0,
-        flags: [
-          'unemployed',
-          'countryside_newcomer',
-          `resides_${STARTING_PROPERTY.districtId}`,
-        ],
+        flags: ['unemployed', 'countryside_newcomer'],
         seenLineIds: [],
         dialogueSeed: 47,
         lastReadPaperDay: 0,
@@ -429,13 +427,16 @@ export function createRulesLifecycleActions(
           wardrobeAndBarbersCatalog
         ),
         currentBarberId: null,
-        knowledgeLedger: createInitialKnowledgeLedger(
-          STARTING_PROPERTY.sceneBinding.exteriorLocation,
-          STARTING_PROPERTY.sceneBinding.interiorLocation
-        ),
+        knowledgeLedger: createInitialKnowledgeLedger(DEFAULT_ARRIVAL_LOCATION),
+        npcMemories: [],
+        pensionPaidUntilDay: 0,
+        invitedNpcHomeIds: [],
         activeDialogue: null,
         mainMenuOpen: false,
         barberSalonOpen: false,
+        activeSalonVenueId: null,
+        transitMapOpen: false,
+        activeTransitStopId: null,
         newspaperOpen: false,
         officeOpen: false,
         shopOpen: false,
@@ -511,6 +512,10 @@ export function createRulesLifecycleActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      const restoredMinute =
+        typeof snapshot.minuteOfDay === 'number'
+          ? snapshot.minuteOfDay
+          : getDefaultMinuteForTimeSlot(snapshot.timeSlot);
       set({
         language: snapshot.language,
         visualMode: snapshot.visualMode,
@@ -519,7 +524,10 @@ export function createRulesLifecycleActions(
         playerPosition: { ...SPAWN_POSITIONS[snapshot.location] },
         nearbyInteractableId: null,
         day: snapshot.day,
+        minuteOfDay: restoredMinute,
+        timeScale: snapshot.timeScale ?? 1,
         timeSlot: snapshot.timeSlot,
+        npcRuntimeStates: evaluateAllNpcLiveStates(snapshot.day, restoredMinute),
         energy: snapshot.energy,
         piasters: snapshot.piasters,
         rentAmountPiasters: deriveNetWeeklyRentDue(snapshot.propertyPortfolio),
@@ -548,6 +556,12 @@ export function createRulesLifecycleActions(
         completedInkScenes: [...(snapshot.completedInkScenes ?? [])],
         completedStoryletIds: [...(snapshot.completedStoryletIds ?? [])],
         knowledgeLedger: (snapshot.knowledgeLedger ?? []).map((k) => ({ ...k })),
+        npcMemories: (snapshot.npcMemories ?? []).map((m) => ({
+          ...m,
+          events: m.events.map((e) => ({ ...e })),
+        })),
+        pensionPaidUntilDay: snapshot.pensionPaidUntilDay ?? 0,
+        invitedNpcHomeIds: [...(snapshot.invitedNpcHomeIds ?? [])],
         dailySocialGains: (snapshot.dailySocialGains ?? []).map((g) => ({ ...g })),
         rumors: snapshot.rumors
           ? snapshot.rumors.map((r) => ({
@@ -575,6 +589,9 @@ export function createRulesLifecycleActions(
         activeDialogue: null,
         mainMenuOpen: false,
         barberSalonOpen: false,
+        activeSalonVenueId: null,
+        transitMapOpen: false,
+        activeTransitStopId: null,
         newspaperOpen: false,
         officeOpen: false,
         shopOpen: false,

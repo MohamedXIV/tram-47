@@ -108,7 +108,8 @@ describe('Commercial Shopfront & Zamalek Villa Interactables (Composed)', () => 
 
   it('registers Zamalek Villa garden and salon interactables', () => {
     const gardenIds = getInteractablesForLocation('villa_garden').map((i) => i.id);
-    expect(gardenIds).toContain('villa_street_gate');
+    expect(gardenIds).toContain('villa_bus_stop');
+    expect(gardenIds).not.toContain('villa_street_gate');
     expect(gardenIds).toContain('villa_salon_door');
 
     const salonIds = getInteractablesForLocation('villa_salon').map((i) => i.id);

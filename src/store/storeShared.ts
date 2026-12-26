@@ -27,9 +27,13 @@ import {
   type KnowledgeEntry,
   type WayfindingPlaceId,
 } from '../sim/knowledge';
+import {
+  cloneNpcMemories,
+  type NpcMemoryRecord,
+} from '../sim/npcMemory';
 import type { ProactivePrompt } from '../sim/proactiveInitiation';
 import {
-  createInitialPropertyPortfolio,
+  createEmptyPropertyPortfolio,
   DEFAULT_STARTING_PROPERTY_ID,
   getPropertyById,
   type PropertyPortfolioState,
@@ -57,6 +61,7 @@ import type { DailySocialGainEntry } from '../sim/social';
 import type {
   ActiveDialogue,
   CharacterBelief,
+  DialogueServiceAction,
   FurnitureId,
   FurnitureItem,
   FurnitureShopItem,
@@ -66,12 +71,15 @@ import type {
   Language,
   LocationId,
   NpcId,
+  NpcLiveRuntimeState,
   OfficeShiftSummary,
   Point2D,
   RelationshipRecord,
   SimulationState,
   StatusNotice,
+  TimeScale,
   TimeSlot,
+  TransitStopId,
   VisualMode,
   WorldEvent,
 } from '../sim/types';
@@ -261,6 +269,8 @@ export const DEFAULT_INITIAL_RULE_PROFILE: ActorRuleProfile =
 export function extractSimulationState(state: GameStoreState): SimulationState {
   return {
     day: state.day,
+    minuteOfDay: state.minuteOfDay,
+    timeScale: state.timeScale,
     timeSlot: state.timeSlot,
     energy: state.energy,
     piasters: state.piasters,
@@ -309,6 +319,9 @@ export function extractSimulationState(state: GameStoreState): SimulationState {
     ownedWardrobeIds: [...state.ownedWardrobeIds],
     discoveredBarberIds: [...state.discoveredBarberIds],
     currentBarberId: state.currentBarberId,
+    npcMemories: cloneNpcMemories(state.npcMemories),
+    pensionPaidUntilDay: state.pensionPaidUntilDay,
+    invitedNpcHomeIds: [...state.invitedNpcHomeIds],
   };
 }
 
@@ -322,7 +335,10 @@ export interface GameStoreState {
   nearbyInteractableId: InteractableId | null;
   nearbyPasserby: ActorEntity | null;
   day: number;
+  minuteOfDay: number;
+  timeScale: TimeScale;
   timeSlot: TimeSlot;
+  npcRuntimeStates: Record<NpcId, NpcLiveRuntimeState>;
   energy: number;
   piasters: number;
   rentAmountPiasters: number;
@@ -342,6 +358,9 @@ export interface GameStoreState {
   completedInkScenes: string[];
   completedStoryletIds: string[];
   knowledgeLedger: KnowledgeEntry[];
+  npcMemories: NpcMemoryRecord[];
+  pensionPaidUntilDay: number;
+  invitedNpcHomeIds: LocationId[];
   dailySocialGains: DailySocialGainEntry[];
   rumors: RumorRecord[];
   proactiveInitiatedKeys: string[];
@@ -361,6 +380,8 @@ export interface GameStoreState {
   creationStudioPack: CreationStudioPack;
   barberSalonOpen: boolean;
   activeSalonVenueId: LocationId | null;
+  transitMapOpen: boolean;
+  activeTransitStopId: TransitStopId | null;
   newspaperOpen: boolean;
   officeOpen: boolean;
   shopOpen: boolean;
@@ -400,8 +421,14 @@ export interface GameStoreState {
   vacatePropertyTenant: (propertyId: string) => boolean;
   buyCommercialUnitStock: (propertyId: string, units: number) => boolean;
   operateCommercialProperty: (propertyId: string) => boolean;
+  bookPensionNight: (costPiasters?: number) => boolean;
 
   advanceTime: () => void;
+  setTimeScale: (scale: TimeScale) => void;
+  tickRealTimeClock: (renderDtSeconds: number) => void;
+  openTransitMap: (stopId?: TransitStopId) => void;
+  closeTransitMap: () => void;
+  boardTransitToStop: (targetStopId: TransitStopId) => boolean;
   openNewspaper: () => void;
   closeNewspaper: () => void;
   openOffice: () => void;
@@ -451,6 +478,10 @@ export interface GameStoreState {
   respondToProactivePrompt: () => boolean;
   dismissProactivePrompt: () => void;
   introduceSelfToCurrentNpc: () => boolean;
+  shareJobWithCurrentNpc: () => boolean;
+  shareResidenceWithCurrentNpc: () => boolean;
+  askCurrentNpcAboutSchedule: () => boolean;
+  requestCurrentNpcHomeInvite: () => boolean;
   getBackgroundPassersby: () => ActorEntity[];
   talkToBackgroundPasserby: (actorId: string) => void;
   askBackgroundPasserbyAboutPlace: (
@@ -459,6 +490,7 @@ export interface GameStoreState {
   ) => DirectionInquiryResult | null;
   recordKnownFact: (entry: KnowledgeEntry) => void;
   selectDialogueChoice: (choiceIndex: number) => void;
+  invokeDialogueService: (service: DialogueServiceAction) => boolean;
   continueDialogue: () => void;
   closeDialogue: () => void;
   toggleFurnishMode: () => void;
@@ -493,10 +525,9 @@ export interface GameStoreState {
   restoreSimulationState: (snapshot: SimulationState) => void;
 }
 
-export const INITIAL_PORTFOLIO = createInitialPropertyPortfolio(
-  propertyCatalog,
-  DEFAULT_STARTING_PROPERTY_ID
-);
+export const INITIAL_PORTFOLIO = createEmptyPropertyPortfolio();
 export const STARTING_PROPERTY =
-  getPropertyById(propertyCatalog, INITIAL_PORTFOLIO.primaryResidenceId) ??
+  getPropertyById(propertyCatalog, DEFAULT_STARTING_PROPERTY_ID) ??
   propertyCatalog[0];
+export const DEFAULT_ARRIVAL_LOCATION: LocationId =
+  STARTING_PROPERTY.sceneBinding.exteriorLocation;

@@ -11,6 +11,7 @@ import type {
   InteractableId,
   LocationId,
   NpcId,
+  NpcLiveRuntimeState,
   Point2D,
   TimeSlot,
 } from '../sim/types';
@@ -59,7 +60,13 @@ export function resolveSceneNpcInteractableFromMesh(
 }
 
 export interface SceneNpcSpawner {
-  sync: (slot: TimeSlot) => void;
+  sync: (slot: TimeSlot, day?: number, minuteOfDay?: number) => void;
+  updateAutonomousMovement: (
+    renderDt: number,
+    npcRuntimeStates: Record<NpcId, NpcLiveRuntimeState>,
+    blocked: boolean,
+    activeApproachNpcId?: NpcId | null
+  ) => void;
   updateApproach: (
     dt: number,
     playerPosition: Point2D,
@@ -71,45 +78,96 @@ export interface SceneNpcSpawner {
 }
 
 /**
- * Phase 8–9 (T-32, T-34, T-36): Data-driven NPC spawner for any 3D scene.
- * Reads all named actors from ContentRegistry, passes `ActorRigSpec.tints` for custom
- * Creation Studio palettes, scales each rig strictly to `ActorRigSpec.worldHeightMeters`
- * (1.55m–1.85m), syncs visibility/position per TimeSlot, and animates proactive walk-up.
+ * Data-driven NPC spawner for any 3D scene (exteriors, staircases, shops, salons, and offices).
+ * Reads all named actors from ContentRegistry, syncs presence by (day, minuteOfDay),
+ * and moves NPCs organically along their autonomous patrol waypoints at decoupled 1x render speed
+ * (so speeding up the simulation clock 2x/3x NEVER causes Benny-Hill fast-walking).
  */
 export function createSceneNpcSpawner(
   scene: Scene,
   location: LocationId,
-  initialSlot: TimeSlot
+  initialSlot: TimeSlot,
+  initialDay?: number,
+  initialMinuteOfDay?: number
 ): SceneNpcSpawner {
   const actors = Object.values(getAllNamedActors());
   const rigs: Record<string, Character2DRig> = {};
   const walkPhases: Record<string, number> = {};
+  const wasPresent: Record<string, boolean> = {};
 
   for (const actor of actors) {
     const rigSpec = buildActorRigFromNpc(actor);
     const variant = mapNamedActorToSpriteVariant(actor);
     const rig = createGrounded2DCharacter(scene, actor.id, variant, rigSpec.tints);
-    // Apply exact ActorRigSpec architectural world height relative to the 1.72m base plane
     const scaleFactor = rigSpec.worldHeightMeters / 1.72;
     rig.root.scaling = new Vector3(scaleFactor, scaleFactor, 1);
     rig.root.setEnabled(false);
     rigs[actor.id] = rig;
     walkPhases[actor.id] = 0;
+    wasPresent[actor.id] = false;
   }
 
-  function sync(slot: TimeSlot) {
+  function sync(slot: TimeSlot, day?: number, minuteOfDay?: number) {
     for (const [npcId, rig] of Object.entries(rigs)) {
-      const placement = getNpcPresenceAtTime(npcId, slot);
+      const placement = getNpcPresenceAtTime(npcId, slot, day, minuteOfDay);
       if (placement && placement.location === location) {
+        if (!wasPresent[npcId]) {
+          rig.root.position = new Vector3(
+            placement.position.x,
+            0,
+            placement.position.z
+          );
+          rig.billboard.position.y = 0.86;
+          wasPresent[npcId] = true;
+        }
         rig.root.setEnabled(true);
-        rig.root.position = new Vector3(
-          placement.position.x,
-          0,
-          placement.position.z
-        );
-        rig.billboard.position.y = 0.86;
       } else {
         rig.root.setEnabled(false);
+        wasPresent[npcId] = false;
+      }
+    }
+  }
+
+  function updateAutonomousMovement(
+    renderDt: number,
+    npcRuntimeStates: Record<NpcId, NpcLiveRuntimeState>,
+    blocked: boolean,
+    activeApproachNpcId?: NpcId | null
+  ) {
+    if (blocked) return;
+    const walkSpeedMetersPerSec = 1.05; // Calm, cinematic 1947 walking pace, strictly 1x renderDt
+
+    for (const [npcId, rig] of Object.entries(rigs)) {
+      if (!rig.root.isEnabled()) continue;
+      if (activeApproachNpcId && npcId === activeApproachNpcId) continue;
+
+      const runtime = npcRuntimeStates[npcId];
+      if (!runtime || runtime.location !== location) {
+        rig.billboard.position.y = 0.86;
+        continue;
+      }
+
+      const dx = runtime.targetPosition.x - rig.root.position.x;
+      const dz = runtime.targetPosition.z - rig.root.position.z;
+      const dist = Math.hypot(dx, dz);
+
+      if (dist > 0.1) {
+        const pace =
+          runtime.intentPhase === 'departing_to_exit'
+            ? walkSpeedMetersPerSec * 1.15
+            : walkSpeedMetersPerSec;
+        const step = Math.min(dist, pace * renderDt);
+        rig.root.position.x += (dx / dist) * step;
+        rig.root.position.z += (dz / dist) * step;
+        if (Math.abs(dx) > 0.03) {
+          rig.billboard.scaling.x = dx < 0 ? -1 : 1;
+        }
+        walkPhases[npcId] = (walkPhases[npcId] ?? 0) + renderDt * 7.5;
+        rig.billboard.position.y =
+          0.86 + Math.abs(Math.sin(walkPhases[npcId])) * 0.035;
+      } else {
+        // Calmly settled at activity station — zero jitter or pacing in place
+        rig.billboard.position.y = 0.86;
       }
     }
   }
@@ -168,10 +226,11 @@ export function createSceneNpcSpawner(
     };
   }
 
-  sync(initialSlot);
+  sync(initialSlot, initialDay, initialMinuteOfDay);
 
   return {
     sync,
+    updateAutonomousMovement,
     updateApproach,
     getLiveNpcPosition,
     getNpcRigs: () => rigs,

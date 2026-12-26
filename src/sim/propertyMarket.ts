@@ -183,21 +183,28 @@ export function filterProperties(
   });
 }
 
+export function createEmptyPropertyPortfolio(): PropertyPortfolioState {
+  return {
+    primaryResidenceId: null,
+    holdings: [],
+    lastWeeklySettlementDay: 1,
+  };
+}
+
 export function createInitialPropertyPortfolio(
   catalog: readonly PropertyUnit[],
-  startingPropertyId: string = DEFAULT_STARTING_PROPERTY_ID
+  startingPropertyId: string | null = DEFAULT_STARTING_PROPERTY_ID
 ): PropertyPortfolioState {
+  if (startingPropertyId === null) {
+    return createEmptyPropertyPortfolio();
+  }
   const starter =
     getPropertyById(catalog, startingPropertyId) ??
     catalog.find((u) => Boolean(u.residential)) ??
     catalog[0];
 
   if (!starter) {
-    return {
-      primaryResidenceId: null,
-      holdings: [],
-      lastWeeklySettlementDay: 1,
-    };
+    return createEmptyPropertyPortfolio();
   }
 
   return {

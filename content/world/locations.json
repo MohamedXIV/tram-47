@@ -1,127 +1,389 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "2.0.0",
   "locations": [
     {
       "id": "hara_alley",
+      "districtId": "sayeda_zeinab",
+      "sceneArchetype": "exterior_hara",
       "name": { "ar": "حارة السيدة زينب", "en": "El-Sayeda Zeinab Alley" },
       "isExterior": true,
       "canFurnish": false,
-      "spawnPosition": { "x": -1.4, "z": 0.4 },
+      "spawnPosition": { "x": -0.6, "z": 0.4 },
       "returnPositions": {
         "hara_room": { "x": -1.8, "z": 0.4 },
-        "venue_hara_barber": { "x": -4.2, "z": 0.4 }
+        "venue_hara_barber": { "x": -4.2, "z": 0.4 },
+        "venue_hara_pension_lobby": { "x": 0.2, "z": 0.4 },
+        "home_sitt_neamat": { "x": -3.0, "z": 0.4 },
+        "home_ostaz_kamal": { "x": 3.7, "z": 0.4 },
+        "*": { "x": 4.4, "z": 0.4 }
       }
     },
     {
       "id": "hara_room",
-      "name": { "ar": "غرفة السطوح", "en": "Rooftop Room" },
+      "districtId": "sayeda_zeinab",
+      "sceneArchetype": "residence_hara",
+      "name": { "ar": "أوضة السطح — مبنى الحارة", "en": "Rooftop Room — Alley House" },
+      "unownedName": { "ar": "أوضة السطح — مبنى الحارة", "en": "Rooftop Room — Alley House" },
+      "ownedName": { "ar": "أوضتك فوق السطح", "en": "Your Rooftop Room" },
       "isExterior": false,
-      "canFurnish": false,
-      "spawnPosition": { "x": -1.2, "z": -0.4 },
-      "returnPositions": {},
+      "canFurnish": true,
+      "exitLocationId": "hara_alley",
+      "spawnPosition": { "x": -2.4, "z": 0.4 },
       "lockedNotice": {
-        "ar": "باب الغرفة مغلق — لا تملك أو تستأجر غرفة في حارة السيدة زينب حالياً.",
-        "en": "The room door is locked — you do not currently lease or own a room in El-Sayeda Zeinab."
-      }
-    },
-    {
-      "id": "venue_hara_barber",
-      "name": { "ar": "دكان حلاقة الأسطى حنفي", "en": "Usta Hanafi's Hara Barbershop" },
-      "isExterior": false,
-      "canFurnish": false,
-      "spawnPosition": { "x": -1.4, "z": -0.35 },
-      "returnPositions": {},
-      "venueProfile": {
-        "kind": "barber",
-        "hostName": { "ar": "الأسطى حنفي", "en": "Usta Hanafi" },
-        "hostVariant": "bawab",
-        "wallTone": "#d9cbb5",
-        "accentTone": "#7b3b2c"
+        "ar": "باب أوضة السطح خاص بمالك البيت — تحدث مع مالك العقار في الحارة لاستئجارها أو احجز مبيتاً في البنسيون.",
+        "en": "This rooftop room belongs to the house landlord — speak with the landlord in the alley to lease it, or book a night at the pension."
       }
     },
     {
       "id": "street",
-      "name": { "ar": "شارع الأفندية — محطة ترام ٤٧", "en": "Effendiya Street — Tram 47 Stop" },
+      "districtId": "effendiya",
+      "sceneArchetype": "exterior_street",
+      "name": { "ar": "شارع حي الأفندية", "en": "Effendiya Street" },
       "isExterior": true,
       "canFurnish": false,
-      "spawnPosition": { "x": -4.2, "z": 0.4 },
+      "onVisitFlag": "visited_street",
+      "spawnPosition": { "x": -5.6, "z": 0.4 },
       "returnPositions": {
+        "staircase": { "x": -1.5, "z": 0.4 },
         "venue_effendiya_salon": { "x": 1.0, "z": 0.4 },
-        "venue_effendiya_tailor": { "x": 5.0, "z": 0.4 },
-        "*": { "x": -1.5, "z": 0.4 }
-      }
-    },
-    {
-      "id": "venue_effendiya_salon",
-      "name": { "ar": "صالون حلاقة الأفندية", "en": "Effendiya Gentleman's Salon" },
-      "isExterior": false,
-      "canFurnish": false,
-      "spawnPosition": { "x": -1.4, "z": -0.35 },
-      "returnPositions": {},
-      "venueProfile": {
-        "kind": "barber",
-        "hostName": { "ar": "الأسطى شكري", "en": "Usta Shukri" },
-        "hostVariant": "abdo",
-        "wallTone": "#dfd5c3",
-        "accentTone": "#1f4d3b"
-      }
-    },
-    {
-      "id": "venue_effendiya_tailor",
-      "name": { "ar": "ترزي وخردوات شارع الأفندية", "en": "Effendiya Tailor & Haberdashery" },
-      "isExterior": false,
-      "canFurnish": false,
-      "spawnPosition": { "x": -1.4, "z": -0.35 },
-      "returnPositions": {},
-      "venueProfile": {
-        "kind": "tailor",
-        "hostName": { "ar": "الخواجة إميل الترزي", "en": "Master Tailor Emile" },
-        "hostVariant": "player",
-        "wallTone": "#d6c8b2",
-        "accentTone": "#5a292b"
+        "venue_effendiya_tailor": { "x": 4.85, "z": 0.4 },
+        "venue_zamalek_furnishings": { "x": 6.4, "z": 0.4 },
+        "venue_books_shopfront": { "x": 9.45, "z": 0.4 },
+        "*": { "x": -5.6, "z": 0.4 }
       }
     },
     {
       "id": "staircase",
-      "name": { "ar": "سلم عمارة الأفندية", "en": "Effendiya Building Staircase" },
+      "districtId": "effendiya",
+      "sceneArchetype": "staircase_sectional",
+      "name": { "ar": "سلم عمارة حي الأفندية", "en": "Effendiya Building Staircase" },
       "isExterior": false,
       "canFurnish": false,
-      "spawnPosition": { "x": -2.4, "z": 0.35 },
+      "exitLocationId": "street",
+      "spawnPosition": { "x": -2.8, "z": 0.2 },
       "returnPositions": {
-        "apartment": { "x": 2.3, "z": 0.35 }
+        "apartment": { "x": 2.9, "z": 0.2 },
+        "home_hanem_safiya": { "x": -1.5, "z": 0.2 },
+        "home_farid_shawky": { "x": 0.0, "z": 0.2 },
+        "home_layla_mansour": { "x": 1.5, "z": 0.2 },
+        "*": { "x": -2.8, "z": 0.2 }
       }
     },
     {
       "id": "apartment",
-      "name": { "ar": "شقة حي الأفندية", "en": "Effendiya Flat" },
+      "districtId": "effendiya",
+      "sceneArchetype": "residence_apartment",
+      "name": { "ar": "شقة الدور الثاني", "en": "Second-Floor Flat" },
+      "unownedName": { "ar": "شقة الدور الثاني", "en": "Second-Floor Flat" },
+      "ownedName": { "ar": "شقتك (الدور الثاني)", "en": "Your Flat (2nd Floor)" },
       "isExterior": false,
       "canFurnish": true,
-      "onVisitFlag": "visited_apartment",
-      "spawnPosition": { "x": -1.4, "z": -0.6 },
-      "returnPositions": {},
+      "exitLocationId": "staircase",
+      "spawnPosition": { "x": -2.6, "z": 0.0 },
       "lockedNotice": {
-        "ar": "باب الشقة مغلق — لم تستأجر أو تشتري شقة في حي الأفندية بعد. تصفّح إعلانات العقارات في الجورنال.",
-        "en": "The flat door is locked — you have not leased or bought an Effendiya apartment yet. Check the Newspaper property listings."
+        "ar": "باب شقة الدور الثاني مغلق — يجب استئجارها أو شراؤها من باب العقارات في الجورنال أولاً.",
+        "en": "The second-floor flat door is locked — lease or buy it via the newspaper Real Estate section first."
       }
     },
     {
       "id": "villa_garden",
-      "name": { "ar": "حديقة فيلا الزمالك", "en": "Zamalek Villa Garden" },
+      "districtId": "zamalek",
+      "sceneArchetype": "exterior_villa",
+      "name": { "ar": "شارع وحديقة فيلا الزمالك", "en": "Zamalek Villa & Garden" },
       "isExterior": true,
       "canFurnish": false,
-      "spawnPosition": { "x": -3.2, "z": 0.4 },
-      "returnPositions": {}
+      "onVisitFlag": "visited_zamalek",
+      "spawnPosition": { "x": -4.6, "z": 0.4 },
+      "returnPositions": {
+        "villa_salon": { "x": 2.2, "z": 0.4 },
+        "*": { "x": -4.6, "z": 0.4 }
+      }
     },
     {
       "id": "villa_salon",
+      "districtId": "zamalek",
+      "sceneArchetype": "residence_villa",
       "name": { "ar": "صالون فيلا الزمالك", "en": "Zamalek Villa Salon" },
+      "unownedName": { "ar": "صالون فيلا الزمالك", "en": "Zamalek Villa Salon" },
+      "ownedName": { "ar": "صالون فيلتك بالزمالك", "en": "Your Zamalek Villa Salon" },
+      "isExterior": false,
+      "canFurnish": true,
+      "exitLocationId": "villa_garden",
+      "spawnPosition": { "x": -3.0, "z": 0.2 },
+      "lockedNotice": {
+        "ar": "بوابة صالون الفيلا خاصة بالملاك أو المستأجرين فقط.",
+        "en": "This villa salon is private — only its owner or tenant may enter."
+      }
+    },
+    {
+      "id": "venue_hara_barber",
+      "districtId": "sayeda_zeinab",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "دكان حلاقة الأسطى حنفي", "en": "Usta Hanafi's Barbershop" },
       "isExterior": false,
       "canFurnish": false,
-      "spawnPosition": { "x": -1.4, "z": -0.5 },
-      "returnPositions": {},
+      "exitLocationId": "hara_alley",
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "venueProfile": {
+        "kind": "barber",
+        "staffNpcIds": ["usta_hanafi"],
+        "wallTone": "#e0cca6",
+        "accentTone": "#8b2d2f"
+      }
+    },
+    {
+      "id": "venue_effendiya_salon",
+      "districtId": "effendiya",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "صالون حلاقة الأفندية — الأسطى شكري", "en": "Salon Effendiya — Usta Shukri" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "street",
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "venueProfile": {
+        "kind": "barber",
+        "staffNpcIds": ["usta_shukri"],
+        "wallTone": "#e8dec8",
+        "accentTone": "#24594c"
+      }
+    },
+    {
+      "id": "venue_effendiya_tailor",
+      "districtId": "effendiya",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "محل الترزي والخياطة — الخواجة إميل", "en": "Master Tailor Emile's Haberdashery" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "street",
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "venueProfile": {
+        "kind": "tailor",
+        "staffNpcIds": ["tailor_emile"],
+        "wallTone": "#dcc8aa",
+        "accentTone": "#7b222a"
+      }
+    },
+    {
+      "id": "venue_zamalek_furnishings",
+      "districtId": "effendiya",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "معرض الزمالك للمفروشات والأثاث", "en": "Zamalek Furnishings Showroom" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "street",
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "venueProfile": {
+        "kind": "furnishings",
+        "staffNpcIds": ["merchant_sadek"],
+        "wallTone": "#e4d4b9",
+        "accentTone": "#6e4628"
+      }
+    },
+    {
+      "id": "venue_books_shopfront",
+      "districtId": "effendiya",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "مكتبة وأسطوانات القاهرة", "en": "Cairo Books & Gramophone Shop" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "street",
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "venueProfile": {
+        "kind": "shopfront",
+        "staffNpcIds": ["clerk_fawzi"],
+        "wallTone": "#d8c7a7",
+        "accentTone": "#24594c"
+      }
+    },
+    {
+      "id": "venue_office_archives",
+      "districtId": "lazoughli",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "قلم محفوظات عموم الديوان — لاظوغلي", "en": "General Registry Office — Lazoughli" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "street",
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "venueProfile": {
+        "kind": "office_archives",
+        "staffNpcIds": ["effendi_ragab"],
+        "jobId": "archives_clerk",
+        "wallTone": "#d6ccb8",
+        "accentTone": "#3a4f41"
+      }
+    },
+    {
+      "id": "venue_office_accounts",
+      "districtId": "fouad_first",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "شركة النيل لتجارة الأقطان — فؤاد الأول", "en": "Nile Cotton Trading House — Fouad I St." },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "street",
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "venueProfile": {
+        "kind": "office_accounts",
+        "staffNpcIds": ["khawaga_youssef"],
+        "jobId": "junior_accountant",
+        "wallTone": "#dfd5c3",
+        "accentTone": "#2c4257"
+      }
+    },
+    {
+      "id": "venue_office_press",
+      "districtId": "bab_el_louq",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "دار الوادي للصحافة والطباعة — باب اللوق", "en": "Al-Wadi Press & Print — Bab El-Louq" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "street",
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "venueProfile": {
+        "kind": "office_press",
+        "staffNpcIds": ["editor_sami"],
+        "jobId": "copy_editor",
+        "wallTone": "#ddd2be",
+        "accentTone": "#7c2d2d"
+      }
+    },
+    {
+      "id": "venue_hara_pension_lobby",
+      "districtId": "sayeda_zeinab",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "بنسيون الوادي — صالة الاستقبال", "en": "El-Wadi Pension — Reception Hall" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "hara_alley",
+      "spawnPosition": { "x": -3.1, "z": 0.5 },
+      "returnPositions": {
+        "venue_hara_pension_room": { "x": 2.6, "z": 0.5 },
+        "*": { "x": -3.1, "z": 0.5 }
+      },
+      "venueProfile": {
+        "kind": "pension_lobby",
+        "staffNpcIds": ["hajj_ibrahim_pension"],
+        "wallTone": "#e3d3b5",
+        "accentTone": "#6e3f28"
+      }
+    },
+    {
+      "id": "venue_hara_pension_room",
+      "districtId": "sayeda_zeinab",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "غرفة النزلاء — بنسيون الوادي", "en": "Guest Room — El-Wadi Pension" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "venue_hara_pension_lobby",
+      "spawnPosition": { "x": -3.0, "z": 0.5 },
       "lockedNotice": {
-        "ar": "باب صالون الفيلا مغلق — لم تستأجر أو تشتري فيلا في الزمالك بعد.",
-        "en": "The villa salon doors are locked — you have not leased or bought a Zamalek villa yet."
+        "ar": "غرفة النزلاء مغلقة — تحدث مع صاحب البنسيون في صالة الاستقبال لحجز مبيت الليلة أولاً.",
+        "en": "The guest room is locked — speak with the pension proprietor at reception to book a night first."
+      },
+      "venueProfile": {
+        "kind": "pension_room",
+        "staffNpcIds": [],
+        "wallTone": "#dfd0b4",
+        "accentTone": "#4e5e52"
+      }
+    },
+    {
+      "id": "home_sitt_neamat",
+      "districtId": "sayeda_zeinab",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "بيت الست نعمات — مشغل الخياطة", "en": "Sitt Neamat's Home & Sewing Parlor" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "hara_alley",
+      "spawnPosition": { "x": -3.0, "z": 0.5 },
+      "lockedNotice": {
+        "ar": "هذا بيت خاص — لا يصح الدخول إلا بدعوة من صاحبة البيت.",
+        "en": "This is a private home — you may only enter upon invitation."
+      },
+      "venueProfile": {
+        "kind": "npc_home",
+        "staffNpcIds": ["sitt_neamat"],
+        "wallTone": "#e3d0b3",
+        "accentTone": "#7a3b2e"
+      }
+    },
+    {
+      "id": "home_ostaz_kamal",
+      "districtId": "sayeda_zeinab",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "بيت الأستاذ كمال — مكتبة الحارة الخاصة", "en": "Ostaz Kamal's Home & Study" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "hara_alley",
+      "spawnPosition": { "x": -3.0, "z": 0.5 },
+      "lockedNotice": {
+        "ar": "هذا بيت خاص — لا يصح الدخول إلا بدعوة من صاحب البيت.",
+        "en": "This is a private home — you may only enter upon invitation."
+      },
+      "venueProfile": {
+        "kind": "npc_home",
+        "staffNpcIds": ["ostaz_kamal"],
+        "wallTone": "#d9c8ac",
+        "accentTone": "#4a3525"
+      }
+    },
+    {
+      "id": "home_layla_mansour",
+      "districtId": "effendiya",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "شقة الآنسة ليلى منصور", "en": "Miss Layla Mansour's Flat" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "staircase",
+      "spawnPosition": { "x": -3.0, "z": 0.5 },
+      "lockedNotice": {
+        "ar": "شقة خاصة — لا يمكن الدخول إلا بدعوة صريحة من صاحبتها.",
+        "en": "Private residence — entry requires a personal invitation."
+      },
+      "venueProfile": {
+        "kind": "npc_home",
+        "staffNpcIds": ["layla_mansour"],
+        "wallTone": "#e6dcc8",
+        "accentTone": "#235347"
+      }
+    },
+    {
+      "id": "home_farid_shawky",
+      "districtId": "effendiya",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "شقة ومرسم فريد شوقي أفندي", "en": "Farid Shawky's Flat & Drafting Studio" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "staircase",
+      "spawnPosition": { "x": -3.0, "z": 0.5 },
+      "lockedNotice": {
+        "ar": "شقة خاصة — لا يمكن الدخول إلا بدعوة من صاحبها.",
+        "en": "Private residence — entry requires a personal invitation."
+      },
+      "venueProfile": {
+        "kind": "npc_home",
+        "staffNpcIds": ["farid_shawky"],
+        "wallTone": "#dfd3be",
+        "accentTone": "#2b3d54"
+      }
+    },
+    {
+      "id": "home_hanem_safiya",
+      "districtId": "effendiya",
+      "sceneArchetype": "venue_interior",
+      "name": { "ar": "صالون شقة صفية هانم", "en": "Safiya Hanem's Piano Parlor" },
+      "isExterior": false,
+      "canFurnish": false,
+      "exitLocationId": "staircase",
+      "spawnPosition": { "x": -3.0, "z": 0.5 },
+      "lockedNotice": {
+        "ar": "صالون خاص — لا يصح الدخول إلا بدعوة كريمة من صاحبة الشقة.",
+        "en": "Private parlor — entry requires a gracious invitation."
+      },
+      "venueProfile": {
+        "kind": "npc_home",
+        "staffNpcIds": ["hanem_safiya"],
+        "wallTone": "#e8d7ca",
+        "accentTone": "#6e2636"
       }
     }
   ],
@@ -129,48 +391,40 @@
     {
       "id": "hara_barber_door",
       "location": "hara_alley",
-      "kind": "shop",
-      "iconKey": "scissors",
-      "label": { "ar": "دخول دكان حلاقة الأسطى حنفي", "en": "Enter Usta Hanafi's Barbershop" },
-      "position": { "x": -4.2, "z": 0.4 },
-      "interactionRadius": 1.85,
-      "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "venue_hara_barber" }
-    },
-    {
-      "id": "hara_barber_exit",
-      "location": "venue_hara_barber",
       "kind": "door",
-      "iconKey": "footprints",
-      "label": { "ar": "الخروج إلى حارة السيدة زينب", "en": "Step out to El-Sayeda Zeinab Alley" },
-      "position": { "x": -2.4, "z": -0.5 },
-      "interactionRadius": 1.75,
+      "position": { "x": -4.2, "z": 0.4 },
+      "interactionRadius": 1.65,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "hara_alley" }
-    },
-    {
-      "id": "hara_barber_chair",
-      "location": "venue_hara_barber",
-      "kind": "shop",
       "iconKey": "scissors",
-      "label": { "ar": "كرسي حلاقة الأسطى حنفي", "en": "Usta Hanafi's Barber Chair" },
-      "position": { "x": 1.2, "z": 0.85 },
-      "interactionRadius": 2.0,
-      "supportedChannels": ["in_person"],
+      "label": {
+        "ar": "ادخل دكان الحلاقة البلدي",
+        "en": "Enter Hara Barbershop"
+      },
       "action": {
-        "type": "open_modal",
-        "modal": "barber_salon",
-        "venueId": "venue_hara_barber"
+        "type": "venue_access",
+        "interiorLocation": "venue_hara_barber"
       }
     },
     {
       "id": "hara_room_door",
       "location": "hara_alley",
       "kind": "door",
-      "iconKey": "building",
       "position": { "x": -1.8, "z": 0.4 },
-      "interactionRadius": 1.8,
+      "interactionRadius": 1.65,
       "supportedChannels": ["in_person"],
+      "iconKey": "building",
+      "label": {
+        "ar": "باب أوضة السطح",
+        "en": "Rooftop Room Door"
+      },
+      "ownedLabel": {
+        "ar": "اصعد لأوضتك فوق السطح",
+        "en": "Go Up to Your Rooftop Room"
+      },
+      "unownedLabel": {
+        "ar": "باب أوضة السطح (خاص)",
+        "en": "Rooftop Room Door (Private)"
+      },
       "action": {
         "type": "portal",
         "targetLocation": "hara_room",
@@ -178,207 +432,312 @@
       }
     },
     {
+      "id": "hara_pension_door",
+      "location": "hara_alley",
+      "kind": "door",
+      "position": { "x": 0.2, "z": 0.4 },
+      "interactionRadius": 1.65,
+      "supportedChannels": ["in_person"],
+      "iconKey": "building",
+      "label": {
+        "ar": "ادخل بنسيون الوادي للمبيت",
+        "en": "Enter El-Wadi Pension (Lodging)"
+      },
+      "action": {
+        "type": "venue_access",
+        "interiorLocation": "venue_hara_pension_lobby"
+      }
+    },
+    {
+      "id": "hara_sitt_neamat_door",
+      "location": "hara_alley",
+      "kind": "door",
+      "position": { "x": -3.0, "z": 0.4 },
+      "interactionRadius": 1.5,
+      "supportedChannels": ["in_person"],
+      "iconKey": "building",
+      "label": {
+        "ar": "باب بيت سكني بالحارة",
+        "en": "Alley Residence Door"
+      },
+      "ownedLabel": {
+        "ar": "ادخل بيت الست نعمات (بدعوة)",
+        "en": "Visit Sitt Neamat's Home (Invited)"
+      },
+      "unownedLabel": {
+        "ar": "باب بيت خاص بالحارة",
+        "en": "Private Alley House Door"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "home_sitt_neamat",
+        "requiresNpcHomeInvite": "home_sitt_neamat"
+      }
+    },
+    {
+      "id": "hara_ostaz_kamal_door",
+      "location": "hara_alley",
+      "kind": "door",
+      "position": { "x": 3.7, "z": 0.4 },
+      "interactionRadius": 1.5,
+      "supportedChannels": ["in_person"],
+      "iconKey": "building",
+      "label": {
+        "ar": "باب بيت مجاور للقهوة",
+        "en": "House Door Beside the Ahwa"
+      },
+      "ownedLabel": {
+        "ar": "ادخل بيت الأستاذ كمال (بدعوة)",
+        "en": "Visit Ostaz Kamal's Home (Invited)"
+      },
+      "unownedLabel": {
+        "ar": "باب بيت خاص بجوار القهوة",
+        "en": "Private House Door by Ahwa"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "home_ostaz_kamal",
+        "requiresNpcHomeInvite": "home_ostaz_kamal"
+      }
+    },
+    {
       "id": "hara_news_board",
       "location": "hara_alley",
       "kind": "object",
-      "iconKey": "newspaper",
-      "position": { "x": 2.6, "z": 0.85 },
-      "interactionRadius": 1.9,
+      "position": { "x": 2.6, "z": 0.4 },
+      "interactionRadius": 1.75,
       "supportedChannels": ["in_person"],
-      "action": { "type": "open_modal", "modal": "newspaper" }
+      "iconKey": "newspaper",
+      "label": {
+        "ar": "اقرأ الجورنال على لوحة القهوة",
+        "en": "Read Newspaper on Ahwa Board"
+      },
+      "action": {
+        "type": "venue_access",
+        "fallbackModal": "newspaper"
+      }
     },
     {
-      "id": "hara_tram_gate",
+      "id": "hara_tram_stop",
       "location": "hara_alley",
       "kind": "transit",
-      "iconKey": "footprints",
-      "position": { "x": 5.8, "z": 0.4 },
-      "interactionRadius": 2.0,
+      "position": { "x": 5.1, "z": 0.4 },
+      "interactionRadius": 1.95,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "street" }
+      "iconKey": "briefcase",
+      "label": {
+        "ar": "محطة ترام السيدة زينب (خريطة القاهرة)",
+        "en": "Sayeda Zeinab Tram Stop (Cairo Map)"
+      },
+      "action": {
+        "type": "open_transit_map",
+        "stopId": "stop_sayeda_zeinab"
+      }
     },
     {
       "id": "hara_exit_door",
       "location": "hara_room",
       "kind": "door",
-      "iconKey": "footprints",
-      "position": { "x": -2.6, "z": -0.6 },
+      "position": { "x": -2.8, "z": 0.4 },
       "interactionRadius": 1.65,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "hara_alley" }
+      "iconKey": "footprints",
+      "label": {
+        "ar": "انزل إلى الحارة",
+        "en": "Step Down to the Alley"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "hara_alley"
+      }
     },
     {
       "id": "hara_bed",
       "location": "hara_room",
       "kind": "bed",
-      "iconKey": "bed",
-      "position": { "x": 1.6, "z": 1.0 },
+      "position": { "x": 2.1, "z": 0.5 },
       "interactionRadius": 1.75,
       "supportedChannels": ["in_person"],
-      "action": { "type": "sleep_rest" }
+      "iconKey": "bed",
+      "action": {
+        "type": "sleep_rest"
+      }
     },
     {
       "id": "hara_newspaper_crate",
       "location": "hara_room",
       "kind": "object",
+      "position": { "x": -0.2, "z": 0.9 },
+      "interactionRadius": 1.65,
+      "supportedChannels": ["in_person"],
       "iconKey": "newspaper",
-      "position": { "x": -1.6, "z": 1.4 },
-      "interactionRadius": 1.75,
-      "supportedChannels": ["in_person"],
-      "action": { "type": "open_modal", "modal": "newspaper" }
-    },
-    {
-      "id": "street_to_hara_gate",
-      "location": "street",
-      "kind": "transit",
-      "iconKey": "footprints",
-      "position": { "x": -8.2, "z": 0.4 },
-      "interactionRadius": 2.0,
-      "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "hara_alley" }
+      "label": {
+        "ar": "اقرأ الجورنال",
+        "en": "Read Newspaper"
+      },
+      "action": {
+        "type": "venue_access",
+        "fallbackModal": "newspaper"
+      }
     },
     {
       "id": "tram_stop",
       "location": "street",
       "kind": "transit",
-      "iconKey": "briefcase",
       "position": { "x": -6.2, "z": 0.4 },
-      "interactionRadius": 2.1,
+      "interactionRadius": 2.0,
       "supportedChannels": ["in_person"],
-      "action": { "type": "transit_work" }
+      "iconKey": "briefcase",
+      "label": {
+        "ar": "محطة ترام ٤٧ وأتوبيس ١٢ (خريطة القاهرة)",
+        "en": "Tram 47 & Bus 12 Stop (Cairo Map)"
+      },
+      "action": {
+        "type": "open_transit_map",
+        "stopId": "stop_effendiya_47"
+      }
     },
     {
       "id": "building_door",
       "location": "street",
       "kind": "door",
-      "iconKey": "building",
       "position": { "x": -1.5, "z": 0.4 },
-      "interactionRadius": 1.8,
+      "interactionRadius": 1.75,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "staircase" }
+      "iconKey": "building",
+      "label": {
+        "ar": "ادخل سلم العمارة",
+        "en": "Enter Building Staircase"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "staircase"
+      }
     },
     {
       "id": "street_barber_door",
       "location": "street",
-      "kind": "shop",
-      "iconKey": "scissors",
-      "label": { "ar": "دخول صالون حلاقة الأفندية", "en": "Enter Effendiya Barber Salon" },
-      "position": { "x": 1.0, "z": 0.4 },
-      "interactionRadius": 1.85,
-      "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "venue_effendiya_salon" }
-    },
-    {
-      "id": "effendiya_barber_exit",
-      "location": "venue_effendiya_salon",
       "kind": "door",
-      "iconKey": "footprints",
-      "label": { "ar": "الخروج إلى شارع الأفندية", "en": "Step out to Effendiya Street" },
-      "position": { "x": -2.4, "z": -0.5 },
-      "interactionRadius": 1.75,
+      "position": { "x": 1.0, "z": 0.4 },
+      "interactionRadius": 1.65,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "street" }
-    },
-    {
-      "id": "effendiya_barber_chair",
-      "location": "venue_effendiya_salon",
-      "kind": "shop",
       "iconKey": "scissors",
-      "label": { "ar": "كرسي صالون الأفندية", "en": "Effendiya Salon Chair" },
-      "position": { "x": 1.2, "z": 0.85 },
-      "interactionRadius": 2.0,
-      "supportedChannels": ["in_person"],
+      "label": {
+        "ar": "ادخل صالون حلاقة الأفندية",
+        "en": "Enter Salon Effendiya"
+      },
       "action": {
-        "type": "open_modal",
-        "modal": "barber_salon",
-        "venueId": "venue_effendiya_salon"
+        "type": "venue_access",
+        "interiorLocation": "venue_effendiya_salon"
       }
     },
     {
       "id": "newspaper_stand",
       "location": "street",
       "kind": "object",
-      "iconKey": "newspaper",
-      "position": { "x": 3.4, "z": 0.9 },
-      "interactionRadius": 2.0,
+      "position": { "x": 3.2, "z": 0.4 },
+      "interactionRadius": 1.85,
       "supportedChannels": ["in_person"],
-      "action": { "type": "open_modal", "modal": "newspaper" }
+      "iconKey": "newspaper",
+      "label": {
+        "ar": "اقرأ الجورنال من الكشك",
+        "en": "Read Newspaper at Sidewalk Stand"
+      },
+      "action": {
+        "type": "venue_access",
+        "fallbackModal": "newspaper"
+      }
     },
     {
       "id": "street_tailor_door",
       "location": "street",
-      "kind": "shop",
-      "iconKey": "shopping_bag",
-      "label": { "ar": "دخول ترزي وخردوات الأفندية", "en": "Enter Effendiya Tailor & Haberdashery" },
-      "position": { "x": 5.0, "z": 0.4 },
-      "interactionRadius": 1.85,
-      "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "venue_effendiya_tailor" }
-    },
-    {
-      "id": "effendiya_tailor_exit",
-      "location": "venue_effendiya_tailor",
       "kind": "door",
-      "iconKey": "footprints",
-      "label": { "ar": "الخروج إلى شارع الأفندية", "en": "Step out to Effendiya Street" },
-      "position": { "x": -2.4, "z": -0.5 },
-      "interactionRadius": 1.75,
+      "position": { "x": 4.85, "z": 0.4 },
+      "interactionRadius": 1.65,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "street" }
-    },
-    {
-      "id": "effendiya_tailor_counter",
-      "location": "venue_effendiya_tailor",
-      "kind": "shop",
       "iconKey": "shopping_bag",
-      "label": { "ar": "مكتب الترزي وكتالوج البدل", "en": "Tailor Counter & Suit Catalog" },
-      "position": { "x": 1.2, "z": 0.85 },
-      "interactionRadius": 2.0,
-      "supportedChannels": ["in_person"],
+      "label": {
+        "ar": "ادخل محل الترزي والخياطة",
+        "en": "Enter Tailor & Haberdashery"
+      },
       "action": {
-        "type": "open_modal",
-        "modal": "barber_salon",
-        "venueId": "venue_effendiya_tailor"
+        "type": "venue_access",
+        "interiorLocation": "venue_effendiya_tailor"
       }
     },
     {
       "id": "zamalek_shop",
       "location": "street",
       "kind": "shop",
-      "iconKey": "shopping_bag",
-      "position": { "x": 7.2, "z": 0.9 },
-      "interactionRadius": 2.1,
+      "position": { "x": 7.0, "z": 0.4 },
+      "interactionRadius": 1.95,
       "supportedChannels": ["in_person"],
-      "action": { "type": "open_modal", "modal": "shop" }
+      "iconKey": "shopping_bag",
+      "label": {
+        "ar": "ادخل معرض الزمالك للمفروشات",
+        "en": "Enter Zamalek Furnishings"
+      },
+      "action": {
+        "type": "venue_access",
+        "interiorLocation": "venue_zamalek_furnishings",
+        "fallbackModal": "shop"
+      }
     },
     {
       "id": "neighborhood_shopfront",
       "location": "street",
       "kind": "shop",
-      "iconKey": "store",
-      "position": { "x": 9.4, "z": 0.9 },
-      "interactionRadius": 2.2,
+      "position": { "x": 9.8, "z": 0.4 },
+      "interactionRadius": 1.95,
       "supportedChannels": ["in_person"],
-      "action": { "type": "open_modal", "modal": "shopfront" }
+      "iconKey": "store",
+      "label": {
+        "ar": "ادخل مكتبة وأسطوانات القاهرة",
+        "en": "Enter Cairo Books & Gramophone Shop"
+      },
+      "action": {
+        "type": "venue_access",
+        "interiorLocation": "venue_books_shopfront",
+        "fallbackModal": "shopfront"
+      }
     },
     {
       "id": "staircase_street_door",
       "location": "staircase",
       "kind": "door",
-      "iconKey": "footprints",
-      "position": { "x": -3.2, "z": 0.35 },
-      "interactionRadius": 1.75,
+      "position": { "x": -3.1, "z": 0.2 },
+      "interactionRadius": 1.65,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "street" }
+      "iconKey": "footprints",
+      "label": {
+        "ar": "انزل إلى الشارع",
+        "en": "Step Out to Street"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "street"
+      }
     },
     {
       "id": "staircase_apt_door",
       "location": "staircase",
       "kind": "door",
-      "iconKey": "building",
-      "position": { "x": 3.1, "z": 0.35 },
-      "interactionRadius": 1.85,
+      "position": { "x": 3.1, "z": 0.2 },
+      "interactionRadius": 1.65,
       "supportedChannels": ["in_person"],
+      "iconKey": "building",
+      "label": {
+        "ar": "باب شقة الدور الثاني",
+        "en": "Second-Floor Flat Door"
+      },
+      "ownedLabel": {
+        "ar": "ادخل شقتك (الدور الثاني)",
+        "en": "Enter Your Flat (2nd Floor)"
+      },
+      "unownedLabel": {
+        "ar": "باب شقة الدور الثاني (خاصة)",
+        "en": "Second-Floor Flat Door (Private)"
+      },
       "action": {
         "type": "portal",
         "targetLocation": "apartment",
@@ -386,54 +745,167 @@
       }
     },
     {
+      "id": "staircase_safiya_door",
+      "location": "staircase",
+      "kind": "door",
+      "position": { "x": -1.5, "z": 0.2 },
+      "interactionRadius": 1.4,
+      "supportedChannels": ["in_person"],
+      "iconKey": "building",
+      "label": {
+        "ar": "باب شقة الدور الأول",
+        "en": "First-Floor Flat Door"
+      },
+      "ownedLabel": {
+        "ar": "ادخل صالون صفية هانم (بدعوة)",
+        "en": "Visit Safiya Hanem's Flat (Invited)"
+      },
+      "unownedLabel": {
+        "ar": "باب شقة خاصة (الدور الأول)",
+        "en": "Private Flat Door (1st Floor)"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "home_hanem_safiya",
+        "requiresNpcHomeInvite": "home_hanem_safiya"
+      }
+    },
+    {
+      "id": "staircase_farid_door",
+      "location": "staircase",
+      "kind": "door",
+      "position": { "x": 0.0, "z": 0.2 },
+      "interactionRadius": 1.4,
+      "supportedChannels": ["in_person"],
+      "iconKey": "building",
+      "label": {
+        "ar": "باب شقة السلم الوسطى",
+        "en": "Middle Landing Flat Door"
+      },
+      "ownedLabel": {
+        "ar": "ادخل شقة فريد شوقي (بدعوة)",
+        "en": "Visit Farid Shawky's Flat (Invited)"
+      },
+      "unownedLabel": {
+        "ar": "باب شقة خاصة (السلم)",
+        "en": "Private Flat Door (Landing)"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "home_farid_shawky",
+        "requiresNpcHomeInvite": "home_farid_shawky"
+      }
+    },
+    {
+      "id": "staircase_layla_door",
+      "location": "staircase",
+      "kind": "door",
+      "position": { "x": 1.5, "z": 0.2 },
+      "interactionRadius": 1.4,
+      "supportedChannels": ["in_person"],
+      "iconKey": "building",
+      "label": {
+        "ar": "باب شقة الدور الثاني (يسار)",
+        "en": "Second-Floor Flat Door (Left)"
+      },
+      "ownedLabel": {
+        "ar": "ادخل شقة الآنسة ليلى (بدعوة)",
+        "en": "Visit Miss Layla's Flat (Invited)"
+      },
+      "unownedLabel": {
+        "ar": "باب شقة خاصة (الدور الثاني)",
+        "en": "Private Flat Door (2nd Floor)"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "home_layla_mansour",
+        "requiresNpcHomeInvite": "home_layla_mansour"
+      }
+    },
+    {
       "id": "apt_exit_door",
       "location": "apartment",
       "kind": "door",
-      "iconKey": "footprints",
-      "position": { "x": -2.9, "z": -0.8 },
-      "interactionRadius": 1.65,
+      "position": { "x": -3.0, "z": 0.0 },
+      "interactionRadius": 1.7,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "staircase" }
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى السلم",
+        "en": "Step Out to Staircase"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "staircase"
+      }
     },
     {
       "id": "apt_bed",
       "location": "apartment",
       "kind": "bed",
-      "iconKey": "bed",
-      "position": { "x": 1.6, "z": 1.2 },
-      "interactionRadius": 1.75,
+      "position": { "x": 2.9, "z": 1.4 },
+      "interactionRadius": 1.8,
       "supportedChannels": ["in_person"],
-      "action": { "type": "sleep_rest" }
+      "iconKey": "bed",
+      "action": {
+        "type": "sleep_rest"
+      }
     },
     {
       "id": "apt_newspaper_table",
       "location": "apartment",
       "kind": "object",
-      "iconKey": "newspaper",
       "position": { "x": -2.2, "z": 1.6 },
-      "interactionRadius": 1.75,
+      "interactionRadius": 1.8,
       "supportedChannels": ["in_person"],
+      "iconKey": "newspaper",
+      "label": {
+        "ar": "اقرأ الجورنال",
+        "en": "Read Newspaper"
+      },
       "dynamicPositionFurnitureId": "radio_table",
-      "action": { "type": "open_modal", "modal": "newspaper" }
+      "action": {
+        "type": "venue_access",
+        "fallbackModal": "newspaper"
+      }
     },
     {
-      "id": "villa_street_gate",
+      "id": "villa_bus_stop",
       "location": "villa_garden",
       "kind": "transit",
-      "iconKey": "footprints",
-      "position": { "x": -5.4, "z": 0.4 },
-      "interactionRadius": 2.0,
+      "position": { "x": -5.0, "z": 0.4 },
+      "interactionRadius": 1.9,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "street" }
+      "iconKey": "briefcase",
+      "label": {
+        "ar": "محطة أتوبيس كوبري الزمالك (خريطة القاهرة)",
+        "en": "Zamalek Bridge Bus Stop (Cairo Map)"
+      },
+      "action": {
+        "type": "open_transit_map",
+        "stopId": "stop_zamalek_bridge"
+      }
     },
     {
       "id": "villa_salon_door",
       "location": "villa_garden",
       "kind": "door",
-      "iconKey": "building",
       "position": { "x": 2.2, "z": 0.4 },
-      "interactionRadius": 1.9,
+      "interactionRadius": 1.75,
       "supportedChannels": ["in_person"],
+      "iconKey": "building",
+      "label": {
+        "ar": "باب صالون الفيلا",
+        "en": "Villa Salon Door"
+      },
+      "ownedLabel": {
+        "ar": "ادخل صالون فيلتك بالزمالك",
+        "en": "Enter Your Zamalek Villa Salon"
+      },
+      "unownedLabel": {
+        "ar": "باب فيلا الزمالك (خاصة)",
+        "en": "Zamalek Villa Door (Private)"
+      },
       "action": {
         "type": "portal",
         "targetLocation": "villa_salon",
@@ -444,31 +916,344 @@
       "id": "villa_exit_door",
       "location": "villa_salon",
       "kind": "door",
-      "iconKey": "footprints",
-      "position": { "x": -2.9, "z": -0.8 },
+      "position": { "x": -3.2, "z": 0.2 },
       "interactionRadius": 1.7,
       "supportedChannels": ["in_person"],
-      "action": { "type": "portal", "targetLocation": "villa_garden" }
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى الحديقة",
+        "en": "Step Out to Garden"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "villa_garden"
+      }
     },
     {
       "id": "villa_bed",
       "location": "villa_salon",
       "kind": "bed",
-      "iconKey": "bed",
-      "position": { "x": 2.0, "z": 1.2 },
+      "position": { "x": 2.9, "z": 1.4 },
       "interactionRadius": 1.8,
       "supportedChannels": ["in_person"],
-      "action": { "type": "sleep_rest" }
+      "iconKey": "bed",
+      "action": {
+        "type": "sleep_rest"
+      }
     },
     {
       "id": "villa_newspaper_desk",
       "location": "villa_salon",
       "kind": "object",
-      "iconKey": "newspaper",
-      "position": { "x": -1.8, "z": 1.5 },
+      "position": { "x": 0.2, "z": 1.5 },
       "interactionRadius": 1.8,
       "supportedChannels": ["in_person"],
-      "action": { "type": "open_modal", "modal": "newspaper" }
+      "iconKey": "newspaper",
+      "label": {
+        "ar": "اقرأ الجورنال",
+        "en": "Read Newspaper"
+      },
+      "action": {
+        "type": "venue_access",
+        "fallbackModal": "newspaper"
+      }
+    },
+    {
+      "id": "hara_barber_exit",
+      "location": "venue_hara_barber",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.55,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى الحارة",
+        "en": "Step Out to Hara Alley"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "hara_alley"
+      }
+    },
+    {
+      "id": "effendiya_salon_exit",
+      "location": "venue_effendiya_salon",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.55,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى شارع حي الأفندية",
+        "en": "Step Out to Effendiya Street"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "street"
+      }
+    },
+    {
+      "id": "effendiya_tailor_exit",
+      "location": "venue_effendiya_tailor",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.55,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى شارع حي الأفندية",
+        "en": "Step Out to Effendiya Street"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "street"
+      }
+    },
+    {
+      "id": "zamalek_furnishings_exit",
+      "location": "venue_zamalek_furnishings",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.55,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى شارع حي الأفندية",
+        "en": "Step Out to Effendiya Street"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "street"
+      }
+    },
+    {
+      "id": "books_shopfront_exit",
+      "location": "venue_books_shopfront",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.55,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى شارع حي الأفندية",
+        "en": "Step Out to Effendiya Street"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "street"
+      }
+    },
+    {
+      "id": "office_archives_exit",
+      "location": "venue_office_archives",
+      "kind": "transit",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.65,
+      "supportedChannels": ["in_person"],
+      "iconKey": "briefcase",
+      "label": {
+        "ar": "اخرج لمحطة ترام لاظوغلي (خريطة القاهرة)",
+        "en": "Step Out to Lazoughli Tram Stop (Cairo Map)"
+      },
+      "action": {
+        "type": "open_transit_map",
+        "stopId": "stop_lazoughli"
+      }
+    },
+    {
+      "id": "office_accounts_exit",
+      "location": "venue_office_accounts",
+      "kind": "transit",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.65,
+      "supportedChannels": ["in_person"],
+      "iconKey": "briefcase",
+      "label": {
+        "ar": "اخرج لمحطة شارع فؤاد الأول (خريطة القاهرة)",
+        "en": "Step Out to Fouad I St. Stop (Cairo Map)"
+      },
+      "action": {
+        "type": "open_transit_map",
+        "stopId": "stop_fouad_first"
+      }
+    },
+    {
+      "id": "office_press_exit",
+      "location": "venue_office_press",
+      "kind": "transit",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.65,
+      "supportedChannels": ["in_person"],
+      "iconKey": "briefcase",
+      "label": {
+        "ar": "اخرج لمحطة باب اللوق (خريطة القاهرة)",
+        "en": "Step Out to Bab El-Louq Stop (Cairo Map)"
+      },
+      "action": {
+        "type": "open_transit_map",
+        "stopId": "stop_bab_el_louq"
+      }
+    },
+    {
+      "id": "pension_lobby_exit",
+      "location": "venue_hara_pension_lobby",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.6,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى الحارة",
+        "en": "Step Out to Hara Alley"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "hara_alley"
+      }
+    },
+    {
+      "id": "pension_guest_room_door",
+      "location": "venue_hara_pension_lobby",
+      "kind": "door",
+      "position": { "x": 3.1, "z": 0.5 },
+      "interactionRadius": 1.65,
+      "supportedChannels": ["in_person"],
+      "iconKey": "bed",
+      "label": {
+        "ar": "غرفة النزلاء بالبنسيون",
+        "en": "Pension Guest Room"
+      },
+      "ownedLabel": {
+        "ar": "ادخل غرفة مبيتك بالبنسيون",
+        "en": "Enter Your Booked Pension Room"
+      },
+      "unownedLabel": {
+        "ar": "غرفة النزلاء (تتطلب حجز مبيت)",
+        "en": "Guest Room (Book at Reception)"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "venue_hara_pension_room",
+        "requiresPensionStay": true
+      }
+    },
+    {
+      "id": "pension_room_exit",
+      "location": "venue_hara_pension_room",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.6,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى صالة البنسيون",
+        "en": "Step Out to Pension Lobby"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "venue_hara_pension_lobby"
+      }
+    },
+    {
+      "id": "pension_guest_bed",
+      "location": "venue_hara_pension_room",
+      "kind": "bed",
+      "position": { "x": 2.2, "z": 0.5 },
+      "interactionRadius": 1.85,
+      "supportedChannels": ["in_person"],
+      "iconKey": "bed",
+      "label": {
+        "ar": "استرح على سرير البنسيون",
+        "en": "Rest on Pension Bed"
+      },
+      "action": {
+        "type": "sleep_rest"
+      }
+    },
+    {
+      "id": "home_sitt_neamat_exit",
+      "location": "home_sitt_neamat",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.6,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى الحارة",
+        "en": "Step Out to Hara Alley"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "hara_alley"
+      }
+    },
+    {
+      "id": "home_ostaz_kamal_exit",
+      "location": "home_ostaz_kamal",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.6,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى الحارة",
+        "en": "Step Out to Hara Alley"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "hara_alley"
+      }
+    },
+    {
+      "id": "home_layla_mansour_exit",
+      "location": "home_layla_mansour",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.6,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى السلم",
+        "en": "Step Out to Staircase"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "staircase"
+      }
+    },
+    {
+      "id": "home_farid_shawky_exit",
+      "location": "home_farid_shawky",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.6,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى السلم",
+        "en": "Step Out to Staircase"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "staircase"
+      }
+    },
+    {
+      "id": "home_hanem_safiya_exit",
+      "location": "home_hanem_safiya",
+      "kind": "door",
+      "position": { "x": -3.4, "z": 0.5 },
+      "interactionRadius": 1.6,
+      "supportedChannels": ["in_person"],
+      "iconKey": "footprints",
+      "label": {
+        "ar": "اخرج إلى السلم",
+        "en": "Step Out to Staircase"
+      },
+      "action": {
+        "type": "portal",
+        "targetLocation": "staircase"
+      }
     }
   ]
 }

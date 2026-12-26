@@ -17,13 +17,24 @@ import {
   isWithinInteractionRange,
 } from '../../sim/interactions';
 import type { ActorEntity } from '../../sim/cast';
-import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
+import type { ProactivePrompt } from '../../sim/proactiveInitiation';
+import type {
+  InteractableId,
+  NpcId,
+  NpcLiveRuntimeState,
+  Point2D,
+  TimeSlot,
+} from '../../sim/types';
 import { attachVillaGardenDioramaAccents } from '../dioramaAccents';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
   attachMonochromePostProcess,
   type MonochromeController,
 } from '../monochromePostProcess';
+import {
+  createSceneNpcSpawner,
+  resolveSceneNpcInteractableFromMesh,
+} from '../sceneNpcSpawner';
 import { createGrounded2DCharacter } from '../spriteFactory';
 import { createPasserbyManager, resolvePasserbyIdFromMesh } from '../passerbyManager';
 import {
@@ -37,7 +48,11 @@ export interface VillaGardenCallbacks {
   onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
   onInteractPasserby?: (actorId: string, position: Point2D) => void;
   onNearbyPasserbyChange?: (actor: ActorEntity | null, position: Point2D) => void;
+  getPendingProactivePrompt?: () => ProactivePrompt | null;
+  onProactiveArrived?: (npcId: NpcId, position: Point2D) => void;
+  getNpcRuntimeStates?: () => Record<NpcId, NpcLiveRuntimeState>;
   initialDay?: number;
+  initialMinuteOfDay?: number;
   isOverlayOpen: () => boolean;
 }
 
@@ -46,7 +61,9 @@ const GARDEN_MAX_X = 4.6;
 const GARDEN_Z = 0.4;
 
 function resolveVillaGardenInteractable(meshName: string): InteractableId | null {
-  if (meshName.startsWith('villa_street_gate')) return 'villa_street_gate';
+  const npcId = resolveSceneNpcInteractableFromMesh(meshName);
+  if (npcId) return npcId;
+  if (meshName.startsWith('villa_bus_stop')) return 'villa_bus_stop';
   if (meshName.startsWith('villa_salon_door')) return 'villa_salon_door';
   return null;
 }
@@ -64,6 +81,7 @@ export function createVillaGardenScene(
 ): ManagedScene {
   let targetSlot: TimeSlot = initialTimeSlot;
   let targetDay: number = callbacks.initialDay ?? 1;
+  let targetMinute: number = callbacks.initialMinuteOfDay ?? 450;
   const startProfile = STREET_LIGHTING[initialTimeSlot];
 
   const scene = new Scene(engine);
@@ -146,14 +164,35 @@ export function createVillaGardenScene(
   // Phase 9 (T-39): 2D paper-cutout Cairo skyline & upper shuttered villa windows
   attachVillaGardenDioramaAccents(scene);
 
-  // Wrought-iron gate back to Effendiya Avenue
-  const streetGate = MeshBuilder.CreateBox(
-    'villa_street_gate',
-    { width: 1.5, height: 2.6, depth: 0.22 },
+  // Diegetic Omnibus 12 Stop — Zamalek Bridge (opens 1947 Cairo Transit Map)
+  const busSignMat = new StandardMaterial('villaBusSignMat', scene);
+  busSignMat.diffuseColor = new Color3(0.18, 0.31, 0.48);
+  const busBrassMat = new StandardMaterial('villaBusBrassMat', scene);
+  busBrassMat.diffuseColor = new Color3(0.84, 0.69, 0.35);
+
+  const busPole = MeshBuilder.CreateCylinder(
+    'villa_bus_stop_pole',
+    { diameter: 0.1, height: 2.85 },
     scene
   );
-  streetGate.position = new Vector3(-5.4, 1.3, 1.2);
-  streetGate.material = ironMat;
+  busPole.position = new Vector3(-5.2, 1.42, 1.15);
+  busPole.material = ironMat;
+
+  const busSign = MeshBuilder.CreateBox(
+    'villa_bus_stop_sign',
+    { width: 0.96, height: 0.56, depth: 0.1 },
+    scene
+  );
+  busSign.position = new Vector3(-5.2, 2.7, 1.15);
+  busSign.material = busSignMat;
+
+  const busPlaque = MeshBuilder.CreateBox(
+    'villa_bus_stop_plaque',
+    { width: 0.72, height: 0.32, depth: 0.12 },
+    scene
+  );
+  busPlaque.position = new Vector3(-5.2, 2.7, 1.15);
+  busPlaque.material = busBrassMat;
 
   // Grand double doors into Villa Salon
   const salonDoor = MeshBuilder.CreateBox(
@@ -171,12 +210,26 @@ export function createVillaGardenScene(
     GARDEN_Z
   );
 
+  const npcSpawner = createSceneNpcSpawner(
+    scene,
+    'villa_garden',
+    initialTimeSlot,
+    targetDay,
+    targetMinute
+  );
+
   const passerbyManager = createPasserbyManager(
     scene,
     'villa_garden',
     { minX: GARDEN_MIN_X + 0.8, maxX: GARDEN_MAX_X - 0.8, z: 1.1 },
     targetDay,
-    initialTimeSlot
+    initialTimeSlot,
+    [
+      { id: 'garden_west_edge', x: GARDEN_MIN_X - 0.3, kind: 'edge' },
+      { id: 'villa_bus_stop', x: -5.2, kind: 'transit' },
+      { id: 'villa_salon_door', x: 2.2, kind: 'door' },
+      { id: 'garden_east_edge', x: GARDEN_MAX_X + 0.3, kind: 'edge' },
+    ]
   );
 
   let keyboardDir = 0;
@@ -208,7 +261,14 @@ export function createVillaGardenScene(
   function triggerInteract() {
     if (callbacks.isOverlayOpen()) return;
     const pos = getPlayerPos();
-    const nearest = findNearestInteractable('villa_garden', pos, undefined, targetSlot);
+    const nearest = findNearestInteractable(
+      'villa_garden',
+      pos,
+      undefined,
+      targetSlot,
+      targetDay,
+      targetMinute
+    );
     if (nearest) {
       pendingInteractableId = null;
       pendingPasserbyId = null;
@@ -234,7 +294,13 @@ export function createVillaGardenScene(
     const picked = pick.pickedMesh as Mesh;
     const id = resolveVillaGardenInteractable(picked.name);
     if (id) {
-      const target = getInteractableById(id, undefined, targetSlot);
+      const target = getInteractableById(
+        id,
+        undefined,
+        targetSlot,
+        targetDay,
+        targetMinute
+      );
       if (!target || target.location !== 'villa_garden') return;
       const pos = getPlayerPos();
       if (isWithinInteractionRange(pos, target)) {
@@ -329,11 +395,29 @@ export function createVillaGardenScene(
     }
 
     const currentPos = getPlayerPos();
+    if (!blocked) {
+      const pendingPrompt = callbacks.getPendingProactivePrompt?.() ?? null;
+      npcSpawner.updateAutonomousMovement(
+        dt,
+        callbacks.getNpcRuntimeStates?.() ?? {},
+        blocked,
+        pendingPrompt?.approachState === 'approaching' ? pendingPrompt.npcId : null
+      );
+      npcSpawner.updateApproach(
+        dt,
+        currentPos,
+        pendingPrompt,
+        callbacks.onProactiveArrived
+      );
+    }
+
     if (!blocked && pendingInteractableId) {
       const pendingTarget = getInteractableById(
         pendingInteractableId,
         undefined,
-        targetSlot
+        targetSlot,
+        targetDay,
+        targetMinute
       );
       if (
         pendingTarget &&
@@ -360,8 +444,14 @@ export function createVillaGardenScene(
 
     const nearestId = blocked
       ? null
-      : (findNearestInteractable('villa_garden', currentPos, undefined, targetSlot)
-          ?.id ?? null);
+      : (findNearestInteractable(
+          'villa_garden',
+          currentPos,
+          undefined,
+          targetSlot,
+          targetDay,
+          targetMinute
+        )?.id ?? null);
     if (nearestId !== lastReportedNearbyId) {
       lastReportedNearbyId = nearestId;
       callbacks.onNearbyChange(nearestId, currentPos);
@@ -381,11 +471,19 @@ export function createVillaGardenScene(
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
     setTimeSlot: (slot) => {
       targetSlot = slot;
+      npcSpawner.sync(slot, targetDay, targetMinute);
       passerbyManager.sync(targetDay, slot);
     },
     setDay: (day) => {
       targetDay = day;
+      npcSpawner.sync(targetSlot, day, targetMinute);
       passerbyManager.sync(day, targetSlot);
+    },
+    setClock: (day, minuteOfDay, slot) => {
+      targetDay = day;
+      targetMinute = minuteOfDay;
+      targetSlot = slot;
+      npcSpawner.sync(slot, day, minuteOfDay);
     },
     setInputDirection: (dir) => {
       mobileDir = callbacks.isOverlayOpen() ? 0 : dir;

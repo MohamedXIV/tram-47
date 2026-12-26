@@ -5,7 +5,10 @@
       "flag": "job_archives_clerk",
       "dailyWagePiasters": 45,
       "energyCost": 28,
-      "commuteMinutes": 22,
+      "commuteMinutes": 19,
+      "officeLocationId": "venue_office_archives",
+      "officeTransitStopId": "stop_lazoughli",
+      "supervisorNpcId": "effendi_ragab",
       "officeDistrict": {
         "ar": "ميدان لاظوغلي",
         "en": "Lazoughli Square"
@@ -23,8 +26,8 @@
         "en": "Sort bound dossiers, apply the brass registry stamp, and catch gentle clerical slips beneath a humming ceiling fan."
       },
       "requirements": {
-        "ar": "خط واضح · أمانة ودقة · يبدأ القطار الساعة الثامنة صباحاً بالترام ٤٧",
-        "en": "Neat handwriting · Steady temperament · Reached via the 8:00 AM Tram 47"
+        "ar": "خط واضح · أمانة ودقة · يبدأ الدوام الساعة الثامنة صباحاً بترام ٣٠ لميدان لاظوغلي",
+        "en": "Neat handwriting · Steady temperament · Reached via Tram 30 to Lazoughli Square (08:00 AM)"
       }
     },
     {
@@ -32,7 +35,10 @@
       "flag": "job_junior_accountant",
       "dailyWagePiasters": 55,
       "energyCost": 34,
-      "commuteMinutes": 18,
+      "commuteMinutes": 28,
+      "officeLocationId": "venue_office_accounts",
+      "officeTransitStopId": "stop_fouad_first",
+      "supervisorNpcId": "khawaga_youssef",
       "officeDistrict": {
         "ar": "شارع فؤاد الأول",
         "en": "Fouad I Street"
@@ -50,8 +56,8 @@
         "en": "Balance daily cotton-bale ledgers arriving from the Delta alongside brisk arithmetic and good-humored office banter."
       },
       "requirements": {
-        "ar": "إلمام بالحساب · دقة في القروش والمليمات · دوام صباحي ثابت",
-        "en": "Sharp with piasters and milliemes · Reliable morning attendance"
+        "ar": "إلمام بالحساب · دقة في القروش والمليمات · دوام صباحي بشارع فؤاد الأول (ترام ٤٧)",
+        "en": "Sharp with piasters and milliemes · Morning shift on Fouad I Street (Tram 47)"
       }
     },
     {
@@ -59,7 +65,10 @@
       "flag": "job_copy_editor",
       "dailyWagePiasters": 50,
       "energyCost": 30,
-      "commuteMinutes": 25,
+      "commuteMinutes": 20,
+      "officeLocationId": "venue_office_press",
+      "officeTransitStopId": "stop_bab_el_louq",
+      "supervisorNpcId": "editor_sami",
       "officeDistrict": {
         "ar": "باب اللوق",
         "en": "Bab El-Louq"
@@ -77,8 +86,8 @@
         "en": "Proof fresh galley sheets before deadline—polishing society notes, theater reviews, and cinema briefs amid ink and mint tea."
       },
       "requirements": {
-        "ar": "ذائقة لغوية رفيعة · سرعة بديهة · حب لأخبار القاهرة وأهلها",
-        "en": "Keen editorial eye · Calm under press deadlines · Love for Cairo life"
+        "ar": "ذائقة لغوية رفيعة · سرعة بديهة · دار الوادي بباب اللوق (ترام ٤٧ أو ترام ٣٠)",
+        "en": "Keen editorial eye · Calm under press deadlines · Bab El-Louq via Tram 47 or Tram 30"
       }
     }
   ]

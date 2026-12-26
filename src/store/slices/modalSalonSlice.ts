@@ -1,12 +1,13 @@
 import strings from '../../../content/i18n/strings.json';
 import { cairoSoundscape } from '../../audio/soundscape';
 import { saveByokSettings } from '../../narrative/byokRealizer';
-import { formatPiasters } from '../../sim/clock';
+import { formatPiasters, getDefaultMinuteForTimeSlot } from '../../sim/clock';
 import {
   getActiveContentRegistry,
   getNpcScheduleEntry,
   getRumorCatalog,
 } from '../../sim/contentRegistry';
+import { evaluateAllNpcLiveStates } from '../../sim/npcLifeEngine';
 import {
   applyStudioPackToRegistry,
   clearStoredStudioPack,
@@ -137,6 +138,8 @@ export function createModalSalonActions(
           creationStudioOpen: false,
           barberSalonOpen: false,
           activeSalonVenueId: null,
+          transitMapOpen: false,
+          activeTransitStopId: null,
           officeOpen: false,
           shopOpen: false,
           shopfrontOpen: false,
@@ -179,7 +182,9 @@ export function createModalSalonActions(
         return;
       }
       const officePlaceId = getJobOfficePlaceId(state.activeJobId);
+      const isInsideOfficeVenue = state.location.startsWith('venue_office_');
       if (
+        !isInsideOfficeVenue &&
         officePlaceId &&
         !isPlaceStageAtLeast(
           getPlaceStage(state.knowledgeLedger, 'player', officePlaceId),
@@ -208,6 +213,8 @@ export function createModalSalonActions(
         settingsOpen: false,
         characterCreationOpen: false,
         rankSheetOpen: false,
+        transitMapOpen: false,
+        activeTransitStopId: null,
         activeDialogue: null,
       });
     },
@@ -255,12 +262,25 @@ export function createModalSalonActions(
 
       cairoSoundscape.playStampThud();
 
+      const nextMinute = Math.max(
+        state.minuteOfDay,
+        getDefaultMinuteForTimeSlot('evening')
+      );
+      const nextNpcStates = evaluateAllNpcLiveStates(
+        state.day,
+        nextMinute,
+        state.npcRuntimeStates,
+        240
+      );
+
       set({
         piasters: state.piasters + effectiveEarnedPiasters,
         energy: Math.max(10, Math.min(100, state.energy + summary.energyDelta)),
         workedDay: state.day,
         shiftsCompleted: state.shiftsCompleted + 1,
+        minuteOfDay: nextMinute,
         timeSlot: 'evening',
+        npcRuntimeStates: nextNpcStates,
         flags: nextFlags,
         events: nextEvents,
         knowledgeLedger: (() => {
@@ -303,7 +323,13 @@ export function createModalSalonActions(
 
     buyFurniture: (itemId) => {
       const state = get();
-      if (!state.shopOpen || state.location !== 'street') return false;
+      if (
+        !state.shopOpen ||
+        (state.location !== 'venue_zamalek_furnishings' &&
+          state.location !== 'street')
+      ) {
+        return false;
+      }
 
       const item = furnitureShopCatalog.find((f) => f.id === itemId);
       const t = strings[state.language];
@@ -330,7 +356,7 @@ export function createModalSalonActions(
         type: 'furniture_purchased',
         day: state.day,
         timeSlot: state.timeSlot,
-        location: 'street',
+        location: state.location,
         actors: ['player'],
         witnesses: ['player'],
         tags: ['shopping', itemId],
@@ -461,6 +487,8 @@ export function createModalSalonActions(
         creationStudioOpen: false,
         barberSalonOpen: false,
         activeSalonVenueId: null,
+        transitMapOpen: false,
+        activeTransitStopId: null,
         rankSheetOpen: false,
         characterCreationOpen: false,
         settingsOpen: false,

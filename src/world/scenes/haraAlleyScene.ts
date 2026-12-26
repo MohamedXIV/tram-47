@@ -18,7 +18,13 @@ import {
 } from '../../sim/interactions';
 import type { ActorEntity } from '../../sim/cast';
 import type { ProactivePrompt } from '../../sim/proactiveInitiation';
-import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
+import type {
+  InteractableId,
+  NpcId,
+  NpcLiveRuntimeState,
+  Point2D,
+  TimeSlot,
+} from '../../sim/types';
 import { attachHaraDioramaAccents } from '../dioramaAccents';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
@@ -47,7 +53,9 @@ export interface HaraAlleyCallbacks {
   onNearbyPasserbyChange?: (actor: ActorEntity | null, position: Point2D) => void;
   getPendingProactivePrompt?: () => ProactivePrompt | null;
   onProactiveArrived?: (npcId: NpcId, position: Point2D) => void;
+  getNpcRuntimeStates?: () => Record<NpcId, NpcLiveRuntimeState>;
   initialDay?: number;
+  initialMinuteOfDay?: number;
   isOverlayOpen: () => boolean;
 }
 
@@ -59,9 +67,12 @@ function resolveHaraInteractableFromMesh(meshName: string): InteractableId | nul
   const npcId = resolveSceneNpcInteractableFromMesh(meshName);
   if (npcId) return npcId;
   if (meshName.startsWith('hara_barber_door')) return 'hara_barber_door';
+  if (meshName.startsWith('hara_sitt_neamat_door')) return 'hara_sitt_neamat_door';
   if (meshName.startsWith('hara_room_door')) return 'hara_room_door';
+  if (meshName.startsWith('hara_pension_door')) return 'hara_pension_door';
+  if (meshName.startsWith('hara_ostaz_kamal_door')) return 'hara_ostaz_kamal_door';
   if (meshName.startsWith('hara_news_board')) return 'hara_news_board';
-  if (meshName.startsWith('hara_tram_gate')) return 'hara_tram_gate';
+  if (meshName.startsWith('hara_tram_stop')) return 'hara_tram_stop';
   return null;
 }
 
@@ -79,6 +90,7 @@ export function createHaraAlleyScene(
 ): ManagedScene {
   let targetSlot: TimeSlot = initialTimeSlot;
   let targetDay: number = callbacks.initialDay ?? 1;
+  let targetMinute: number = callbacks.initialMinuteOfDay ?? 450;
   const startProfile = STREET_LIGHTING[initialTimeSlot];
 
   const scene = new Scene(engine);
@@ -209,14 +221,61 @@ export function createHaraAlleyScene(
   barberAwning.rotation.x = 0.22;
   barberAwning.material = barberAwningMat;
 
-  // Landmark 1: Player's Hara House Door (leads up to Rooftop Room)
+  // Landmark 0b: Sitt Neamat's Private Home Door (x = -3.0)
+  const sittNeamatDoor = MeshBuilder.CreateBox(
+    'hara_sitt_neamat_door',
+    { width: 1.05, height: 2.15, depth: 0.2 },
+    scene
+  );
+  sittNeamatDoor.position = new Vector3(-3.0, 1.08, 1.62);
+  sittNeamatDoor.material = woodMat;
+
+  // Landmark 1: Alley House Door (leads up to Rooftop Room when leased, x = -1.8)
   const roomDoor = MeshBuilder.CreateBox(
     'hara_room_door',
-    { width: 1.3, height: 2.35, depth: 0.22 },
+    { width: 1.25, height: 2.35, depth: 0.22 },
     scene
   );
   roomDoor.position = new Vector3(-1.8, 1.18, 1.62);
   roomDoor.material = woodMat;
+
+  // Landmark 1b: El-Wadi Pension Entrance (1947 Cairo temporary lodging, x = 0.2)
+  const pensionAwningMat = new StandardMaterial('haraPensionAwningMat', scene);
+  const pensionAwningTex = createStripedAwningTexture(
+    scene,
+    'haraPensionAwningTex',
+    '#274c3e',
+    '#ead9b1'
+  );
+  pensionAwningTex.uScale = 2;
+  pensionAwningMat.diffuseTexture = pensionAwningTex;
+  pensionAwningMat.specularColor = new Color3(0.05, 0.05, 0.05);
+
+  const pensionDoor = MeshBuilder.CreateBox(
+    'hara_pension_door',
+    { width: 1.35, height: 2.35, depth: 0.22 },
+    scene
+  );
+  pensionDoor.position = new Vector3(0.2, 1.18, 1.62);
+  pensionDoor.material = woodMat;
+
+  const pensionAwning = MeshBuilder.CreateBox(
+    'hara_pension_door_awning',
+    { width: 2.0, height: 0.22, depth: 0.78 },
+    scene
+  );
+  pensionAwning.position = new Vector3(0.2, 2.52, 1.38);
+  pensionAwning.rotation.x = 0.2;
+  pensionAwning.material = pensionAwningMat;
+
+  // Landmark 1c: Ostaz Kamal's Private Study & Home Door (x = 3.7)
+  const ostazKamalDoor = MeshBuilder.CreateBox(
+    'hara_ostaz_kamal_door',
+    { width: 1.08, height: 2.18, depth: 0.2 },
+    scene
+  );
+  ostazKamalDoor.position = new Vector3(3.7, 1.09, 1.62);
+  ostazKamalDoor.material = woodMat;
 
   // Landmark 2: Sidewalk Ahwa Table
   const ahwaTable = MeshBuilder.CreateBox(
@@ -236,14 +295,43 @@ export function createHaraAlleyScene(
   newsBoard.position = new Vector3(2.6, 1.1, 1.55);
   newsBoard.material = woodMat;
 
-  // Landmark 4: Alley Archway Gate to Tram 47 Avenue (Effendiya Street)
-  const archGate = MeshBuilder.CreateBox(
-    'hara_tram_gate',
-    { width: 1.6, height: 2.9, depth: 0.45 },
+  // Landmark 4: Diegetic Tram 47 Stop — El-Sayeda Zeinab (opens 1947 Cairo Transit Map)
+  const tramSignMat = new StandardMaterial('haraTramSignMat', scene);
+  tramSignMat.diffuseColor = new Color3(0.16, 0.36, 0.28);
+  const tramBrassMat = new StandardMaterial('haraTramBrassMat', scene);
+  tramBrassMat.diffuseColor = new Color3(0.84, 0.69, 0.35);
+
+  const tramPole = MeshBuilder.CreateCylinder(
+    'hara_tram_stop_pole',
+    { diameter: 0.1, height: 2.8 },
     scene
   );
-  archGate.position = new Vector3(5.8, 1.45, 1.4);
-  archGate.material = stoneMat;
+  tramPole.position = new Vector3(5.4, 1.4, 1.35);
+  tramPole.material = woodMat;
+
+  const tramSign = MeshBuilder.CreateBox(
+    'hara_tram_stop_sign',
+    { width: 0.95, height: 0.54, depth: 0.1 },
+    scene
+  );
+  tramSign.position = new Vector3(5.4, 2.65, 1.35);
+  tramSign.material = tramSignMat;
+
+  const tramPlaque = MeshBuilder.CreateBox(
+    'hara_tram_stop_plaque',
+    { width: 0.74, height: 0.32, depth: 0.12 },
+    scene
+  );
+  tramPlaque.position = new Vector3(5.4, 2.65, 1.35);
+  tramPlaque.material = tramBrassMat;
+
+  const tramBench = MeshBuilder.CreateBox(
+    'hara_tram_stop_bench',
+    { width: 1.5, height: 0.45, depth: 0.5 },
+    scene
+  );
+  tramBench.position = new Vector3(5.4, 0.23, 1.52);
+  tramBench.material = woodMat;
 
   const player = createGrounded2DCharacter(scene, 'hara_player', 'player');
   player.root.position = new Vector3(
@@ -252,14 +340,30 @@ export function createHaraAlleyScene(
     HARA_Z
   );
 
-  const npcSpawner = createSceneNpcSpawner(scene, 'hara_alley', initialTimeSlot);
+  const npcSpawner = createSceneNpcSpawner(
+    scene,
+    'hara_alley',
+    initialTimeSlot,
+    targetDay,
+    targetMinute
+  );
 
   const passerbyManager = createPasserbyManager(
     scene,
     'hara_alley',
     { minX: HARA_MIN_X + 0.8, maxX: HARA_MAX_X - 1.0, z: 1.05 },
     targetDay,
-    initialTimeSlot
+    initialTimeSlot,
+    [
+      { id: 'hara_west_edge', x: HARA_MIN_X - 0.3, kind: 'edge' },
+      { id: 'hara_barber_door', x: -4.2, kind: 'door' },
+      { id: 'hara_sitt_neamat_door', x: -3.0, kind: 'door' },
+      { id: 'hara_room_door', x: -1.8, kind: 'door' },
+      { id: 'hara_pension_door', x: 0.2, kind: 'door' },
+      { id: 'hara_ostaz_kamal_door', x: 3.7, kind: 'door' },
+      { id: 'hara_tram_stop', x: 5.4, kind: 'transit' },
+      { id: 'hara_east_edge', x: HARA_MAX_X + 0.3, kind: 'edge' },
+    ]
   );
 
   let keyboardDir = 0;
@@ -297,7 +401,9 @@ export function createHaraAlleyScene(
       'hara_alley',
       pos,
       undefined,
-      targetSlot
+      targetSlot,
+      targetDay,
+      targetMinute
     );
     if (nearest) {
       pendingInteractableId = null;
@@ -324,7 +430,13 @@ export function createHaraAlleyScene(
     const picked = pick.pickedMesh as Mesh;
     const interactableId = resolveHaraInteractableFromMesh(picked.name);
     if (interactableId) {
-      const target = getInteractableById(interactableId, undefined, targetSlot);
+      const target = getInteractableById(
+        interactableId,
+        undefined,
+        targetSlot,
+        targetDay,
+        targetMinute
+      );
       if (!target || target.location !== 'hara_alley') return;
       const pos = getPlayerPos();
       if (isWithinInteractionRange(pos, target)) {
@@ -425,10 +537,17 @@ export function createHaraAlleyScene(
     const currentPos = getPlayerPos();
 
     if (!blocked) {
+      const pendingPrompt = callbacks.getPendingProactivePrompt?.() ?? null;
+      npcSpawner.updateAutonomousMovement(
+        dt,
+        callbacks.getNpcRuntimeStates?.() ?? {},
+        blocked,
+        pendingPrompt?.approachState === 'approaching' ? pendingPrompt.npcId : null
+      );
       npcSpawner.updateApproach(
         dt,
         currentPos,
-        callbacks.getPendingProactivePrompt?.() ?? null,
+        pendingPrompt,
         callbacks.onProactiveArrived
       );
     }
@@ -437,7 +556,9 @@ export function createHaraAlleyScene(
       const pendingTarget = getInteractableById(
         pendingInteractableId,
         undefined,
-        targetSlot
+        targetSlot,
+        targetDay,
+        targetMinute
       );
       if (
         pendingTarget &&
@@ -464,8 +585,14 @@ export function createHaraAlleyScene(
 
     const nearestId = blocked
       ? null
-      : (findNearestInteractable('hara_alley', currentPos, undefined, targetSlot)
-          ?.id ?? null);
+      : (findNearestInteractable(
+          'hara_alley',
+          currentPos,
+          undefined,
+          targetSlot,
+          targetDay,
+          targetMinute
+        )?.id ?? null);
     if (nearestId !== lastReportedNearbyId) {
       lastReportedNearbyId = nearestId;
       callbacks.onNearbyChange(nearestId, currentPos);
@@ -485,12 +612,19 @@ export function createHaraAlleyScene(
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
     setTimeSlot: (slot) => {
       targetSlot = slot;
-      npcSpawner.sync(slot);
+      npcSpawner.sync(slot, targetDay, targetMinute);
       passerbyManager.sync(targetDay, slot);
     },
     setDay: (day) => {
       targetDay = day;
+      npcSpawner.sync(targetSlot, day, targetMinute);
       passerbyManager.sync(day, targetSlot);
+    },
+    setClock: (day, minuteOfDay, slot) => {
+      targetDay = day;
+      targetMinute = minuteOfDay;
+      targetSlot = slot;
+      npcSpawner.sync(slot, day, minuteOfDay);
     },
     setInputDirection: (dir) => {
       mobileDir = callbacks.isOverlayOpen() ? 0 : dir;

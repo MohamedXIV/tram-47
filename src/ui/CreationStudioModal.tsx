@@ -160,6 +160,8 @@ export function CreationStudioModal() {
       formalName: { ar: nameAr, en: nameEn },
       dialogueVoice: actorVoice.trim() || 'default_cairo',
       romanceEligible: actorRomance,
+      serviceOfferings: [],
+      weeklySchedule: [],
       introSelfFlags: [`met_${id}`],
       appearance: {
         archetype: actorArchetype,

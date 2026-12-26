@@ -17,7 +17,13 @@ import {
   isWithinInteractionRange,
 } from '../../sim/interactions';
 import type { ProactivePrompt } from '../../sim/proactiveInitiation';
-import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
+import type {
+  InteractableId,
+  NpcId,
+  NpcLiveRuntimeState,
+  Point2D,
+  TimeSlot,
+} from '../../sim/types';
 import { attachStaircaseDioramaAccents } from '../dioramaAccents';
 import { APARTMENT_LIGHTING } from '../lightingProfiles';
 import {
@@ -40,6 +46,7 @@ export interface StaircaseCallbacks {
   onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
   getPendingProactivePrompt?: () => ProactivePrompt | null;
   onProactiveArrived?: (npcId: NpcId, position: Point2D) => void;
+  getNpcRuntimeStates?: () => Record<NpcId, NpcLiveRuntimeState>;
   isOverlayOpen: () => boolean;
 }
 
@@ -51,6 +58,9 @@ function resolveStaircaseInteractableFromMesh(meshName: string): InteractableId 
   const npcId = resolveSceneNpcInteractableFromMesh(meshName);
   if (npcId) return npcId;
   if (meshName.startsWith('staircase_street_door')) return 'staircase_street_door';
+  if (meshName.startsWith('staircase_safiya_door')) return 'staircase_safiya_door';
+  if (meshName.startsWith('staircase_farid_door')) return 'staircase_farid_door';
+  if (meshName.startsWith('staircase_layla_door')) return 'staircase_layla_door';
   if (meshName.startsWith('staircase_apt_door')) return 'staircase_apt_door';
   return null;
 }
@@ -68,6 +78,8 @@ export function createStaircaseScene(
   callbacks: StaircaseCallbacks
 ): ManagedScene {
   let targetSlot: TimeSlot = initialTimeSlot;
+  let currentDay = 1;
+  let currentMinuteOfDay: number | undefined;
   const startProfile = APARTMENT_LIGHTING[initialTimeSlot];
 
   const scene = new Scene(engine);
@@ -220,6 +232,30 @@ export function createStaircaseScene(
   streetDoorGlass.position = new Vector3(-3.35, 1.72, 2.04);
   streetDoorGlass.material = winMat;
 
+  // Neighbor Flat Doors along the Landing (Safiya Hanem, Farid Shawky, Layla Mansour)
+  const neighborDoors: ReadonlyArray<{ id: string; x: number }> = [
+    { id: 'staircase_safiya_door', x: -1.5 },
+    { id: 'staircase_farid_door', x: 0.0 },
+    { id: 'staircase_layla_door', x: 1.5 },
+  ];
+  neighborDoors.forEach((nd) => {
+    const door = MeshBuilder.CreateBox(
+      nd.id,
+      { width: 1.05, height: 2.32, depth: 0.18 },
+      scene
+    );
+    door.position = new Vector3(nd.x, 1.16, 2.12);
+    door.material = woodMat;
+
+    const plaque = MeshBuilder.CreateBox(
+      `${nd.id}_plaque`,
+      { width: 0.34, height: 0.14, depth: 0.22 },
+      scene
+    );
+    plaque.position = new Vector3(nd.x, 1.78, 2.11);
+    plaque.material = brassMat;
+  });
+
   // Right Door: Second-Floor Apartment Entrance (with brass plaque)
   const aptDoor = MeshBuilder.CreateBox(
     'staircase_apt_door',
@@ -281,7 +317,9 @@ export function createStaircaseScene(
       'staircase',
       pos,
       undefined,
-      targetSlot
+      targetSlot,
+      currentDay,
+      currentMinuteOfDay
     );
     if (nearest) {
       pendingInteractableId = null;
@@ -299,7 +337,13 @@ export function createStaircaseScene(
     const picked: Mesh = pick.pickedMesh as Mesh;
     const interactableId = resolveStaircaseInteractableFromMesh(picked.name);
     if (interactableId) {
-      const target = getInteractableById(interactableId, undefined, targetSlot);
+      const target = getInteractableById(
+        interactableId,
+        undefined,
+        targetSlot,
+        currentDay,
+        currentMinuteOfDay
+      );
       if (!target || target.location !== 'staircase') return;
       const pos = getPlayerPos();
       if (isWithinInteractionRange(pos, target)) {
@@ -379,6 +423,12 @@ export function createStaircaseScene(
 
     const currentPos = getPlayerPos();
 
+    npcSpawner.updateAutonomousMovement(
+      dt,
+      callbacks.getNpcRuntimeStates?.() ?? {},
+      blocked
+    );
+
     if (!blocked) {
       npcSpawner.updateApproach(
         dt,
@@ -392,7 +442,9 @@ export function createStaircaseScene(
       const pendingTarget = getInteractableById(
         pendingInteractableId,
         undefined,
-        targetSlot
+        targetSlot,
+        currentDay,
+        currentMinuteOfDay
       );
       if (
         pendingTarget &&
@@ -408,8 +460,14 @@ export function createStaircaseScene(
 
     const nearestId = blocked
       ? null
-      : (findNearestInteractable('staircase', currentPos, undefined, targetSlot)
-          ?.id ?? null);
+      : (findNearestInteractable(
+          'staircase',
+          currentPos,
+          undefined,
+          targetSlot,
+          currentDay,
+          currentMinuteOfDay
+        )?.id ?? null);
     if (nearestId !== lastReportedNearbyId) {
       lastReportedNearbyId = nearestId;
       callbacks.onNearbyChange(nearestId, currentPos);
@@ -421,7 +479,13 @@ export function createStaircaseScene(
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
     setTimeSlot: (slot) => {
       targetSlot = slot;
-      npcSpawner.sync(slot);
+      npcSpawner.sync(slot, currentDay, currentMinuteOfDay);
+    },
+    setClock: (day, minuteOfDay, slot) => {
+      targetSlot = slot;
+      currentDay = day;
+      currentMinuteOfDay = minuteOfDay;
+      npcSpawner.sync(slot, day, minuteOfDay);
     },
     setInputDirection: (dir) => {
       mobileDir = callbacks.isOverlayOpen() ? 0 : dir;

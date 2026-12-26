@@ -1,11 +1,12 @@
 import { z } from 'zod';
+import type { NpcMemoryEventKind } from '../sim/npcMemory';
+import type { RumorRecord } from '../sim/rumors';
 import {
   CRUSH_STAGE_ORDER,
   SOCIAL_TIER_ORDER,
   type CrushStage,
   type SocialTier,
 } from '../sim/social';
-import type { RumorRecord } from '../sim/rumors';
 import type {
   BilingualText,
   ExpressionId,
@@ -15,16 +16,16 @@ import type {
 import { BilingualTextSchema, ExpressionSchema, TimeSlotSchema } from './schema';
 
 /**
- * T-31: Offline "Tiny LLM-Like" Composable Dialogue Engine
+ * Epistemic, Memory-Aware Composable Dialogue Engine (1947 Cairo)
  *
- * Inspired by OrionsOS & away-message: synthesizes natural, context-aware
- * bilingual 1947 Cairo utterances by selecting and weaving weighted
- * Opening + Core + Closing clauses based on:
- * - NPC voice persona (from cairo_cast.json)
- * - Derived SocialTier & slow-burn CrushStage
- * - Knowledge fog ({{address}} respects whether NPC knows player's name)
- * - Current timeSlot, location, NPC activity, player job, barber reputation, and live rumors
- * - Anti-repetition memory (`recentClauseIds`) + deterministic seeded sampling
+ * Every utterance respects strict epistemic & relationship invariants:
+ * - First-ever meeting (`hasMetBefore === false`): authentic 1947 polite reserve;
+ *   NEVER claims familiarity, NEVER calls the player a neighbor, NEVER mentions
+ *   the player's job, NEVER whispers "between us".
+ * - Returning meetings (`hasMetBefore === true`): dynamically weaves genuine NPC
+ *   memories (where you first met, exchanged names, used their service, asked
+ *   directions), their own live schedule/next destination, and facts they ACTUALLY
+ *   learned (`knowsPlayerName`, `knowsPlayerJob`, `knowsPlayerIsNeighbor`).
  */
 
 const SocialTierSchema = z.enum([
@@ -43,6 +44,26 @@ const CrushStageSchema = z.enum([
   'mutual_spark',
 ]);
 
+const MemoryEventKindSchema = z.enum([
+  'first_meeting',
+  'exchanged_names',
+  'player_shared_job',
+  'player_shared_residence',
+  'asked_directions',
+  'used_service',
+  'shared_rumor',
+]);
+
+const EpistemicFilterFields = {
+  firstMeetingOnly: z.boolean().optional(),
+  requiresMetBefore: z.boolean().optional(),
+  requiresKnowsName: z.boolean().optional(),
+  requiresKnowsJob: z.boolean().optional(),
+  requiresKnowsIsNeighbor: z.boolean().optional(),
+  requiresMemoryEvent: MemoryEventKindSchema.optional(),
+  requiresNextDestination: z.boolean().optional(),
+};
+
 export const OpeningClauseSchema = z.object({
   id: z.string().min(1),
   voices: z.array(z.string().min(1)).default(['any']),
@@ -50,6 +71,7 @@ export const OpeningClauseSchema = z.object({
   minTier: SocialTierSchema.optional(),
   maxTier: SocialTierSchema.optional(),
   minCrush: CrushStageSchema.optional(),
+  ...EpistemicFilterFields,
   weight: z.number().positive(),
   expression: ExpressionSchema.optional(),
   text: BilingualTextSchema,
@@ -64,6 +86,7 @@ export const CoreClauseSchema = z.object({
   maxTier: SocialTierSchema.optional(),
   minCrush: CrushStageSchema.optional(),
   requiresJob: z.boolean().optional(),
+  ...EpistemicFilterFields,
   weight: z.number().positive(),
   expression: ExpressionSchema.optional(),
   text: BilingualTextSchema,
@@ -76,6 +99,7 @@ export const ClosingClauseSchema = z.object({
   minTier: SocialTierSchema.optional(),
   maxTier: SocialTierSchema.optional(),
   minCrush: CrushStageSchema.optional(),
+  ...EpistemicFilterFields,
   weight: z.number().positive(),
   text: BilingualTextSchema,
 });
@@ -124,6 +148,20 @@ export interface ComposeContext {
   day: number;
   socialTier: SocialTier;
   crushStage: CrushStage;
+  /** Whether this NPC has EVER spoken with the player before (defaults false if omitted and stranger) */
+  hasMetBefore?: boolean;
+  /** Whether this NPC has learned the player's name */
+  knowsPlayerName?: boolean;
+  /** Whether this NPC has actually learned the player's job */
+  knowsPlayerJob?: boolean;
+  /** Whether this NPC knows where the player lives AND shares their building/district */
+  knowsPlayerIsNeighbor?: boolean;
+  /** Episodic memory event kinds this specific NPC remembers about the player */
+  memoryEvents?: readonly NpcMemoryEventKind[];
+  /** Where this NPC remembers first meeting the player */
+  firstMetLocationName?: BilingualText;
+  /** This NPC's real upcoming destination from their live schedule */
+  nextDestinationName?: BilingualText;
   npcActivity?: BilingualText;
   playerJobTitle?: BilingualText;
   barberName?: BilingualText;
@@ -151,16 +189,61 @@ function deterministicHash(seed: number, salt: string): number {
   return (h % 100000) / 100000;
 }
 
+interface CommonClauseFilters {
+  voices: string[];
+  timeSlots?: TimeSlot[];
+  minTier?: SocialTier;
+  maxTier?: SocialTier;
+  minCrush?: CrushStage;
+  firstMeetingOnly?: boolean;
+  requiresMetBefore?: boolean;
+  requiresKnowsName?: boolean;
+  requiresKnowsJob?: boolean;
+  requiresKnowsIsNeighbor?: boolean;
+  requiresMemoryEvent?: NpcMemoryEventKind;
+  requiresNextDestination?: boolean;
+}
+
+function resolveEffectiveHasMet(ctx: ComposeContext): boolean {
+  if (typeof ctx.hasMetBefore === 'boolean') return ctx.hasMetBefore;
+  // Backwards-compatible default for synthetic unit tests: non-stranger implies met before
+  return SOCIAL_TIER_ORDER[ctx.socialTier] >= SOCIAL_TIER_ORDER.recognized;
+}
+
 function matchesCommonFilters(
-  clause: {
-    voices: string[];
-    timeSlots?: TimeSlot[];
-    minTier?: SocialTier;
-    maxTier?: SocialTier;
-    minCrush?: CrushStage;
-  },
+  clause: CommonClauseFilters,
   ctx: ComposeContext
 ): boolean {
+  const hasMet = resolveEffectiveHasMet(ctx);
+  const knowsName = Boolean(ctx.knowsPlayerName);
+  const knowsJob = Boolean(ctx.knowsPlayerJob);
+  const knowsNeighbor = Boolean(ctx.knowsPlayerIsNeighbor);
+  const memoryEvents = ctx.memoryEvents ?? [];
+
+  if (clause.firstMeetingOnly && hasMet) {
+    return false;
+  }
+  if (clause.requiresMetBefore && !hasMet) {
+    return false;
+  }
+  if (clause.requiresKnowsName && !knowsName) {
+    return false;
+  }
+  if (clause.requiresKnowsJob && !knowsJob) {
+    return false;
+  }
+  if (clause.requiresKnowsIsNeighbor && !knowsNeighbor) {
+    return false;
+  }
+  if (
+    clause.requiresMemoryEvent &&
+    !memoryEvents.includes(clause.requiresMemoryEvent)
+  ) {
+    return false;
+  }
+  if (clause.requiresNextDestination && !ctx.nextDestinationName) {
+    return false;
+  }
   if (!clause.voices.includes('any') && !clause.voices.includes(ctx.voice)) {
     return false;
   }
@@ -185,6 +268,17 @@ function matchesCommonFilters(
   ) {
     return false;
   }
+  return true;
+}
+
+function isFirstMeetingSafe(clause: CommonClauseFilters): boolean {
+  if (clause.requiresMetBefore) return false;
+  if (clause.requiresKnowsName) return false;
+  if (clause.requiresKnowsJob) return false;
+  if (clause.requiresKnowsIsNeighbor) return false;
+  if (clause.requiresMemoryEvent) return false;
+  if (clause.minTier && clause.minTier !== 'stranger') return false;
+  if (clause.minCrush && clause.minCrush !== 'none') return false;
   return true;
 }
 
@@ -226,22 +320,36 @@ export function interpolateComposerTokens(
 }
 
 /**
- * Synthesizes a dynamic bilingual 1947 Cairo NPC utterance from Opening + Core + Closing.
+ * Synthesizes a dynamic bilingual 1947 Cairo NPC utterance from Opening + Core + Closing,
+ * strictly respecting first-meeting reserve, episodic memory, and epistemic knowledge.
  */
 export function composeNpcUtterance(
   catalog: ComposerCatalog,
   ctx: ComposeContext
 ): ComposedUtterance {
+  const hasMet = resolveEffectiveHasMet(ctx);
+
   const openingCandidates = catalog.openings.filter((o) =>
     matchesCommonFilters(o, ctx)
   );
+  const safeOpeningFallback = catalog.openings.filter((o) =>
+    hasMet ? !o.firstMeetingOnly : isFirstMeetingSafe(o)
+  );
+  const openingPool =
+    openingCandidates.length > 0
+      ? openingCandidates
+      : safeOpeningFallback.length > 0
+        ? safeOpeningFallback
+        : catalog.openings;
+
   const opening = weightedPick(
-    openingCandidates.length > 0 ? openingCandidates : catalog.openings,
+    openingPool,
     ctx.recentClauseIds,
     ctx.seed,
     `open:${ctx.speakerId}:${ctx.day}:${ctx.timeSlot}`,
     (o) => {
       let bonus = 0;
+      if (!hasMet && o.firstMeetingOnly) bonus += 20;
       if (o.voices.includes(ctx.voice)) bonus += 4;
       if (o.minCrush && ctx.crushStage !== 'none') bonus += 6;
       return bonus;
@@ -250,21 +358,43 @@ export function composeNpcUtterance(
 
   const coreCandidates = catalog.cores.filter((c) => {
     if (!matchesCommonFilters(c, ctx)) return false;
-    if (c.topic === 'rumor' && !ctx.activeRumor) return false;
+    if (c.topic === 'rumor') {
+      if (!ctx.activeRumor) return false;
+      // Strangers on first meeting don't spontaneously gossip unless player explicitly asked
+      if (!hasMet && ctx.preferredTopic !== 'rumor') return false;
+    }
     if (c.topic === 'activity_remark' && !ctx.npcActivity) return false;
-    if (c.topic === 'player_career' && !ctx.playerJobTitle) return false;
-    if (c.requiresJob && !ctx.playerJobTitle) return false;
+    if (c.topic === 'own_destination' && !ctx.nextDestinationName) return false;
+    if (c.topic === 'memory_recall' && !hasMet) return false;
+    if (c.topic === 'memory_first_met' && (!hasMet || !ctx.firstMetLocationName)) {
+      return false;
+    }
+    if (c.topic === 'player_career') {
+      if (!ctx.playerJobTitle) return false;
+      if (!ctx.knowsPlayerJob) return false;
+    }
+    if (c.requiresJob && (!ctx.playerJobTitle || !ctx.knowsPlayerJob)) {
+      return false;
+    }
     if (c.topic === 'barber_gossip' && !ctx.barberName) return false;
-    if (c.topic === 'crush_hint' && ctx.crushStage === 'none') return false;
+    if (c.topic === 'crush_hint' && (ctx.crushStage === 'none' || !hasMet)) {
+      return false;
+    }
     return true;
   });
+
+  const safeCoreFallback = catalog.cores.filter(
+    (c) =>
+      (c.topic === 'location_mood' || c.topic === 'activity_remark') &&
+      (hasMet ? !c.firstMeetingOnly : isFirstMeetingSafe(c))
+  );
 
   const corePool =
     coreCandidates.length > 0
       ? coreCandidates
-      : catalog.cores.filter(
-          (c) => c.topic === 'location_mood' || c.topic === 'activity_remark'
-        );
+      : safeCoreFallback.length > 0
+        ? safeCoreFallback
+        : catalog.cores.filter((c) => isFirstMeetingSafe(c));
 
   const core = weightedPick(
     corePool.length > 0 ? corePool : catalog.cores,
@@ -273,8 +403,12 @@ export function composeNpcUtterance(
     `core:${ctx.speakerId}:${ctx.day}:${ctx.timeSlot}`,
     (c) => {
       let bonus = 0;
-      if (ctx.preferredTopic && c.topic === ctx.preferredTopic) bonus += 40;
+      if (ctx.preferredTopic && c.topic === ctx.preferredTopic) bonus += 50;
+      if (!hasMet && c.firstMeetingOnly) bonus += 18;
       if (c.voices.includes(ctx.voice)) bonus += 4;
+      if (c.requiresMemoryEvent) bonus += 8;
+      if (c.requiresKnowsIsNeighbor && ctx.knowsPlayerIsNeighbor) bonus += 8;
+      if (c.topic === 'own_destination' && ctx.nextDestinationName) bonus += 6;
       if (c.topic === 'rumor' && ctx.activeRumor && ctx.activeRumor.heat >= 65) {
         bonus += 10;
       }
@@ -288,12 +422,27 @@ export function composeNpcUtterance(
   const closingCandidates = catalog.closings.filter((cl) =>
     matchesCommonFilters(cl, ctx)
   );
+  const safeClosingFallback = catalog.closings.filter((cl) =>
+    hasMet ? !cl.firstMeetingOnly : isFirstMeetingSafe(cl)
+  );
+  const closingPool =
+    closingCandidates.length > 0
+      ? closingCandidates
+      : safeClosingFallback.length > 0
+        ? safeClosingFallback
+        : catalog.closings;
+
   const closing = weightedPick(
-    closingCandidates.length > 0 ? closingCandidates : catalog.closings,
+    closingPool,
     ctx.recentClauseIds,
     ctx.seed + 31,
     `close:${ctx.speakerId}:${ctx.day}:${ctx.timeSlot}`,
-    (cl) => (cl.minCrush && ctx.crushStage !== 'none' ? 5 : 0)
+    (cl) => {
+      let bonus = 0;
+      if (!hasMet && cl.firstMeetingOnly) bonus += 15;
+      if (cl.minCrush && ctx.crushStage !== 'none') bonus += 5;
+      return bonus;
+    }
   );
 
   const tokens: Record<string, BilingualText | undefined> = {
@@ -304,6 +453,8 @@ export function composeNpcUtterance(
     jobTitle: ctx.playerJobTitle,
     barberName: ctx.barberName,
     rumorText: ctx.activeRumor?.text,
+    firstMetLocation: ctx.firstMetLocationName,
+    nextDestination: ctx.nextDestinationName,
   };
 
   const openText = interpolateComposerTokens(opening.text, tokens);
@@ -316,7 +467,7 @@ export function composeNpcUtterance(
   };
 
   const expression: ExpressionId =
-    core.expression ?? opening.expression ?? 'smile_warm';
+    core.expression ?? opening.expression ?? 'curious';
 
   return {
     lineId: `composed_${ctx.speakerId}_${opening.id}_${core.id}_${ctx.seed}`,

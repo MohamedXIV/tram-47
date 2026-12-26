@@ -40,8 +40,8 @@
         "en": "A side alley near Sayeda Zeinab"
       },
       "transitDirections": {
-        "ar": "على رجلك من آخر شارع ترام ٤٧، خمس دقايق وتدخل الحارة.",
-        "en": "Five minutes on foot from the far end of Tram 47 Avenue."
+        "ar": "اركب ترام ٤٧ من شارع حي الأفندية وانزل في محطة السيدة زينب — رحلة ٨ دقايق.",
+        "en": "Board Tram 47 from Effendiya Avenue and alight at El-Sayeda Zeinab stop—an 8-minute ride."
       },
       "localDirections": {
         "ar": "ادخل من جنب القهوة البلدي، الباب الخشب على شمالك.",
@@ -80,8 +80,8 @@
         "en": "The main avenue where Tram 47 runs"
       },
       "transitDirections": {
-        "ar": "امشي طوالي لآخر الحارة وهتلاقي قضبان ترام ٤٧ قدامك على طول.",
-        "en": "Walk straight to the end of the alley and you will hit the Tram 47 tracks."
+        "ar": "من محطة السيدة زينب، اركب ترام ٤٧ لمحطة حي الأفندية — ٨ دقايق بقرش واحد.",
+        "en": "From El-Sayeda Zeinab stop, ride Tram 47 to Effendiya Avenue—8 minutes for 1 piaster."
       },
       "localDirections": {
         "ar": "المحطة على الشمال، وعمارة البواب والكشك على اليمين.",
@@ -140,8 +140,8 @@
         "en": "The quiet villa quarter near the Nile"
       },
       "transitDirections": {
-        "ar": "خد ترام ٤٧ لحد ميدان الإسماعيلية، ومن هناك بدل لترام الزمالك.",
-        "en": "Take Tram 47 to Ismailia Square, then transfer to the Zamalek line."
+        "ar": "اركب ترام ٤٧ لحد باب اللوق، ومن هناك بدّل لأتوبيس ١٢ العابر لكوبري الزمالك.",
+        "en": "Take Tram 47 to Bab El-Louq, then transfer to Omnibus 12 across Zamalek Bridge."
       },
       "localDirections": {
         "ar": "بعد كوبري قصر النيل، تاني شارع شجر على إيدك الشمال عند سور الياسمين.",
@@ -180,8 +180,8 @@
         "en": "The ministry wing off Abdeen Street"
       },
       "transitDirections": {
-        "ar": "اركب ترام ٤٧ من المحطة العمومية وانزل في محطة ميدان عابدين.",
-        "en": "Board Tram 47 from the avenue stop and alight at Abdeen Square."
+        "ar": "اركب ترام ٤٧ من حي الأفندية وانزل في محطة لاظوغلي — عابدين أمام الدواوين.",
+        "en": "Board Tram 47 from Effendiya and alight at Lazoughli — Abdeen right beside the ministries."
       },
       "localDirections": {
         "ar": "أول ما تنزل عابدين، اسأل عن مبنى السجلات ورا البوستة؛ الدور الأرضي شباك ٣.",
@@ -200,8 +200,8 @@
         "en": "A commercial office on Fouad I Street"
       },
       "transitDirections": {
-        "ar": "اركب ترام ٤٧ لحد العتبة ومن هناك امشي دقيقتين لشارع فؤاد.",
-        "en": "Ride Tram 47 to Ataba, then walk two minutes toward Fouad Street."
+        "ar": "اركب ترام ٤٧ لحد باب اللوق وبدّل لترام ٣٠ محطة واحدة لشارع فؤاد الأول.",
+        "en": "Ride Tram 47 to Bab El-Louq and transfer to Tram 30 one stop to Fouad I Street."
       },
       "localDirections": {
         "ar": "عمارة الرخام اللي فوق محل الساعات، الدور التالت عند شوقي بك.",
@@ -220,8 +220,8 @@
         "en": "A press house near Soliman Pasha Street"
       },
       "transitDirections": {
-        "ar": "اركب ترام ٤٧ وانزل محطة سليمان باشا في وسط البلد.",
-        "en": "Take Tram 47 and step off at Soliman Pasha stop downtown."
+        "ar": "اركب ترام ٤٧ لحد باب اللوق وانزل هناك أو بدّل لترام ٣٠ نحو شارع فؤاد.",
+        "en": "Take Tram 47 to Bab El-Louq stop, right beside the press quarter."
       },
       "localDirections": {
         "ar": "صوت المطبعة هيوصلك؛ تاني ناصية بعد سينما مترو.",

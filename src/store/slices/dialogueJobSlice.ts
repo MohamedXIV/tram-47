@@ -17,8 +17,12 @@ import {
   interpolateComposerTokens,
   type ComposeContext,
 } from '../../narrative/dialogueComposer';
-import { generateBackgroundNpcsForLocation } from '../../sim/cast';
+import {
+  generateBackgroundNpcsForLocation,
+  getNamedActor,
+} from '../../sim/cast';
 import { applyJobFlags, RENT_CYCLE_DAYS } from '../../sim/economy';
+import { evaluateNpcImpression } from '../../sim/impressions';
 import {
   distance2D,
   isNpcWithinProximity,
@@ -38,13 +42,31 @@ import {
   getRelationship,
   recordWorldEvent,
 } from '../../sim/ledgers';
-import { buildNpcDailyPlan } from '../../sim/lifeMatrix';
+import { buildNpcDailyPlan, type NpcAvailability } from '../../sim/lifeMatrix';
+import {
+  getNpcAvailableServices,
+  resolveScheduleBlockForActor,
+} from '../../sim/npcLifeEngine';
+import { evaluateDialogueActionPermissions } from '../../sim/dialogueGating';
+import {
+  doesNpcKnowPlayerIsNeighbor,
+  doesNpcKnowPlayerJob,
+  doesNpcKnowPlayerName,
+  doesNpcKnowPlayerResidence,
+  getNpcMemory,
+  hasNpcMetPlayer,
+  isPlayerActuallyInNpcNeighborhood,
+  recordNpcInteraction,
+  recordNpcMemoryEvent,
+} from '../../sim/npcMemory';
+import { derivePortraitMotionDirective } from '../../sim/portraitMotion';
 import {
   buildNpcProactiveCooldownKey,
   buildSlotProactiveCooldownKey,
   evaluateProactiveInitiation,
 } from '../../sim/proactiveInitiation';
 import {
+  getPropertyById,
   hasAccessToInteriorLocation,
   settleWeeklyPropertyLedger,
   summarizeWeeklyPropertyCashflow,
@@ -54,6 +76,7 @@ import {
   deriveEffectiveSocialTitle,
   derivePropertyStewardshipAdjustment,
   deriveSocialInteractionBonus,
+  resolveAllAttributes,
 } from '../../sim/rules';
 import {
   getUnsharedRumorForNpc,
@@ -66,7 +89,13 @@ import {
   deriveCrushStage,
   deriveSocialTier,
 } from '../../sim/social';
-import type { BilingualText, ExpressionId, NpcId } from '../../sim/types';
+import type {
+  BilingualText,
+  DialogueServiceAction,
+  ExpressionId,
+  LocationId,
+  NpcId,
+} from '../../sim/types';
 import {
   deriveNetWeeklyRentDue,
   dialogueRuntime,
@@ -93,6 +122,150 @@ function appendRecentClauses(
   return merged.length > 14 ? merged.slice(merged.length - 14) : merged;
 }
 
+function buildLiveNpcDialogueContext(
+  state: GameStoreState,
+  speakerId: NpcId,
+  expression: ExpressionId,
+  seedOffset = 0
+): {
+  socialTier: ReturnType<typeof deriveSocialTier>;
+  crushStage: ReturnType<typeof deriveCrushStage>;
+  npcAvailability: NpcAvailability;
+  npcActivity: BilingualText;
+  motionDirective: ReturnType<typeof derivePortraitMotionDirective>;
+  availableServices: DialogueServiceAction[];
+  npcHomeLocationId?: LocationId;
+  alreadyInvitedToHome: boolean;
+} {
+  const actor = getNamedActor(speakerId);
+  const rel = getRelationship(state.relationships, speakerId, 'player');
+  const ruleCtx = buildPlayerRuleContext({
+    profile: state.playerRuleProfile,
+    piasters: state.piasters,
+    propertyPortfolio: state.propertyPortfolio,
+    knowledgeLedger: state.knowledgeLedger,
+  });
+  const effectiveTitle = deriveEffectiveSocialTitle(ruleCtx, state.activeRulePack);
+  const resolvedAttrs = resolveAllAttributes(
+    state.playerRuleProfile,
+    state.activeRulePack,
+    effectiveTitle.id
+  );
+
+  const impression = actor
+    ? evaluateNpcImpression({
+        actor,
+        relationship: rel,
+        playerProfile: state.playerRuleProfile,
+        resolvedAttributes: resolvedAttrs,
+        effectiveTitleId: effectiveTitle.id,
+        piasters: state.piasters,
+        propertyPortfolio: state.propertyPortfolio,
+        currentBarberId: state.currentBarberId,
+        ownedWardrobeCount: state.ownedWardrobeIds.length,
+        romanceEligible: isNpcRomanceEligible(speakerId),
+      })
+    : null;
+
+  const schedBlock = actor
+    ? resolveScheduleBlockForActor(actor, state.day, state.minuteOfDay)
+    : null;
+  const planSlot = buildNpcDailyPlan(speakerId, state.day).slots[state.timeSlot];
+  const availability: NpcAvailability =
+    schedBlock?.availability ?? planSlot.availability;
+  const activity: BilingualText = schedBlock?.goalLabel ?? planSlot.activity;
+
+  const socialTier = impression?.socialTier ?? deriveSocialTier(rel);
+  const crushStage =
+    impression?.hiddenCrushStage ??
+    deriveCrushStage(rel, isNpcRomanceEligible(speakerId));
+
+  const motionDirective = derivePortraitMotionDirective({
+    expression,
+    socialTier,
+    hiddenCrushStage: crushStage,
+    impressionScore: impression ? impression.totalScore - 28 : 0,
+    isBusy: availability === 'busy_brief',
+    seed: state.dialogueSeed + seedOffset,
+  });
+
+  const heldPropertyIds = state.propertyPortfolio.holdings.map(
+    (h) => h.propertyId
+  );
+  const availableServices = actor
+    ? getNpcAvailableServices({
+        actor,
+        playerLocation: state.location,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        activeJobId: state.activeJobId,
+        workedDay: state.workedDay,
+        pensionPaidUntilDay: state.pensionPaidUntilDay,
+        heldPropertyIds,
+      })
+    : [];
+
+  const candidateHomeId = actor?.homeLocationId;
+  const homeDef = candidateHomeId ? getLocationDef(candidateHomeId) : undefined;
+  const npcHomeLocationId =
+    homeDef?.venueProfile?.kind === 'npc_home' ? candidateHomeId : undefined;
+  const alreadyInvitedToHome = Boolean(
+    npcHomeLocationId && state.invitedNpcHomeIds.includes(npcHomeLocationId)
+  );
+
+  return {
+    socialTier,
+    crushStage,
+    npcAvailability: availability,
+    npcActivity: activity,
+    motionDirective,
+    availableServices,
+    npcHomeLocationId,
+    alreadyInvitedToHome,
+  };
+}
+
+function resolveDialoguePermissionsForState(
+  state: GameStoreState,
+  speakerId: NpcId
+) {
+  const rel = getRelationship(state.relationships, speakerId, 'player');
+  const socialTier = state.activeDialogue?.socialTier ?? deriveSocialTier(rel);
+  const actor = getNamedActor(speakerId);
+  const candidateHomeId = actor?.homeLocationId;
+  const homeDef = candidateHomeId ? getLocationDef(candidateHomeId) : undefined;
+  const npcHomeLocationId =
+    homeDef?.venueProfile?.kind === 'npc_home' ? candidateHomeId : undefined;
+
+  return evaluateDialogueActionPermissions({
+    socialTier,
+    isPasserby: Boolean(state.activeDialogue?.speakerActor),
+    knowsPlayerName: doesNpcKnowPlayerName(
+      state.knowledgeLedger,
+      state.npcMemories,
+      speakerId
+    ),
+    knowsPlayerJob: doesNpcKnowPlayerJob(
+      state.knowledgeLedger,
+      state.npcMemories,
+      speakerId
+    ),
+    knowsPlayerResidence: doesNpcKnowPlayerResidence(
+      state.knowledgeLedger,
+      state.npcMemories,
+      speakerId
+    ),
+    hasActiveJob: Boolean(state.activeJobId),
+    hasPrimaryResidence: Boolean(state.propertyPortfolio.primaryResidenceId),
+    inquirablePlacesCount: 0,
+    hasAvailableServices: (state.activeDialogue?.availableServices?.length ?? 0) > 0,
+    npcHomeLocationId,
+    alreadyInvitedToHome: Boolean(
+      npcHomeLocationId && state.invitedNpcHomeIds.includes(npcHomeLocationId)
+    ),
+  });
+}
+
 function buildComposeContextForNpc(
   state: GameStoreState,
   speakerId: NpcId,
@@ -102,6 +275,11 @@ function buildComposeContextForNpc(
   const rel = getRelationship(state.relationships, speakerId, 'player');
   const socialTier = deriveSocialTier(rel);
   const crushStage = deriveCrushStage(rel, isNpcRomanceEligible(speakerId));
+  const actor = getNamedActor(speakerId);
+  const schedBlock = actor
+    ? resolveScheduleBlockForActor(actor, state.day, state.minuteOfDay)
+    : null;
+  const liveRuntime = state.npcRuntimeStates[speakerId];
   const planSlot = buildNpcDailyPlan(speakerId, state.day).slots[state.timeSlot];
   const locDef = getLocationDef(state.location);
   const locationName: BilingualText = locDef?.name ?? {
@@ -112,9 +290,38 @@ function buildComposeContextForNpc(
     ar: resolveSpeakerDisplayName(speakerId, 'ar', state.knowledgeLedger),
     en: resolveSpeakerDisplayName(speakerId, 'en', state.knowledgeLedger),
   };
-  const activeJob = state.activeJobId
-    ? starterJobsCatalog.find((j) => j.id === state.activeJobId)
+
+  // Strict epistemic & episodic memory projection for THIS specific NPC
+  const memory = getNpcMemory(state.npcMemories, speakerId);
+  const hasMetBefore = hasNpcMetPlayer(state.npcMemories, speakerId);
+  const knowsPlayerName = doesNpcKnowPlayerName(
+    state.knowledgeLedger,
+    state.npcMemories,
+    speakerId
+  );
+  const knowsPlayerJob = doesNpcKnowPlayerJob(
+    state.knowledgeLedger,
+    state.npcMemories,
+    speakerId
+  );
+  const knowsPlayerIsNeighbor = doesNpcKnowPlayerIsNeighbor({
+    npcId: speakerId,
+    ledger: state.knowledgeLedger,
+    memories: state.npcMemories,
+    portfolio: state.propertyPortfolio,
+    propertyCatalog,
+  });
+  const firstMetLocDef = memory
+    ? getLocationDef(memory.firstMetLocation)
     : undefined;
+  const firstMetLocationName: BilingualText | undefined = firstMetLocDef?.name;
+  const nextDestinationName: BilingualText | undefined =
+    liveRuntime?.nextDestinationLabel ?? undefined;
+
+  const activeJob =
+    knowsPlayerJob && state.activeJobId
+      ? starterJobsCatalog.find((j) => j.id === state.activeJobId)
+      : undefined;
   const activeRumor =
     explicitRumor !== undefined
       ? explicitRumor
@@ -141,7 +348,14 @@ function buildComposeContextForNpc(
     day: state.day,
     socialTier,
     crushStage,
-    npcActivity: planSlot.activity,
+    hasMetBefore,
+    knowsPlayerName,
+    knowsPlayerJob,
+    knowsPlayerIsNeighbor,
+    memoryEvents: memory ? memory.events.map((e) => e.kind) : [],
+    firstMetLocationName,
+    nextDestinationName,
+    npcActivity: liveRuntime?.activeGoalLabel ?? schedBlock?.goalLabel ?? planSlot.activity,
     playerJobTitle: activeJob?.title,
     barberName,
     activeRumor,
@@ -217,7 +431,12 @@ export function createDialogueJobActions(
   | 'askBackgroundPasserbyAboutPlace'
   | 'talkToNpc'
   | 'introduceSelfToCurrentNpc'
+  | 'shareJobWithCurrentNpc'
+  | 'shareResidenceWithCurrentNpc'
+  | 'askCurrentNpcAboutSchedule'
+  | 'requestCurrentNpcHomeInvite'
   | 'selectDialogueChoice'
+  | 'invokeDialogueService'
   | 'continueDialogue'
   | 'closeDialogue'
   | 'toggleFurnishMode'
@@ -233,6 +452,8 @@ export function createDialogueJobActions(
         playerLocation: state.location,
         playerPosition: state.playerPosition,
         timeSlot: state.timeSlot,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
       })
     ) {
       return false;
@@ -474,9 +695,18 @@ export function createDialogueJobActions(
 
       const rel = getRelationship(state.relationships, speakerId, 'player');
       const planSlot = buildNpcDailyPlan(speakerId, state.day).slots[state.timeSlot];
+      const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+        npcId: speakerId,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        location: state.location,
+        eventKind: 'asked_directions',
+        eventDetail: placeId,
+      });
 
       set({
         knowledgeLedger: result.nextLedger,
+        npcMemories: nextMemories,
         dialogueSeed: state.dialogueSeed + 1,
         activeDialogue: {
           ...state.activeDialogue,
@@ -504,6 +734,9 @@ export function createDialogueJobActions(
 
       const speakerId = state.activeDialogue.speakerId as NpcId;
       if (!isRegisteredNamedActor(speakerId)) return false;
+      if (!resolveDialoguePermissionsForState(state, speakerId).canAskRumor) {
+        return false;
+      }
 
       const rumor = getUnsharedRumorForNpc(state.rumors, speakerId);
       const ctx = buildComposeContextForNpc(
@@ -535,9 +768,18 @@ export function createDialogueJobActions(
 
       const composed = composeNpcUtterance(getDialogueComposerCatalog(), ctx);
       const sideEffects = applyRumorDiscoverySideEffects(state, rumor);
+      const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+        npcId: speakerId,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        location: state.location,
+        eventKind: 'shared_rumor',
+        eventDetail: rumor.id,
+      });
 
       set({
         dialogueSeed: state.dialogueSeed + 1,
+        npcMemories: nextMemories,
         recentClauseIds: appendRecentClauses(
           state.recentClauseIds,
           composed.clauseIds
@@ -570,6 +812,7 @@ export function createDialogueJobActions(
         playerPosition: state.playerPosition,
         relationships: state.relationships,
         knowledgeLedger: state.knowledgeLedger,
+        npcMemories: state.npcMemories,
         rumors: state.rumors,
         proactiveInitiatedKeys: state.proactiveInitiatedKeys,
         composerCatalog: getDialogueComposerCatalog(),
@@ -612,6 +855,8 @@ export function createDialogueJobActions(
         playerLocation: state.location,
         playerPosition: state.playerPosition,
         timeSlot: state.timeSlot,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
         npcPositionOverride: prompt.npcPosition,
       });
       if (prompt.approachState !== 'arrived' && !proximity.inRange) {
@@ -668,12 +913,25 @@ export function createDialogueJobActions(
         composed.rumorUsed ?? (explicitRumor ?? null)
       );
 
-      const planSlot = buildNpcDailyPlan(prompt.npcId, state.day).slots[
-        state.timeSlot
-      ];
+      const liveProactiveMeta = buildLiveNpcDialogueContext(
+        state,
+        prompt.npcId,
+        composed.expression,
+        1
+      );
+      const nextMemories = recordNpcInteraction(state.npcMemories, {
+        npcId: prompt.npcId,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        location: state.location,
+        topic: composed.topic,
+        eventKind: composed.rumorUsed ? 'shared_rumor' : undefined,
+        eventDetail: composed.rumorUsed?.id,
+      });
 
       set({
         dialogueSeed: state.dialogueSeed + 1,
+        npcMemories: nextMemories,
         recentClauseIds: appendRecentClauses(
           state.recentClauseIds,
           composed.clauseIds
@@ -692,6 +950,8 @@ export function createDialogueJobActions(
         characterCreationOpen: false,
         rankSheetOpen: false,
         barberSalonOpen: false,
+        transitMapOpen: false,
+        activeTransitStopId: null,
         activeDialogue: {
           lineId: composed.lineId,
           speakerId: prompt.npcId,
@@ -709,10 +969,7 @@ export function createDialogueJobActions(
           })),
           canContinue: false,
           realizedByByok: false,
-          socialTier: ctx.socialTier,
-          crushStage: ctx.crushStage,
-          npcAvailability: planSlot.availability,
-          npcActivity: planSlot.activity,
+          ...liveProactiveMeta,
         },
       });
       return true;
@@ -825,6 +1082,8 @@ export function createDialogueJobActions(
           playerLocation: state.location,
           playerPosition: state.playerPosition,
           timeSlot: state.timeSlot,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
           npcPositionOverride: options?.npcPositionOverride,
         });
         if (!proximity.inRange) {
@@ -846,31 +1105,30 @@ export function createDialogueJobActions(
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
 
-      const rel = getRelationship(state.relationships, speakerId, 'player');
-      const derivedSocialTier = deriveSocialTier(rel);
-      const derivedCrushStage = deriveCrushStage(
-        rel,
-        isNpcRomanceEligible(speakerId)
-      );
-      const planSlot = buildNpcDailyPlan(speakerId, state.day).slots[state.timeSlot];
-      const liveNpcMeta = {
-        socialTier: derivedSocialTier,
-        crushStage: derivedCrushStage,
-        npcAvailability: planSlot.availability,
-        npcActivity: planSlot.activity,
-      };
-
-      // Phase 8 (T-32): Composable Dialogue Engine is the sole active dialogue layer
-      // for all data-driven named actors (zero legacy Ink / JSON pool requirements).
       const ctx = buildComposeContextForNpc(state, speakerId);
       const composed = composeNpcUtterance(getDialogueComposerCatalog(), ctx);
       const sideEffects = applyRumorDiscoverySideEffects(
         state,
         composed.rumorUsed
       );
+      const liveNpcMeta = buildLiveNpcDialogueContext(
+        state,
+        speakerId,
+        composed.expression
+      );
+      const nextMemories = recordNpcInteraction(state.npcMemories, {
+        npcId: speakerId,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        location: state.location,
+        topic: composed.topic,
+        eventKind: composed.rumorUsed ? 'shared_rumor' : undefined,
+        eventDetail: composed.rumorUsed?.id,
+      });
 
       set({
         dialogueSeed: state.dialogueSeed + 1,
+        npcMemories: nextMemories,
         recentClauseIds: appendRecentClauses(
           state.recentClauseIds,
           composed.clauseIds
@@ -886,6 +1144,8 @@ export function createDialogueJobActions(
         settingsOpen: false,
         characterCreationOpen: false,
         rankSheetOpen: false,
+        transitMapOpen: false,
+        activeTransitStopId: null,
         activeDialogue: {
           lineId: composed.lineId,
           speakerId,
@@ -962,9 +1222,18 @@ export function createDialogueJobActions(
         speakerId,
         'player'
       );
+      const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+        npcId: speakerId,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        location: state.location,
+        eventKind: 'exchanged_names',
+        eventDetail: state.playerName.trim() || 'player',
+      });
 
       set({
         knowledgeLedger: nextKnowledge,
+        npcMemories: nextMemories,
         relationships: slowBurn.relationships,
         dailySocialGains: slowBurn.dailySocialGains,
         activeDialogue: {
@@ -980,6 +1249,277 @@ export function createDialogueJobActions(
             updatedRel,
             isNpcRomanceEligible(speakerId)
           ),
+          choices: [],
+          canContinue: false,
+          realizedByByok: false,
+        },
+      });
+      return true;
+    },
+
+    shareJobWithCurrentNpc: () => {
+      const state = get();
+      if (!state.activeDialogue || !state.activeJobId) return false;
+      if (autoCloseIfOutOfProximity(state)) return false;
+
+      const speakerId = state.activeDialogue.speakerId as NpcId;
+      if (!isRegisteredNamedActor(speakerId)) return false;
+      if (!resolveDialoguePermissionsForState(state, speakerId).canShareJob) {
+        return false;
+      }
+
+      const job = starterJobsCatalog.find((j) => j.id === state.activeJobId);
+      if (!job) return false;
+
+      const nextKnowledge = recordKnowledge(state.knowledgeLedger, {
+        knowerId: speakerId,
+        subjectId: 'player',
+        factKind: 'occupation',
+        value: job.id,
+        source: 'introduced',
+        learnedDay: state.day,
+      });
+      const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+        npcId: speakerId,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        location: state.location,
+        eventKind: 'player_shared_job',
+        eventDetail: job.id,
+      });
+      const addr = getCurrentDialogueAddress(
+        { ...state, knowledgeLedger: nextKnowledge },
+        speakerId
+      );
+      const slowBurn = applySlowBurnInteraction(
+        state.relationships,
+        state.dailySocialGains,
+        {
+          day: state.day,
+          npcId: speakerId,
+          requestedFamiliarity: 3,
+          requestedAffection: 1,
+          requestedTrust: 2,
+          requestedRespect: 2,
+        }
+      );
+      const updatedRel = getRelationship(slowBurn.relationships, speakerId, 'player');
+
+      set({
+        knowledgeLedger: nextKnowledge,
+        npcMemories: nextMemories,
+        relationships: slowBurn.relationships,
+        dailySocialGains: slowBurn.dailySocialGains,
+        activeDialogue: {
+          ...state.activeDialogue,
+          lineId: `${speakerId}_shared_job_${job.id}_${state.day}`,
+          expression: 'encouraging',
+          text: {
+            ar: `ما شاء الله ${addr.ar}، ${job.title.ar} في ${job.employer.ar}! شغل محترم وربنا يفتح عليك في دواوين القاهرة.`,
+            en: `Well done, ${addr.en}—${job.title.en} at ${job.employer.en}! Honest, respectable work in Cairo.`,
+          },
+          socialTier: deriveSocialTier(updatedRel),
+          crushStage: deriveCrushStage(updatedRel, isNpcRomanceEligible(speakerId)),
+          choices: [],
+          canContinue: false,
+          realizedByByok: false,
+        },
+      });
+      return true;
+    },
+
+    shareResidenceWithCurrentNpc: () => {
+      const state = get();
+      if (!state.activeDialogue) return false;
+      if (autoCloseIfOutOfProximity(state)) return false;
+
+      const speakerId = state.activeDialogue.speakerId as NpcId;
+      if (!isRegisteredNamedActor(speakerId)) return false;
+      if (!resolveDialoguePermissionsForState(state, speakerId).canShareResidence) {
+        return false;
+      }
+
+      const primaryHome = getPropertyById(
+        propertyCatalog,
+        state.propertyPortfolio.primaryResidenceId
+      );
+      if (!primaryHome) return false;
+
+      const nextKnowledge = recordKnowledge(state.knowledgeLedger, {
+        knowerId: speakerId,
+        subjectId: 'player',
+        factKind: 'residence',
+        value: primaryHome.id,
+        source: 'introduced',
+        learnedDay: state.day,
+      });
+      const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+        npcId: speakerId,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        location: state.location,
+        eventKind: 'player_shared_residence',
+        eventDetail: primaryHome.id,
+      });
+
+      const isActualNeighbor = isPlayerActuallyInNpcNeighborhood({
+        npcId: speakerId,
+        portfolio: state.propertyPortfolio,
+        propertyCatalog,
+      });
+      const addr = getCurrentDialogueAddress(
+        { ...state, knowledgeLedger: nextKnowledge },
+        speakerId
+      );
+      const slowBurn = applySlowBurnInteraction(
+        state.relationships,
+        state.dailySocialGains,
+        {
+          day: state.day,
+          npcId: speakerId,
+          requestedFamiliarity: isActualNeighbor ? 4 : 2,
+          requestedAffection: isActualNeighbor ? 2 : 1,
+          requestedTrust: 3,
+          requestedRespect: 1,
+        }
+      );
+      const updatedRel = getRelationship(slowBurn.relationships, speakerId, 'player');
+
+      const reply: BilingualText = isActualNeighbor
+        ? {
+            ar: `آه! طلعت ساكن هنا في نفس المنطقة — ${primaryHome.name.ar}! أهلاً بيك يا ${addr.ar}، ما كنتش أعرف قبل دلوقتي.`,
+            en: `Oh! So you live right here in our quarter—${primaryHome.name.en}! I had no idea until you told me, ${addr.en}.`,
+          }
+        : {
+            ar: `${primaryHome.name.ar} مكان هادي ومعروف ${addr.ar}—ربنا يبارك لك في مسكنك.`,
+            en: `${primaryHome.name.en} is a fine place, ${addr.en}—wishing you comfort there.`,
+          };
+
+      set({
+        knowledgeLedger: nextKnowledge,
+        npcMemories: nextMemories,
+        relationships: slowBurn.relationships,
+        dailySocialGains: slowBurn.dailySocialGains,
+        activeDialogue: {
+          ...state.activeDialogue,
+          lineId: `${speakerId}_shared_home_${primaryHome.id}_${state.day}`,
+          expression: isActualNeighbor ? 'smile_warm' : 'knowing',
+          text: reply,
+          socialTier: deriveSocialTier(updatedRel),
+          crushStage: deriveCrushStage(updatedRel, isNpcRomanceEligible(speakerId)),
+          choices: [],
+          canContinue: false,
+          realizedByByok: false,
+        },
+      });
+      return true;
+    },
+
+    askCurrentNpcAboutSchedule: () => {
+      const state = get();
+      if (!state.activeDialogue) return false;
+      if (autoCloseIfOutOfProximity(state)) return false;
+
+      const speakerId = state.activeDialogue.speakerId as NpcId;
+      if (!isRegisteredNamedActor(speakerId)) return false;
+      if (!resolveDialoguePermissionsForState(state, speakerId).canAskSchedule) {
+        return false;
+      }
+
+      const runtime = state.npcRuntimeStates[speakerId];
+      const actor = getNamedActor(speakerId);
+      const addr = getCurrentDialogueAddress(state, speakerId);
+      const currentGoal = runtime?.activeGoalLabel ?? {
+        ar: 'أقضي بعض الشؤون هنا',
+        en: 'tending to a few errands here',
+      };
+      const nextDest = runtime?.nextDestinationLabel;
+      const workLoc = actor?.workplaceLocationId
+        ? getLocationDef(actor.workplaceLocationId)?.name
+        : undefined;
+
+      let reply: BilingualText;
+      if (nextDest) {
+        reply = {
+          ar: `دلوقتي أنا في «${currentGoal.ar}»، وبعد ما أخلص هتوجه على ${nextDest.ar} ${addr.ar}.`,
+          en: `Right now I am focused on "${currentGoal.en}", and once I finish I am heading over to ${nextDest.en}, ${addr.en}.`,
+        };
+      } else if (workLoc) {
+        reply = {
+          ar: `شغلي اليومي في ${workLoc.ar}، ودلوقتي ${currentGoal.ar} ${addr.ar}.`,
+          en: `My daily work is at ${workLoc.en}, and right now I am ${currentGoal.en}, ${addr.en}.`,
+        };
+      } else {
+        reply = {
+          ar: `في اللحظة دي ${currentGoal.ar} ${addr.ar}، ولكل وقت في اليوم مشواره.`,
+          en: `At the moment I am ${currentGoal.en}, ${addr.en}—each hour of the day has its own errand.`,
+        };
+      }
+
+      set({
+        dialogueSeed: state.dialogueSeed + 1,
+        activeDialogue: {
+          ...state.activeDialogue,
+          lineId: `${speakerId}_schedule_${state.dialogueSeed}`,
+          expression: 'knowing',
+          text: reply,
+          choices: [],
+          canContinue: false,
+          realizedByByok: false,
+        },
+      });
+      return true;
+    },
+
+    requestCurrentNpcHomeInvite: () => {
+      const state = get();
+      if (!state.activeDialogue) return false;
+      if (autoCloseIfOutOfProximity(state)) return false;
+
+      const speakerId = state.activeDialogue.speakerId as NpcId;
+      if (!isRegisteredNamedActor(speakerId)) return false;
+
+      const perms = resolveDialoguePermissionsForState(state, speakerId);
+      if (!perms.canRequestHomeInvite) return false;
+
+      const actor = getNamedActor(speakerId);
+      const homeId = actor?.homeLocationId;
+      const homeDef = homeId ? getLocationDef(homeId) : undefined;
+      if (!homeId || homeDef?.venueProfile?.kind !== 'npc_home') return false;
+
+      const nextInvited = state.invitedNpcHomeIds.includes(homeId)
+        ? state.invitedNpcHomeIds
+        : [...state.invitedNpcHomeIds, homeId];
+      const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+        npcId: speakerId,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        location: state.location,
+        eventKind: 'invited_to_home',
+        eventDetail: homeId,
+      });
+      const addr = getCurrentDialogueAddress(state, speakerId);
+      const t = strings[state.language];
+
+      set({
+        invitedNpcHomeIds: nextInvited,
+        npcMemories: nextMemories,
+        dialogueSeed: state.dialogueSeed + 1,
+        statusNotice: {
+          id: storeSeq.notice++,
+          text: `${t.notices.homeInviteGrantedPrefix} ${homeDef.name[state.language]}`,
+          tone: 'success',
+        },
+        activeDialogue: {
+          ...state.activeDialogue,
+          lineId: `${speakerId}_home_invite_${homeId}_${state.day}`,
+          expression: 'smile_warm',
+          text: {
+            ar: `البيت بيتك ${addr.ar}! ده إحنا بقينا عشرة — تشرفني في ${homeDef.name.ar} في أي وقت أكون موجود فيه ونشرب فنجان قهوة سوا.`,
+            en: `You are most welcome, ${addr.en}! By now we are true neighbors—drop by ${homeDef.name.en} whenever I am home and we will share coffee.`,
+          },
+          npcHomeLocationId: homeId,
+          alreadyInvitedToHome: true,
           choices: [],
           canContinue: false,
           realizedByByok: false,
@@ -1131,6 +1671,180 @@ export function createDialogueJobActions(
       }
     },
 
+    invokeDialogueService: (service) => {
+      const state = get();
+      if (!service.available) {
+        if (service.unavailableReason) {
+          set({
+            statusNotice: {
+              id: storeSeq.notice++,
+              text: service.unavailableReason[state.language],
+              tone: 'info',
+            },
+          });
+        }
+        return false;
+      }
+
+      if (service.venueLocationId !== state.location) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text:
+              state.language === 'ar'
+                ? 'توجّه إلى داخل المكان أولاً لإتمام هذه المعاملة.'
+                : 'Step inside the venue first to handle this service.',
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
+
+      // Direct lodging booking with a 1947 Cairo pension keeper (stays in dialogue for warm hospitality)
+      if (service.kind === 'pension_lodging') {
+        const booked = get().bookPensionNight(service.pricePiasters ?? 15);
+        if (!booked) return false;
+
+        const latest = get();
+        const speakerId = latest.activeDialogue?.speakerId as NpcId | undefined;
+        if (speakerId && isRegisteredNamedActor(speakerId)) {
+          const nextMemories = recordNpcMemoryEvent(latest.npcMemories, {
+            npcId: speakerId,
+            day: latest.day,
+            minuteOfDay: latest.minuteOfDay,
+            location: latest.location,
+            eventKind: 'booked_pension',
+            eventDetail: `day_${latest.day}`,
+          });
+          const addr = getCurrentDialogueAddress(latest, speakerId);
+          const refreshedMeta = buildLiveNpcDialogueContext(
+            { ...latest, npcMemories: nextMemories },
+            speakerId,
+            'smile_warm',
+            4
+          );
+          set({
+            npcMemories: nextMemories,
+            dialogueSeed: latest.dialogueSeed + 1,
+            activeDialogue: {
+              ...latest.activeDialogue!,
+              lineId: `${speakerId}_pension_booked_${latest.day}_${latest.dialogueSeed}`,
+              expression: 'smile_warm',
+              text: {
+                ar: `نورت بنسيون الوادي ${addr.ar}! استلم مفتاح غرفة النزلاء على يمينك، وتبات الليلة في راحة وأمان.`,
+                en: `Welcome to El-Wadi Pension, ${addr.en}! Here is the key to the guest room on your right—rest comfortably tonight.`,
+              },
+              ...refreshedMeta,
+              choices: [],
+              canContinue: false,
+              realizedByByok: false,
+            },
+          });
+        }
+        return true;
+      }
+
+      // Direct residential lease negotiation with a real Cairo landlord
+      if (service.kind === 'landlord_lease' && service.propertyId) {
+        const leased = get().leaseProperty(service.propertyId, true);
+        if (!leased) return false;
+
+        const latest = get();
+        const speakerId = latest.activeDialogue?.speakerId as NpcId | undefined;
+        const prop = getPropertyById(propertyCatalog, service.propertyId);
+        if (speakerId && isRegisteredNamedActor(speakerId)) {
+          const nextMemories = recordNpcMemoryEvent(latest.npcMemories, {
+            npcId: speakerId,
+            day: latest.day,
+            minuteOfDay: latest.minuteOfDay,
+            location: latest.location,
+            eventKind: 'leased_property',
+            eventDetail: service.propertyId,
+          });
+          const nextKnowledge = recordKnowledge(latest.knowledgeLedger, {
+            knowerId: speakerId,
+            subjectId: 'player',
+            factKind: 'residence',
+            value: service.propertyId,
+            source: 'introduced',
+            learnedDay: latest.day,
+          });
+          const addr = getCurrentDialogueAddress(
+            { ...latest, knowledgeLedger: nextKnowledge },
+            speakerId
+          );
+          const refreshedMeta = buildLiveNpcDialogueContext(
+            {
+              ...latest,
+              npcMemories: nextMemories,
+              knowledgeLedger: nextKnowledge,
+            },
+            speakerId,
+            'smile_warm',
+            5
+          );
+          const propNameAr = prop?.name.ar ?? 'السكن الجديد';
+          const propNameEn = prop?.name.en ?? 'your new quarters';
+          set({
+            npcMemories: nextMemories,
+            knowledgeLedger: nextKnowledge,
+            dialogueSeed: latest.dialogueSeed + 1,
+            activeDialogue: {
+              ...latest.activeDialogue!,
+              lineId: `${speakerId}_leased_${service.propertyId}_${latest.day}`,
+              expression: 'smile_warm',
+              text: {
+                ar: `مبروك يا سيدي ${addr.ar}! اتفضل مفتاح ${propNameAr} — الإيجار يمشي من النهارده، وربنا يجعلها عتبة خير عليك.`,
+                en: `Congratulations, ${addr.en}! Here is the key to ${propNameEn}—your lease starts today, may it bring you good fortune.`,
+              },
+              ...refreshedMeta,
+              choices: [],
+              canContinue: false,
+              realizedByByok: false,
+            },
+          });
+        }
+        return true;
+      }
+
+      // Record genuine episodic memory that this NPC served / did business with the player
+      if (state.activeDialogue && isRegisteredNamedActor(state.activeDialogue.speakerId)) {
+        const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+          npcId: state.activeDialogue.speakerId,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          eventKind: 'used_service',
+          eventDetail: service.kind,
+        });
+        set({ npcMemories: nextMemories });
+      }
+
+      get().closeDialogue();
+
+      switch (service.modalTarget) {
+        case 'barber_salon':
+          return get().openBarberSalon(service.venueLocationId);
+        case 'shop':
+          get().openShop();
+          return true;
+        case 'shopfront':
+          get().openShopfront();
+          return true;
+        case 'office':
+          get().openOffice();
+          return true;
+        case 'newspaper':
+          get().openNewspaper();
+          return true;
+        case 'transit_map':
+          get().openTransitMap();
+          return true;
+        default:
+          return false;
+      }
+    },
+
     continueDialogue: () => {
       const state = get();
       if (!state.activeDialogue) return;
@@ -1138,12 +1852,24 @@ export function createDialogueJobActions(
 
       const speaker = state.activeDialogue.speakerId as NpcId;
       if (!isRegisteredNamedActor(speaker)) return;
+      if (
+        state.activeDialogue.layer !== 'ink' &&
+        !resolveDialoguePermissionsForState(state, speaker).canChatMore
+      ) {
+        return;
+      }
 
       const ctx = buildComposeContextForNpc(state, speaker);
       const composed = composeNpcUtterance(getDialogueComposerCatalog(), ctx);
       const sideEffects = applyRumorDiscoverySideEffects(
         state,
         composed.rumorUsed
+      );
+      const liveMeta = buildLiveNpcDialogueContext(
+        state,
+        speaker,
+        composed.expression,
+        2
       );
 
       set({
@@ -1164,10 +1890,7 @@ export function createDialogueJobActions(
           layer: 'composed',
           rumorId: composed.rumorUsed?.id,
           realizedByByok: false,
-          socialTier: ctx.socialTier,
-          crushStage: ctx.crushStage,
-          npcAvailability: state.activeDialogue.npcAvailability,
-          npcActivity: state.activeDialogue.npcActivity,
+          ...liveMeta,
         },
       });
 

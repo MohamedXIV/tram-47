@@ -44,8 +44,8 @@ describe('T-29.5, T-29.6 & T-32: Data-Driven ContentRegistry & Mod Overlays', ()
     expect(reg.offscreenBeats.length).toBeGreaterThanOrEqual(4);
     expect(getLocationDef('apartment')?.canFurnish).toBe(true);
     expect(resolveLocationSpawnPosition('staircase', 'apartment')).toEqual({
-      x: 2.3,
-      z: 0.35,
+      x: 2.9,
+      z: 0.2,
     });
   });
 

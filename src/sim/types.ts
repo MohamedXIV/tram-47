@@ -1,6 +1,8 @@
 import type { ActorEntity } from './cast';
 import type { KnowledgeEntry } from './knowledge';
 import type { NpcAvailability } from './lifeMatrix';
+import type { NpcMemoryRecord } from './npcMemory';
+import type { PortraitMotionDirective } from './portraitMotion';
 import type { PropertyPortfolioState } from './propertyMarket';
 import type { RumorRecord } from './rumors';
 import type { CrushStage, DailySocialGainEntry, SocialTier } from './social';
@@ -18,8 +20,12 @@ export type LocationId = string;
 export type NpcId = string;
 export type InteractableId = string;
 export type FurnitureId = string;
+export type TransitStopId = string;
+export type TransitLineId = string;
 
 export type TimeSlot = 'morning' | 'commute' | 'work' | 'evening' | 'night';
+export type TimeScale = 0 | 1 | 2 | 3;
+export type WeekdayId = 'sun' | 'mon' | 'tue' | 'wed' | 'thu' | 'fri' | 'sat';
 export type SaveSlotId = 1 | 2 | 3;
 
 export const TIME_SLOTS: readonly TimeSlot[] = [
@@ -28,6 +34,16 @@ export const TIME_SLOTS: readonly TimeSlot[] = [
   'work',
   'evening',
   'night',
+] as const;
+
+export const WEEKDAY_IDS: readonly WeekdayId[] = [
+  'sun',
+  'mon',
+  'tue',
+  'wed',
+  'thu',
+  'fri',
+  'sat',
 ] as const;
 
 export type ExpressionId = 'smile_warm' | 'curious' | 'knowing' | 'encouraging';
@@ -46,13 +62,63 @@ export type InteractableModalTarget =
   | 'newspaper'
   | 'shop'
   | 'shopfront'
-  | 'barber_salon';
+  | 'barber_salon'
+  | 'transit_map'
+  | 'office';
+
+export type NpcServiceKind =
+  | 'barber'
+  | 'tailor'
+  | 'furnishings'
+  | 'shopfront'
+  | 'office_shift'
+  | 'newspaper'
+  | 'pension_lodging'
+  | 'landlord_lease';
+
+export interface NpcServiceOffering {
+  kind: NpcServiceKind;
+  venueLocationId: LocationId;
+  modalTarget?: InteractableModalTarget;
+  jobId?: string;
+  propertyId?: string;
+  pricePiasters?: number;
+  label: BilingualText;
+  openMinute: number;
+  closeMinute: number;
+  closedOnFriday?: boolean;
+}
+
+export interface DialogueServiceAction {
+  id: string;
+  kind: NpcServiceKind;
+  modalTarget?: InteractableModalTarget;
+  venueLocationId: LocationId;
+  jobId?: string;
+  propertyId?: string;
+  pricePiasters?: number;
+  label: BilingualText;
+  available: boolean;
+  unavailableReason?: BilingualText;
+}
 
 export type InteractableAction =
   | {
       type: 'portal';
       targetLocation: LocationId;
       requiresPropertyAccess?: LocationId;
+      requiresPensionStay?: boolean;
+      requiresNpcHomeInvite?: LocationId;
+      lockedNotice?: BilingualText;
+    }
+  | {
+      type: 'venue_access';
+      interiorLocation?: LocationId;
+      fallbackModal?: InteractableModalTarget;
+      venueId?: LocationId;
+      requiresPropertyAccess?: LocationId;
+      requiresPensionStay?: boolean;
+      requiresNpcHomeInvite?: LocationId;
       lockedNotice?: BilingualText;
     }
   | {
@@ -63,6 +129,10 @@ export type InteractableAction =
       type: 'open_modal';
       modal: InteractableModalTarget;
       venueId?: LocationId;
+    }
+  | {
+      type: 'open_transit_map';
+      stopId: TransitStopId;
     }
   | {
       type: 'transit_work';
@@ -76,10 +146,39 @@ export interface Point2D {
   z: number;
 }
 
+export type SceneArchetype =
+  | 'exterior_hara'
+  | 'exterior_street'
+  | 'exterior_villa'
+  | 'exterior_downtown'
+  | 'staircase_sectional'
+  | 'residence_hara'
+  | 'residence_apartment'
+  | 'residence_villa'
+  | 'venue_interior';
+
+export type VenueInteriorKind =
+  | 'barber'
+  | 'tailor'
+  | 'furnishings'
+  | 'shopfront'
+  | 'ahwa'
+  | 'office_archives'
+  | 'office_accounts'
+  | 'office_press'
+  | 'pension_lobby'
+  | 'pension_room'
+  | 'npc_home';
+
 export interface VenueInteriorProfile {
-  kind: 'barber' | 'tailor';
-  hostName: BilingualText;
-  hostVariant: 'bawab' | 'abdo' | 'player' | 'amina' | 'nadia' | 'umm_ibrahim';
+  kind: VenueInteriorKind;
+  /** Optional legacy/fallback display metadata; real staff come from cairo_cast.json */
+  hostName?: BilingualText;
+  hostVariant?: 'bawab' | 'abdo' | 'player' | 'amina' | 'nadia' | 'umm_ibrahim';
+  /** Data-driven NPC IDs who staff this interior when on shift */
+  staffNpcIds?: NpcId[];
+  /** Optional office job ID bound to this interior */
+  jobId?: string;
   wallTone?: string;
   accentTone?: string;
 }
@@ -87,8 +186,18 @@ export interface VenueInteriorProfile {
 export interface LocationDefinition {
   id: LocationId;
   name: BilingualText;
+  /** Neutral architectural name shown when player does NOT own/lease this residence */
+  unownedName?: BilingualText;
+  /** Warm personal name shown ONLY when player owns/leases this residence */
+  ownedName?: BilingualText;
+  districtId?: string;
+  sceneArchetype?: SceneArchetype;
   isExterior: boolean;
   canFurnish?: boolean;
+  /** Optional interior location ID for exterior venues/doors */
+  interiorLocationId?: LocationId;
+  /** Default exterior exit location for interiors */
+  exitLocationId?: LocationId;
   onVisitFlag?: string;
   spawnPosition: Point2D;
   returnPositions?: Record<string, Point2D>;
@@ -106,7 +215,41 @@ export interface InteractableDefinition {
   action?: InteractableAction;
   iconKey?: string;
   label?: BilingualText;
+  /** Shown ONLY if the player owns/leases the referenced property */
+  ownedLabel?: BilingualText;
+  /** Shown when the player does NOT own/lease the referenced property */
+  unownedLabel?: BilingualText;
   dynamicPositionFurnitureId?: FurnitureId;
+}
+
+export interface NpcNeedsState {
+  energy: number;
+  sustenance: number;
+  duty: number;
+  social: number;
+  leisure: number;
+}
+
+export type NpcIntentPhase =
+  | 'arriving'
+  | 'performing_activity'
+  | 'tending_station'
+  | 'departing_to_exit';
+
+export interface NpcLiveRuntimeState {
+  npcId: NpcId;
+  location: LocationId;
+  position: Point2D;
+  targetPosition: Point2D;
+  needs: NpcNeedsState;
+  activeGoalId: string;
+  activeGoalLabel: BilingualText;
+  intentPhase: NpcIntentPhase;
+  nextLocationId: LocationId | null;
+  nextDestinationLabel: BilingualText | null;
+  availability: NpcAvailability;
+  isOnDuty: boolean;
+  lastUpdatedMinute: number;
 }
 
 export type DossierDecision = 'approve' | 'reject';
@@ -208,11 +351,20 @@ export interface ActiveDialogue {
   realizedByByok?: boolean;
   speakerActor?: ActorEntity;
   socialTier?: SocialTier;
+  /** Internal only — NEVER displayed as a badge or label in the UI! */
   crushStage?: CrushStage;
+  /** Drives the Portrait & Motion Framework API (blush, gaze, posture, subtle body language) */
+  motionDirective?: PortraitMotionDirective;
+  /** Context-gated merchant / barber / tailor / office-shift services offered by this live NPC */
+  availableServices?: DialogueServiceAction[];
   rumorId?: string;
   proactiveReason?: 'rumor' | 'crush' | 'checkin';
   npcAvailability?: NpcAvailability;
   npcActivity?: BilingualText;
+  /** Real private home interior location ID of this NPC (when applicable) */
+  npcHomeLocationId?: LocationId;
+  /** True when the player already has an invitation to visit this NPC's home */
+  alreadyInvitedToHome?: boolean;
 }
 
 export interface StatusNotice {
@@ -228,6 +380,12 @@ export interface JobDefinition {
   energyCost: number;
   commuteMinutes: number;
   officeDistrict: BilingualText;
+  /** Enterable 3D office interior location ID */
+  officeLocationId?: LocationId;
+  /** Nearest transit stop ID to reach this office */
+  officeTransitStopId?: TransitStopId;
+  /** Living supervisor/colleague NPC who receives dossiers inside the office */
+  supervisorNpcId?: NpcId;
   title: BilingualText;
   employer: BilingualText;
   summary: BilingualText;
@@ -275,7 +433,9 @@ export interface OfficeShiftSummary {
 
 export interface SimulationState {
   day: number;
+  minuteOfDay?: number;
   timeSlot: TimeSlot;
+  timeScale?: TimeScale;
   energy: number;
   piasters: number;
   rentAmountPiasters: number;
@@ -310,4 +470,10 @@ export interface SimulationState {
   ownedWardrobeIds?: string[];
   discoveredBarberIds?: string[];
   currentBarberId?: string | null;
+  npcRuntimeStates?: Record<NpcId, NpcLiveRuntimeState>;
+  npcMemories?: NpcMemoryRecord[];
+  /** Day number through which the player has paid for a nightly stay at the Cairo pension */
+  pensionPaidUntilDay?: number;
+  /** Real NPC home interior location IDs to which the player has earned a visit invitation */
+  invitedNpcHomeIds?: LocationId[];
 }

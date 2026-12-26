@@ -8,7 +8,7 @@ import {
 import type { SaveSlotId, SimulationState } from '../sim/types';
 
 // D-16 Pre-Release Save Policy: bump schema version cleanly on base-system refactors.
-export const SAVE_SCHEMA_VERSION = 3;
+export const SAVE_SCHEMA_VERSION = 6;
 export const MANUAL_SAVE_SLOT_IDS: readonly SaveSlotId[] = [1, 2, 3] as const;
 
 export const FurnitureItemSchema = z.object({
@@ -90,6 +90,36 @@ export const KnowledgeEntrySchema = z.object({
   learnedDay: z.number().int().positive(),
 });
 
+export const NpcMemoryEventSchema = z.object({
+  kind: z.enum([
+    'first_meeting',
+    'exchanged_names',
+    'player_shared_job',
+    'player_shared_residence',
+    'asked_directions',
+    'used_service',
+    'shared_rumor',
+    'booked_pension',
+    'leased_property',
+    'invited_to_home',
+  ]),
+  day: z.number().int().positive(),
+  location: LocationSchema,
+  detail: z.string().optional(),
+});
+
+export const NpcMemoryRecordSchema = z.object({
+  npcId: z.string().min(1),
+  interactionCount: z.number().int().nonnegative(),
+  firstMetDay: z.number().int().positive(),
+  firstMetLocation: LocationSchema,
+  lastSpokenDay: z.number().int().positive(),
+  lastSpokenMinute: z.number().min(0).max(1439.999),
+  lastLocation: LocationSchema,
+  lastTopic: z.string().optional(),
+  events: z.array(NpcMemoryEventSchema),
+});
+
 export const DailySocialGainEntrySchema = z.object({
   day: z.number().int().positive(),
   npcId: z.string().min(1),
@@ -147,6 +177,8 @@ export const SimulationSnapshotSchema = z.object({
   savedAt: z.string().min(1),
   state: z.object({
     day: z.number().int().positive(),
+    minuteOfDay: z.number().min(0).max(1439.999).optional(),
+    timeScale: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]).optional(),
     timeSlot: TimeSlotSchema,
     energy: z.number().min(0).max(100),
     piasters: z.number().int().nonnegative(),
@@ -182,6 +214,9 @@ export const SimulationSnapshotSchema = z.object({
     ownedWardrobeIds: z.array(z.string()).optional(),
     discoveredBarberIds: z.array(z.string()).optional(),
     currentBarberId: z.string().nullable().optional(),
+    npcMemories: z.array(NpcMemoryRecordSchema).optional(),
+    pensionPaidUntilDay: z.number().int().nonnegative().optional(),
+    invitedNpcHomeIds: z.array(LocationSchema).optional(),
   }),
 });
 
@@ -203,7 +238,7 @@ class Tram47SaveDB extends Dexie {
   saveSlots!: Table<SaveSlotRecord, SaveSlotId>;
 
   constructor() {
-    super('tram47_saves_v3');
+    super('tram47_saves_v6');
     this.version(1).stores({
       saveSlots: 'slotId',
     });
@@ -225,6 +260,8 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
     savedAt: new Date().toISOString(),
     state: {
       day: state.day,
+      minuteOfDay: state.minuteOfDay,
+      timeScale: state.timeScale,
       timeSlot: state.timeSlot,
       energy: state.energy,
       piasters: state.piasters,
@@ -291,6 +328,16 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
       ownedWardrobeIds: state.ownedWardrobeIds ? [...state.ownedWardrobeIds] : undefined,
       discoveredBarberIds: state.discoveredBarberIds ? [...state.discoveredBarberIds] : undefined,
       currentBarberId: state.currentBarberId ?? null,
+      npcMemories: state.npcMemories
+        ? state.npcMemories.map((m) => ({
+            ...m,
+            events: m.events.map((e) => ({ ...e })),
+          }))
+        : undefined,
+      pensionPaidUntilDay: state.pensionPaidUntilDay ?? 0,
+      invitedNpcHomeIds: state.invitedNpcHomeIds
+        ? [...state.invitedNpcHomeIds]
+        : [],
       playerRuleProfile: state.playerRuleProfile
         ? {
             ...state.playerRuleProfile,

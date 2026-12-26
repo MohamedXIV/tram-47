@@ -2,6 +2,7 @@ import {
   getActiveContentRegistry,
   getAllWayfindingPlaces,
   getJobOfficePlace,
+  getLocationDef,
   getWayfindingPlace,
   getWayfindingReplies,
 } from './contentRegistry';
@@ -9,15 +10,15 @@ import type { DistrictId } from './propertyMarket';
 import type { BilingualText, Language, LocationId, NpcId } from './types';
 
 /**
- * D-13: Symmetric Knowledge Fog-of-War & Diegetic Wayfinding
+ * D-13: Symmetric Knowledge Fog-of-War & Context-Inferred Wayfinding
  *
  * Player and NPCs share the exact same KnowledgeEntry ledger:
  * - Neither side magically knows names, jobs, residences, or places until
  *   learned via introduction, observation, newspaper, or asking someone.
  * - Locations progress epistemically:
  *   unknown -> heard_clue -> knows_transit -> knows_local_direction -> visited
- * - T-29.6: All place definitions, job-office mappings, and NPC identity
- *   descriptors are loaded dynamically from ContentRegistry JSON catalogs.
+ * - Zero hardcoded Day-1 street clues and NEVER asks directions to the
+ *   player's current location!
  */
 
 export type KnowledgeFactKind =
@@ -91,11 +92,17 @@ export function getJobOfficePlaceId(
   return getJobOfficePlace(jobId);
 }
 
+/**
+ * Clean, zero-hardcoding initial knowledge ledger:
+ * Player ONLY knows their actual starting residence exterior and interior as visited.
+ * Other districts, offices, and famous venues are discovered organically through
+ * the newspaper, job appointments, rumors, or asking Cairo locals.
+ */
 export function createInitialKnowledgeLedger(
   startingExterior: LocationId = 'hara_alley',
   startingInterior: LocationId = 'hara_room'
 ): KnowledgeEntry[] {
-  return [
+  const entries: KnowledgeEntry[] = [
     {
       knowerId: 'player',
       subjectId: startingExterior,
@@ -104,23 +111,18 @@ export function createInitialKnowledgeLedger(
       source: 'visited',
       learnedDay: 1,
     },
-    {
+  ];
+  if (startingInterior && startingInterior !== startingExterior) {
+    entries.push({
       knowerId: 'player',
       subjectId: startingInterior,
       factKind: 'place',
       value: 'visited',
       source: 'visited',
       learnedDay: 1,
-    },
-    {
-      knowerId: 'player',
-      subjectId: 'street',
-      factKind: 'place',
-      value: 'heard_clue',
-      source: 'overheard',
-      learnedDay: 1,
-    },
-  ];
+    });
+  }
+  return entries;
 }
 
 export function recordKnowledge(
@@ -207,15 +209,77 @@ export function advancePlaceStage(
   });
 }
 
+export interface WayfindingInquiryContext {
+  currentLocation?: LocationId;
+  activeJobId?: string | null;
+  extraIntentPlaceIds?: readonly WayfindingPlaceId[];
+}
+
+function isPlaceMatchingCurrentLocation(
+  place: WayfindingPlaceDefinition,
+  currentLocation?: LocationId
+): boolean {
+  if (!currentLocation) return false;
+  if (place.id === currentLocation) return true;
+  const locDef = getLocationDef(currentLocation);
+  if (locDef?.exitLocationId && place.id === locDef.exitLocationId) return true;
+  // Match office interiors (e.g. venue_office_archives <-> office_archives)
+  if (currentLocation === `venue_${place.id}`) return true;
+  return false;
+}
+
+/**
+ * Context-Inferred Wayfinding:
+ * Derives genuine places the player needs directions to based on active context
+ * (newly appointed job office, newspaper clues, discovered-but-unvisited venues,
+ * or unfamiliar district leads) while STRICTLY excluding the location the player
+ * is currently standing in and any place already visited.
+ */
 export function getInquirablePlacesForPlayer(
-  ledger: readonly KnowledgeEntry[]
+  ledger: readonly KnowledgeEntry[],
+  context?: WayfindingInquiryContext
 ): WayfindingPlaceDefinition[] {
-  const results: WayfindingPlaceDefinition[] = [];
+  const candidateIds = new Set<string>();
+
+  // 1. Active hired job office not yet visited
+  if (context?.activeJobId) {
+    const officePlaceId = getJobOfficePlaceId(context.activeJobId);
+    if (officePlaceId) {
+      const stage = getPlaceStage(ledger, 'player', officePlaceId);
+      if (stage !== 'visited' && stage !== 'knows_local_direction') {
+        candidateIds.add(officePlaceId);
+      }
+    }
+  }
+
+  // 2. Places explicitly heard about or knowing transit (newspaper, rumors, tips)
   for (const place of getAllWayfindingPlaces()) {
     const stage = getPlaceStage(ledger, 'player', place.id);
     if (stage === 'heard_clue' || stage === 'knows_transit') {
-      results.push(place);
+      candidateIds.add(place.id);
     }
+  }
+
+  // 3. Any explicit context intents (e.g. tracked property or discovered salon)
+  if (context?.extraIntentPlaceIds) {
+    for (const id of context.extraIntentPlaceIds) {
+      const stage = getPlaceStage(ledger, 'player', id);
+      if (stage !== 'visited' && stage !== 'knows_local_direction') {
+        candidateIds.add(id);
+      }
+    }
+  }
+
+  const results: WayfindingPlaceDefinition[] = [];
+  for (const placeId of candidateIds) {
+    const place = getWayfindingPlace(placeId);
+    if (!place) continue;
+    if (isPlaceMatchingCurrentLocation(place, context?.currentLocation)) {
+      continue;
+    }
+    const stage = getPlaceStage(ledger, 'player', place.id);
+    if (stage === 'visited') continue;
+    results.push(place);
   }
   return results;
 }
@@ -310,7 +374,6 @@ export function askNpcAboutPlace(params: {
   const npcKnowsTransit =
     actor.knowledgeProfile.knownTransitPlaces.includes(placeId) || npcKnowsLocal;
 
-  // Stage 1 -> 2: Needs transit route
   if (currentStage === 'unknown' || currentStage === 'heard_clue') {
     if (npcKnowsTransit) {
       const nextLedger = advancePlaceStage(
@@ -337,7 +400,6 @@ export function askNpcAboutPlace(params: {
     };
   }
 
-  // Stage 2 -> 3: Already knows transit, asking for local street directions
   if (currentStage === 'knows_transit') {
     if (npcKnowsLocal) {
       const nextLedger = advancePlaceStage(
@@ -364,7 +426,6 @@ export function askNpcAboutPlace(params: {
     };
   }
 
-  // Already knows_local_direction
   return {
     outcome: 'learned_local_direction',
     newStage: 'knows_local_direction',
@@ -378,10 +439,6 @@ export interface ActorWayfindingProfile {
   knownLocalPlaces: readonly WayfindingPlaceId[];
 }
 
-/**
- * D-13 + D-14 unified wayfinding inquiry that works for any composed ActorEntity
- * (Core, Secondary district anchor, or Generated Background passerby).
- */
 export function askActorAboutPlace(params: {
   ledger: readonly KnowledgeEntry[];
   profile: ActorWayfindingProfile;

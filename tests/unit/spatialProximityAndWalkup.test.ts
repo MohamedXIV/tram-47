@@ -93,13 +93,36 @@ describe('T-34: Strict Spatial Proximity, Auto-Close on Exit & Proactive Walk-Up
   });
 
   it('starts proactive initiation in approaching state when distant, walks NPC smoothly into range, then unlocks response', () => {
-    // Place player far to the right on street so proactive NPC must walk over
+    // Place player far to the right on street so a known NPC walks over to initiate
     useGameStore.setState({
       location: 'street',
       timeSlot: 'morning',
       playerPosition: { x: 9.5, z: 0.4 },
       pendingProactivePrompt: null,
       activeDialogue: null,
+      relationships: [
+        {
+          fromId: 'layla_mansour',
+          toId: 'player',
+          familiarity: 20,
+          affection: 5,
+          trust: 10,
+          respect: 8,
+          tags: [],
+        },
+      ],
+      npcMemories: [
+        {
+          npcId: 'layla_mansour',
+          interactionCount: 2,
+          firstMetDay: 1,
+          firstMetLocation: 'street',
+          lastSpokenDay: 1,
+          lastSpokenMinute: 430,
+          lastLocation: 'street',
+          events: [{ kind: 'first_meeting', day: 1, location: 'street' }],
+        },
+      ],
     });
 
     const prompt = useGameStore.getState().checkProactiveInitiation();

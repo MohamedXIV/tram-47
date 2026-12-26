@@ -1,6 +1,11 @@
 import strings from '../../../content/i18n/strings.json';
 import { cairoSoundscape } from '../../audio/soundscape';
-import { advanceTimeSlot, formatPiasters, toArabicDigits } from '../../sim/clock';
+import {
+  advanceTimeSlot,
+  formatPiasters,
+  getDefaultMinuteForTimeSlot,
+  toArabicDigits,
+} from '../../sim/clock';
 import { RENT_CYCLE_DAYS } from '../../sim/economy';
 import {
   getActiveContentRegistry,
@@ -12,12 +17,14 @@ import {
 import {
   evaluateInteractionGate,
   isWorldInputLocked,
+  resolveVenueInteraction,
   shouldAutoCloseActiveDialogue,
   SPAWN_POSITIONS,
 } from '../../sim/interactions';
 import { advancePlaceStage } from '../../sim/knowledge';
 import { recordWorldEvent } from '../../sim/ledgers';
 import { simulateOffscreenWorldTick } from '../../sim/lifeMatrix';
+import { evaluateAllNpcLiveStates } from '../../sim/npcLifeEngine';
 import {
   buyCommercialStock,
   buyPropertyUnit,
@@ -41,6 +48,14 @@ import {
   propagateRumorsBetweenNpcs,
   seedRumorFromEvent,
 } from '../../sim/rumors';
+import { getActiveSimEnginePort } from '../../sim/simEnginePort';
+import {
+  computeTransitRoute,
+  DEFAULT_TRANSIT_NETWORK,
+  getTransitStopById,
+  getTransitStopForLocation,
+  isTransitStopRevealed,
+} from '../../sim/transitNetwork';
 import type { StatusNotice } from '../../sim/types';
 import {
   dialogueRuntime,
@@ -75,6 +90,7 @@ export function createPropertyWorldActions(
   | 'interactWith'
   | 'setLocation'
   | 'leaseProperty'
+  | 'bookPensionNight'
   | 'buyProperty'
   | 'setPrimaryHome'
   | 'terminateLease'
@@ -83,6 +99,11 @@ export function createPropertyWorldActions(
   | 'buyCommercialUnitStock'
   | 'operateCommercialProperty'
   | 'advanceTime'
+  | 'setTimeScale'
+  | 'tickRealTimeClock'
+  | 'openTransitMap'
+  | 'closeTransitMap'
+  | 'boardTransitToStop'
 > {
   return {
     toggleLanguage: () =>
@@ -110,6 +131,8 @@ export function createPropertyWorldActions(
           playerLocation: state.location,
           playerPosition: position,
           timeSlot: state.timeSlot,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
         });
         if (shouldClose) {
           dialogueRuntime.activeInkRunner = null;
@@ -151,6 +174,8 @@ export function createPropertyWorldActions(
           playerLocation: state.location,
           playerPosition: position,
           timeSlot: state.timeSlot,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
           npcPositionOverride,
         });
         if (shouldClose) {
@@ -192,6 +217,8 @@ export function createPropertyWorldActions(
         playerLocation: state.location,
         playerPosition: position,
         timeSlot: state.timeSlot,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
         channel,
         locked,
         furniture: state.furniture,
@@ -215,7 +242,6 @@ export function createPropertyWorldActions(
       }
 
       set({ playerPosition: { ...position } });
-      const t = strings[state.language];
 
       const action = gate.interactable.action;
       if (!action) return false;
@@ -246,9 +272,123 @@ export function createPropertyWorldActions(
             });
             return false;
           }
+          if (
+            action.requiresPensionStay &&
+            state.pensionPaidUntilDay < state.day
+          ) {
+            const targetDef = getLocationDef(action.targetLocation);
+            const notice =
+              action.lockedNotice?.[state.language] ??
+              targetDef?.lockedNotice?.[state.language] ??
+              (state.language === 'ar'
+                ? 'غرفة النزلاء مغلقة — احجز مبيت الليلة من صاحب البنسيون أولاً.'
+                : 'The guest room is locked — book a night with the pension keeper first.');
+            set({
+              statusNotice: {
+                id: storeSeq.notice++,
+                text: notice,
+                tone: 'warning',
+              },
+            });
+            return false;
+          }
+          if (
+            action.requiresNpcHomeInvite &&
+            !state.invitedNpcHomeIds.includes(action.requiresNpcHomeInvite)
+          ) {
+            const targetDef = getLocationDef(action.requiresNpcHomeInvite);
+            const notice =
+              action.lockedNotice?.[state.language] ??
+              targetDef?.lockedNotice?.[state.language] ??
+              (state.language === 'ar'
+                ? 'هذا بيت خاص — لا يصح الدخول إلا بدعوة من صاحبه.'
+                : 'This is a private home — entry requires an invitation.');
+            set({
+              statusNotice: {
+                id: storeSeq.notice++,
+                text: notice,
+                tone: 'warning',
+              },
+            });
+            return false;
+          }
           get().setLocation(action.targetLocation);
           return true;
         }
+
+        case 'venue_access': {
+          const outcome = resolveVenueInteraction({
+            interiorLocation: action.interiorLocation,
+            fallbackModal: action.fallbackModal,
+            venueId: action.venueId,
+            requiresPropertyAccess: action.requiresPropertyAccess,
+            requiresPensionStay: action.requiresPensionStay,
+            requiresNpcHomeInvite: action.requiresNpcHomeInvite,
+            lockedNotice: action.lockedNotice,
+            portfolio: state.propertyPortfolio,
+            propertyCatalog,
+            day: state.day,
+            pensionPaidUntilDay: state.pensionPaidUntilDay,
+            invitedNpcHomeIds: state.invitedNpcHomeIds,
+          });
+          if (outcome.kind === 'denied_property_access') {
+            const targetDef = action.requiresPropertyAccess
+              ? getLocationDef(action.requiresPropertyAccess)
+              : action.requiresNpcHomeInvite
+                ? getLocationDef(action.requiresNpcHomeInvite)
+                : action.interiorLocation
+                  ? getLocationDef(action.interiorLocation)
+                  : undefined;
+            const notice =
+              outcome.notice[state.language] ??
+              targetDef?.lockedNotice?.[state.language] ??
+              (state.language === 'ar'
+                ? 'هذا المكان مغلق حالياً.'
+                : 'This place is currently locked.');
+            set({
+              statusNotice: {
+                id: storeSeq.notice++,
+                text: notice,
+                tone: 'warning',
+              },
+            });
+            return false;
+          }
+          if (outcome.kind === 'enter_interior') {
+            get().setLocation(outcome.targetLocation);
+            return true;
+          }
+          if (outcome.kind === 'fallback_modal') {
+            if (outcome.modal === 'newspaper') {
+              get().openNewspaper();
+              return true;
+            }
+            if (outcome.modal === 'shop') {
+              get().openShop();
+              return true;
+            }
+            if (outcome.modal === 'shopfront') {
+              get().openShopfront();
+              return true;
+            }
+            if (outcome.modal === 'barber_salon') {
+              return get().openBarberSalon(outcome.venueId ?? state.location);
+            }
+            if (outcome.modal === 'transit_map') {
+              get().openTransitMap();
+              return true;
+            }
+            if (outcome.modal === 'office') {
+              get().openOffice();
+              return true;
+            }
+          }
+          return false;
+        }
+
+        case 'open_transit_map':
+          get().openTransitMap(action.stopId);
+          return true;
 
         case 'talk_npc':
           return get().talkToNpc(action.npcId, { channel });
@@ -269,40 +409,14 @@ export function createPropertyWorldActions(
           if (action.modal === 'barber_salon') {
             return get().openBarberSalon(action.venueId ?? state.location);
           }
+          if (action.modal === 'transit_map') {
+            get().openTransitMap();
+            return true;
+          }
           return false;
 
         case 'transit_work':
-          if (!state.activeJobId) {
-            set({
-              statusNotice: {
-                id: storeSeq.notice++,
-                text: t.notices.tramNeedJob,
-                tone: 'warning',
-              },
-            });
-            return false;
-          }
-          if (state.timeSlot === 'night') {
-            set({
-              statusNotice: {
-                id: storeSeq.notice++,
-                text: t.notices.tramClosedNight,
-                tone: 'info',
-              },
-            });
-            return false;
-          }
-          if (state.workedDay === state.day) {
-            set({
-              statusNotice: {
-                id: storeSeq.notice++,
-                text: t.notices.alreadyWorked,
-                tone: 'info',
-              },
-            });
-            return false;
-          }
-          get().openOffice();
+          get().openTransitMap();
           return true;
 
         case 'sleep_rest':
@@ -346,6 +460,8 @@ export function createPropertyWorldActions(
           activeDialogue: null,
           barberSalonOpen: false,
           activeSalonVenueId: null,
+          transitMapOpen: false,
+          activeTransitStopId: null,
           pendingProactivePrompt: null,
           furnishMode: false,
           selectedFurnitureId: null,
@@ -381,7 +497,10 @@ export function createPropertyWorldActions(
 
       const unit = res.unit;
       let nextFlags = [...state.flags];
-      if (setAsPrimary && unit.residential) {
+      if (
+        unit.residential &&
+        (setAsPrimary || res.portfolio.primaryResidenceId === unit.id)
+      ) {
         nextFlags = deriveDistrictFlagsForProperty(nextFlags, unit);
       }
       if (unit.commercial && !nextFlags.includes('owns_neighborhood_shop')) {
@@ -419,6 +538,56 @@ export function createPropertyWorldActions(
         statusNotice: {
           id: storeSeq.notice++,
           text: `${t.notices.propertyLeasedPrefix} ${unit.name[state.language]}`,
+          tone: 'success',
+        },
+      });
+      return true;
+    },
+
+    bookPensionNight: (costPiasters = 15) => {
+      const state = get();
+      const t = strings[state.language];
+      if (state.pensionPaidUntilDay >= state.day) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text: t.notices.pensionAlreadyBooked,
+            tone: 'info',
+          },
+        });
+        return false;
+      }
+      if (state.piasters < costPiasters) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text: t.notices.insufficientFunds,
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
+
+      const nextEvents = recordWorldEvent(state.events, {
+        id: `evt_pension_stay_${storeSeq.event++}`,
+        type: 'pension_booked',
+        day: state.day,
+        timeSlot: state.timeSlot,
+        location: state.location,
+        actors: ['player', 'hajj_ibrahim_pension'],
+        witnesses: ['player', 'hajj_ibrahim_pension'],
+        tags: ['lodging', 'pension', 'sayeda_zeinab'],
+      });
+
+      cairoSoundscape.playStampThud();
+
+      set({
+        piasters: state.piasters - costPiasters,
+        pensionPaidUntilDay: state.day,
+        events: nextEvents,
+        statusNotice: {
+          id: storeSeq.notice++,
+          text: t.notices.pensionBooked,
           tone: 'success',
         },
       });
@@ -823,9 +992,19 @@ export function createPropertyWorldActions(
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
 
+      const nextMinute = getDefaultMinuteForTimeSlot(result.timeSlot);
+      const nextNpcStates = evaluateAllNpcLiveStates(
+        result.day,
+        nextMinute,
+        state.npcRuntimeStates,
+        120
+      );
+
       set({
         day: result.day,
+        minuteOfDay: nextMinute,
         timeSlot: result.timeSlot,
+        npcRuntimeStates: nextNpcStates,
         energy: result.energy,
         piasters: nextPiasters,
         propertyPortfolio: nextPortfolio,
@@ -843,6 +1022,282 @@ export function createPropertyWorldActions(
       });
 
       get().checkProactiveInitiation();
+    },
+
+    setTimeScale: (scale) => set({ timeScale: scale }),
+
+    tickRealTimeClock: (renderDtSeconds) => {
+      const state = get();
+      if (state.timeScale === 0 || isWorldInputLocked(state)) {
+        return;
+      }
+      if (!Number.isFinite(renderDtSeconds) || renderDtSeconds <= 0) {
+        return;
+      }
+
+      const prevMinuteInt = Math.floor(state.minuteOfDay);
+      const port = getActiveSimEnginePort();
+      const tick = port.executeClockTick({
+        type: 'tick_clock',
+        renderDtSeconds,
+        timeScale: state.timeScale,
+        day: state.day,
+        minuteOfDay: state.minuteOfDay,
+        energy: state.energy,
+        nextRentDay: state.nextRentDay,
+        rentOverdue: state.rentOverdue,
+        flags: state.flags,
+        passiveEnergyDrain: true,
+      });
+
+      const nextMinuteInt = Math.floor(tick.clock.minuteOfDay);
+      const crossedMinute =
+        nextMinuteInt !== prevMinuteInt || tick.clock.advancedDay;
+
+      if (!crossedMinute && tick.clock.timeSlot === state.timeSlot) {
+        set({
+          minuteOfDay: tick.clock.minuteOfDay,
+          energy: tick.clock.energy,
+        });
+        return;
+      }
+
+      const nextNpcStates = evaluateAllNpcLiveStates(
+        tick.clock.day,
+        tick.clock.minuteOfDay,
+        state.npcRuntimeStates,
+        tick.deltaMinutesApplied
+      );
+
+      let nextEvents = state.events;
+      let nextBeliefs = state.beliefs;
+      let nextRelationships = state.relationships;
+      let nextRumors = state.rumors;
+
+      if (tick.clock.timeSlot !== state.timeSlot) {
+        const offscreenTick = simulateOffscreenWorldTick({
+          day: tick.clock.day,
+          timeSlot: tick.clock.timeSlot,
+          playerLocation: state.location,
+          events: state.events,
+          beliefs: state.beliefs,
+          relationships: state.relationships,
+        });
+        nextEvents = offscreenTick.events;
+        nextBeliefs = offscreenTick.beliefs;
+        nextRelationships = offscreenTick.relationships;
+
+        const registry = getActiveContentRegistry();
+        const npcLocations = Object.values(nextNpcStates).map((n) => ({
+          npcId: n.npcId,
+          location: n.location,
+        }));
+        nextRumors = propagateRumorsBetweenNpcs({
+          rumors: state.rumors,
+          timeSlot: tick.clock.timeSlot,
+          npcLocations:
+            npcLocations.length > 0
+              ? npcLocations
+              : registry.scheduledNpcIds.map((npcId) => ({
+                  npcId,
+                  location:
+                    getNpcScheduleEntry(npcId, tick.clock.timeSlot)?.location ??
+                    'street',
+                })),
+        }).rumors;
+      }
+
+      set({
+        day: tick.clock.day,
+        minuteOfDay: tick.clock.minuteOfDay,
+        timeSlot: tick.clock.timeSlot,
+        energy: tick.clock.energy,
+        rentOverdue: tick.clock.rentOverdue,
+        flags: tick.clock.flags,
+        npcRuntimeStates: nextNpcStates,
+        events: nextEvents,
+        beliefs: nextBeliefs,
+        relationships: nextRelationships,
+        rumors: nextRumors,
+      });
+    },
+
+    openTransitMap: (stopId) => {
+      const state = get();
+      const catalog = DEFAULT_TRANSIT_NETWORK;
+      const resolvedStop =
+        (stopId ? getTransitStopById(stopId, catalog) : undefined) ??
+        getTransitStopForLocation(state.location, catalog) ??
+        catalog.stops[0];
+
+      cairoSoundscape.playTramBell();
+      set({
+        transitMapOpen: true,
+        activeTransitStopId: resolvedStop?.id ?? null,
+        mainMenuOpen: false,
+        creationStudioOpen: false,
+        barberSalonOpen: false,
+        activeSalonVenueId: null,
+        newspaperOpen: false,
+        officeOpen: false,
+        shopOpen: false,
+        shopfrontOpen: false,
+        savesOpen: false,
+        settingsOpen: false,
+        characterCreationOpen: false,
+        rankSheetOpen: false,
+        activeDialogue: null,
+        furnishMode: false,
+      });
+    },
+
+    closeTransitMap: () =>
+      set({
+        transitMapOpen: false,
+        activeTransitStopId: null,
+      }),
+
+    boardTransitToStop: (targetStopId) => {
+      const state = get();
+      const t = strings[state.language];
+      const catalog = DEFAULT_TRANSIT_NETWORK;
+      const originStopId =
+        state.activeTransitStopId ??
+        getTransitStopForLocation(state.location, catalog)?.id ??
+        catalog.stops[0]?.id;
+      const targetStop = getTransitStopById(targetStopId, catalog);
+      if (!originStopId || !targetStop) return false;
+
+      if (originStopId === targetStopId) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text: t.transit.alreadyHere,
+            tone: 'info',
+          },
+        });
+        return false;
+      }
+
+      const revealed = isTransitStopRevealed({
+        stop: targetStop,
+        playerLocation: state.location,
+        knowledgeLedger: state.knowledgeLedger,
+        propertyPortfolio: state.propertyPortfolio,
+        propertyCatalog,
+      });
+      if (!revealed) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text: t.transit.stopUnrevealed,
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
+
+      const route = computeTransitRoute(originStopId, targetStopId, catalog);
+      if (!route) return false;
+
+      if (state.piasters < route.totalFarePiasters) {
+        set({
+          statusNotice: {
+            id: storeSeq.notice++,
+            text: t.transit.insufficientFare,
+            tone: 'warning',
+          },
+        });
+        return false;
+      }
+
+      // Advance real in-game travel minutes through SimEnginePort so NPCs also move during the ride
+      const port = getActiveSimEnginePort();
+      const tick = port.executeClockTick(
+        {
+          type: 'advance_minutes',
+          deltaMinutes: route.totalMinutes,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          energy: state.energy,
+          nextRentDay: state.nextRentDay,
+          rentOverdue: state.rentOverdue,
+          flags: state.flags,
+          passiveEnergyDrain: true,
+        },
+        (nextDay, nextMinute, deltaMin) =>
+          evaluateAllNpcLiveStates(
+            nextDay,
+            nextMinute,
+            state.npcRuntimeStates,
+            deltaMin
+          )
+      );
+
+      let nextKnowledge = advancePlaceStage(
+        state.knowledgeLedger,
+        'player',
+        targetStop.wayfindingPlaceId,
+        'visited',
+        'visited',
+        tick.clock.day
+      );
+      nextKnowledge = advancePlaceStage(
+        nextKnowledge,
+        'player',
+        route.targetLocationId,
+        'visited',
+        'visited',
+        tick.clock.day
+      );
+
+      const locDef = getLocationDef(route.targetLocationId);
+      const visitFlag = locDef?.onVisitFlag;
+      const nextFlags =
+        visitFlag && !tick.clock.flags.includes(visitFlag)
+          ? [...tick.clock.flags, visitFlag]
+          : tick.clock.flags;
+
+      dialogueRuntime.activeInkRunner = null;
+      dialogueRuntime.activeStorylet = null;
+      dialogueRuntime.activeProactiveChoices = null;
+      cairoSoundscape.playTramBell();
+
+      set({
+        piasters: state.piasters - route.totalFarePiasters,
+        day: tick.clock.day,
+        minuteOfDay: tick.clock.minuteOfDay,
+        timeSlot: tick.clock.timeSlot,
+        energy: tick.clock.energy,
+        rentOverdue: tick.clock.rentOverdue,
+        flags: nextFlags,
+        npcRuntimeStates:
+          tick.npcStates ??
+          evaluateAllNpcLiveStates(
+            tick.clock.day,
+            tick.clock.minuteOfDay,
+            state.npcRuntimeStates,
+            route.totalMinutes
+          ),
+        location: route.targetLocationId,
+        playerPosition: { ...route.arrivalPosition },
+        nearbyInteractableId: null,
+        knowledgeLedger: nextKnowledge,
+        transitMapOpen: false,
+        activeTransitStopId: null,
+        activeDialogue: null,
+        pendingProactivePrompt: null,
+        furnishMode: false,
+        selectedFurnitureId: null,
+        statusNotice: {
+          id: storeSeq.notice++,
+          text: `${t.transit.arrivedPrefix} ${targetStop.name[state.language]}`,
+          tone: 'success',
+        },
+      });
+
+      get().checkProactiveInitiation();
+      return true;
     },
   };
 }

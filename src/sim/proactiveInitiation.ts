@@ -21,6 +21,7 @@ import {
   isSocialTierAtLeast,
   type CrushStage,
 } from './social';
+import { hasNpcMetPlayer, type NpcMemoryRecord } from './npcMemory';
 import type {
   BilingualText,
   LocationId,
@@ -34,14 +35,12 @@ import type {
  * T-31 & T-34: Proactive NPC Initiation & Physical Walk-Up Engine
  *
  * Allows NPCs present in the player's current location to proactively approach
- * and initiate a conversation for:
+ * and initiate a conversation ONLY once they genuinely know the player:
  * 1. Slow-burn crush moments (`crush`, when `romanceEligible` & `crushStage !== 'none'`)
- * 2. Hot unshared neighborhood rumors (`rumor`, when holding an unshared rumor with heat >= 55)
- * 3. Friendly neighborhood check-ins (`checkin`, when SocialTier >= 'acquaintance')
+ * 2. Hot unshared neighborhood rumors (`rumor`, when holding an unshared rumor with heat >= 55 AND SocialTier >= 'recognized')
+ * 3. Friendly check-ins (`checkin`, when SocialTier >= 'acquaintance')
  *
- * T-34 Walk-Up Rule: If the initiating NPC is outside their interaction radius,
- * `approachState` starts as `'approaching'` and the 3D scene walks them over until
- * they physically enter proximity (`approachState: 'arrived'`).
+ * Complete strangers NEVER walk up out of nowhere to gossip or act like neighbors.
  */
 
 export type ProactiveReason = 'rumor' | 'crush' | 'checkin';
@@ -69,6 +68,7 @@ export interface EvaluateProactiveParams {
   playerPosition?: Point2D;
   relationships: readonly RelationshipRecord[];
   knowledgeLedger: readonly KnowledgeEntry[];
+  npcMemories?: readonly NpcMemoryRecord[];
   rumors: readonly RumorRecord[];
   proactiveInitiatedKeys: readonly string[];
   composerCatalog: ComposerCatalog;
@@ -183,6 +183,14 @@ export function evaluateProactiveInitiation(
     const actor = registry.namedActorsById[npcId];
     const rel = getRelationship(params.relationships, npcId, 'player');
     const tier = deriveSocialTier(rel);
+    const hasMet = params.npcMemories
+      ? hasNpcMetPlayer(params.npcMemories, npcId) ||
+        isSocialTierAtLeast(tier, 'recognized')
+      : isSocialTierAtLeast(tier, 'recognized');
+
+    // Complete strangers NEVER proactively walk up to chat or gossip
+    if (!hasMet) continue;
+
     const crushStage = deriveCrushStage(rel, Boolean(actor?.romanceEligible));
     const hotRumor = getUnsharedRumorForNpc(params.rumors, npcId);
 
@@ -193,7 +201,11 @@ export function evaluateProactiveInitiation(
         priority: 100 + rel.affection,
         crushStage,
       });
-    } else if (hotRumor && hotRumor.heat >= 55) {
+    } else if (
+      hotRumor &&
+      hotRumor.heat >= 55 &&
+      isSocialTierAtLeast(tier, 'recognized')
+    ) {
       candidates.push({
         npcId,
         reason: 'rumor',

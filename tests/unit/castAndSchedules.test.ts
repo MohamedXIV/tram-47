@@ -20,7 +20,12 @@ describe('Tram 47 Staircase Hub & Living Cast Schedules (T-13 & T-32)', () => {
 
   it('enforces daily NPC schedules across street and staircase and rejects absent NPCs', () => {
     expect(getNpcPresenceAtTime('layla_mansour', 'morning')?.location).toBe('street');
-    expect(getNpcPresenceAtTime('hanem_safiya', 'morning')?.location).toBe('staircase');
+    expect(getNpcPresenceAtTime('hanem_safiya', 'morning', 1, 450)?.location).toBe(
+      'home_hanem_safiya'
+    );
+    expect(getNpcPresenceAtTime('hanem_safiya', 'morning', 1, 500)?.location).toBe(
+      'staircase'
+    );
 
     const eveningStair = getNpcsInLocation('staircase', 'evening').map((n) => n.npcId);
     expect(eveningStair).toContain('hanem_safiya');
@@ -35,7 +40,7 @@ describe('Tram 47 Staircase Hub & Living Cast Schedules (T-13 & T-32)', () => {
     });
     expect(laylaAtNight.allowed).toBe(false);
     if (!laylaAtNight.allowed) {
-      expect(laylaAtNight.reason).toBe('not_present');
+      expect(['wrong_location', 'not_present']).toContain(laylaAtNight.reason);
     }
 
     const laylaMorning = evaluateInteractionGate({
@@ -50,8 +55,9 @@ describe('Tram 47 Staircase Hub & Living Cast Schedules (T-13 & T-32)', () => {
 
   it('drives live NPC conversations exclusively through the Composable Dialogue Engine', () => {
     useGameStore.getState().startNewGame(false);
+    useGameStore.setState({ minuteOfDay: 500 });
     useGameStore.getState().setLocation('staircase');
-    const safiyaPos = getNpcPresenceAtTime('hanem_safiya', 'morning')!.position;
+    const safiyaPos = getNpcPresenceAtTime('hanem_safiya', 'morning', 1, 500)!.position;
     useGameStore.getState().syncPlayerPosition(safiyaPos);
     useGameStore.getState().talkToNpc('hanem_safiya');
     const dlg = useGameStore.getState().activeDialogue;

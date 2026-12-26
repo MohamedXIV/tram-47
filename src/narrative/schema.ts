@@ -31,6 +31,11 @@ export const BilingualTextSchema = z.object({
   en: z.string().min(1),
 });
 
+export const Point2DSchema = z.object({
+  x: z.number(),
+  z: z.number(),
+});
+
 export const PropertyUnitSchema = z.object({
   id: z.string().min(1),
   districtId: DistrictIdSchema,
@@ -188,6 +193,9 @@ export const JobDefinitionSchema = z.object({
   dailyWagePiasters: z.number().int().positive(),
   energyCost: z.number().int().positive(),
   commuteMinutes: z.number().int().positive(),
+  officeLocationId: LocationSchema.optional(),
+  officeTransitStopId: z.string().min(1).optional(),
+  supervisorNpcId: z.string().min(1).optional(),
   officeDistrict: BilingualTextSchema,
   title: BilingualTextSchema,
   employer: BilingualTextSchema,

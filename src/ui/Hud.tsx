@@ -4,6 +4,7 @@ import {
   BedDouble,
   Briefcase,
   Building2,
+  Bus,
   Clock,
   Footprints,
   Home,
@@ -11,29 +12,41 @@ import {
   MessageCircle,
   Moon,
   Newspaper,
+  Pause,
   Save,
   Scissors,
   Settings,
   ShoppingBag,
   Store,
   SunMoon,
+  TramFront,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import strings from '../../content/i18n/strings.json';
 import {
+  formatClockTime,
   formatPiasters,
   formatShortDate,
+  formatWeekday,
+  isFridayHoliday,
+  TIME_SCALE_OPTIONS,
   toArabicDigits,
 } from '../sim/clock';
 import { getLocationDef } from '../sim/contentRegistry';
 import {
   getInteractableById,
   isWorldInputLocked,
+  resolveTruthfulInteractableLabel,
+  resolveTruthfulLocationName,
 } from '../sim/interactions';
 import { resolveNpcInteractLabel } from '../sim/knowledge';
-import type { InteractableId, NpcId } from '../sim/types';
-import { starterJobsCatalog, useGameStore } from '../store/gameStore';
+import type { InteractableId, NpcId, TimeScale } from '../sim/types';
+import {
+  propertyCatalog,
+  starterJobsCatalog,
+  useGameStore,
+} from '../store/gameStore';
 import { PlayerPortrait } from './PlayerPortrait';
 import type { WorldController } from '../world/worldController';
 
@@ -64,6 +77,10 @@ function renderInteractableIcon(
       return isNight ? <Moon size={16} /> : <BedDouble size={16} />;
     case 'scissors':
       return <Scissors size={16} />;
+    case 'tram':
+      return <TramFront size={16} />;
+    case 'bus':
+      return <Bus size={16} />;
     default:
       return <Clock size={16} />;
   }
@@ -75,9 +92,12 @@ export function Hud({ controller }: HudProps) {
     visualMode,
     soundMuted,
     location,
+    propertyPortfolio,
     nearbyInteractableId,
     nearbyPasserby,
     day,
+    minuteOfDay,
+    timeScale,
     timeSlot,
     energy,
     piasters,
@@ -86,6 +106,8 @@ export function Hud({ controller }: HudProps) {
     workedDay,
     lastReadPaperDay,
     knowledgeLedger,
+    pensionPaidUntilDay,
+    invitedNpcHomeIds,
     activeDialogue,
     pendingProactivePrompt,
     newspaperOpen,
@@ -99,9 +121,11 @@ export function Hud({ controller }: HudProps) {
     barberSalonOpen,
     characterCreationOpen,
     rankSheetOpen,
+    transitMapOpen,
     furnishMode,
     selectedFurnitureId,
     furniture,
+    setTimeScale,
     toggleLanguage,
     toggleVisualMode,
     toggleSoundMuted,
@@ -119,6 +143,7 @@ export function Hud({ controller }: HudProps) {
   const t = strings[language];
   const isAr = language === 'ar';
   const isNight = timeSlot === 'night';
+  const isFriday = isFridayHoliday(day);
   const hasUnreadPaper = lastReadPaperDay < day;
   const canGoToWork = Boolean(activeJobId) && workedDay !== day && !isNight;
   const worldLocked = isWorldInputLocked({
@@ -134,6 +159,7 @@ export function Hud({ controller }: HudProps) {
     barberSalonOpen,
     characterCreationOpen,
     rankSheetOpen,
+    transitMapOpen,
   });
   const ruleSnapshot = getPlayerRuleSnapshot();
   const effectiveTitle = ruleSnapshot.effectiveTitle;
@@ -143,6 +169,8 @@ export function Hud({ controller }: HudProps) {
     : undefined;
 
   const dayText = isAr ? toArabicDigits(day) : String(day);
+  const weekdayText = formatWeekday(day, language);
+  const clockText = formatClockTime(minuteOfDay, language);
   const clampedEnergy = Math.max(0, Math.min(100, Math.round(energy)));
   const energyText = isAr ? toArabicDigits(clampedEnergy) : String(clampedEnergy);
   const energyTone =
@@ -152,11 +180,28 @@ export function Hud({ controller }: HudProps) {
         ? 'energy-mid'
         : 'energy-low';
 
+  const getSpeedLabel = (scale: TimeScale): string => {
+    if (scale === 1) return t.hud.speed1x;
+    if (scale === 2) return t.hud.speed2x;
+    if (scale === 3) return t.hud.speed3x;
+    return t.hud.pauseClock;
+  };
+
   const renderInteractablePrompt = (id: InteractableId) => {
-    const def = getInteractableById(id, furniture, timeSlot);
+    const def = getInteractableById(id, furniture, timeSlot, day, minuteOfDay);
     const i18nInteractables = t.interactables as Record<string, string | undefined>;
     let label =
-      def?.label?.[language] ??
+      (def
+        ? resolveTruthfulInteractableLabel({
+            interactable: def,
+            language,
+            portfolio: propertyPortfolio,
+            propertyCatalog,
+            day,
+            pensionPaidUntilDay,
+            invitedNpcHomeIds,
+          })
+        : undefined) ??
       i18nInteractables[id] ??
       String(id);
     let highlight = false;
@@ -169,7 +214,12 @@ export function Hud({ controller }: HudProps) {
         ? t.interactables.tram_stop_work
         : t.interactables.tram_stop;
       highlight = canGoToWork;
-    } else if (action?.type === 'open_modal' && action.modal === 'newspaper') {
+    } else if (action?.type === 'open_transit_map') {
+      highlight = canGoToWork;
+    } else if (
+      (action?.type === 'open_modal' && action.modal === 'newspaper') ||
+      (action?.type === 'venue_access' && action.fallbackModal === 'newspaper')
+    ) {
       highlight = hasUnreadPaper;
     } else if (action?.type === 'sleep_rest') {
       label = isNight
@@ -179,7 +229,12 @@ export function Hud({ controller }: HudProps) {
     }
 
     const icon = renderInteractableIcon(
-      def?.iconKey ?? (def?.kind === 'npc' ? 'message' : undefined),
+      def?.iconKey ??
+        (action?.type === 'open_transit_map'
+          ? 'tram'
+          : def?.kind === 'npc'
+            ? 'message'
+            : undefined),
       isNight
     );
 
@@ -200,17 +255,18 @@ export function Hud({ controller }: HudProps) {
 
   const locDef = getLocationDef(location);
   const canFurnish = Boolean(locDef?.canFurnish);
-  const locationLabel =
-    (t.locations as Record<string, string | undefined>)[location] ??
-    locDef?.name[language] ??
-    location;
+  const locationLabel = resolveTruthfulLocationName({
+    locationId: location,
+    language,
+    portfolio: propertyPortfolio,
+    propertyCatalog,
+  });
 
+  // Never spoil hidden romantic feelings in proactive callouts
   const proactiveKicker =
-    pendingProactivePrompt?.reason === 'crush'
-      ? t.dialogue.proactiveKickerCrush
-      : pendingProactivePrompt?.reason === 'rumor'
-        ? t.dialogue.proactiveKickerRumor
-        : t.dialogue.proactiveKickerCheckin;
+    pendingProactivePrompt?.reason === 'rumor'
+      ? t.dialogue.proactiveKickerRumor
+      : t.dialogue.proactiveKickerCheckin;
   const isProactiveApproaching =
     pendingProactivePrompt?.approachState === 'approaching';
 
@@ -236,8 +292,35 @@ export function Hud({ controller }: HudProps) {
                 ·
               </span>
               <span className="brand-meta tabular-nums">
-                {t.hud.dayLabel} {dayText} ({formatShortDate(day, language)})
+                {weekdayText} · {t.hud.dayLabel} {dayText} ({formatShortDate(day, language)})
               </span>
+              <span className="hud-clock-pill tabular-nums">
+                <Clock size={12} />
+                <span>{clockText}</span>
+              </span>
+              {isFriday && (
+                <span className="hud-holiday-badge">{t.hud.fridayHoliday}</span>
+              )}
+              <div
+                className="hud-clock-speed-group"
+                role="group"
+                aria-label={t.hud.pauseClock}
+              >
+                {TIME_SCALE_OPTIONS.map((scale) => (
+                  <button
+                    key={scale}
+                    type="button"
+                    className={`hud-speed-btn ${
+                      timeScale === scale ? 'hud-speed-btn-active' : ''
+                    }`}
+                    onClick={() => setTimeScale(scale)}
+                    aria-pressed={timeScale === scale}
+                    title={getSpeedLabel(scale)}
+                  >
+                    {scale === 0 ? <Pause size={11} /> : getSpeedLabel(scale)}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="brand-meta hud-meta-row tabular-nums">
               <span>{locationLabel}</span>
@@ -352,11 +435,7 @@ export function Hud({ controller }: HudProps) {
 
       {!worldLocked && pendingProactivePrompt && (
         <aside
-          className={`proactive-callout ${
-            pendingProactivePrompt.reason === 'crush'
-              ? 'proactive-callout-crush'
-              : ''
-          }`}
+          className="proactive-callout"
           role="status"
           aria-live="polite"
         >

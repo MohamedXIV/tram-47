@@ -1,18 +1,30 @@
 import { useEffect } from 'react';
 import strings from '../../content/i18n/strings.json';
+import { evaluateDialogueActionPermissions } from '../sim/dialogueGating';
 import {
   getInquirablePlacesForPlayer,
   knowsFact,
   resolveSpeakerDisplayName,
 } from '../sim/knowledge';
-import { CRUSH_STAGE_META, SOCIAL_TIER_META } from '../sim/social';
+import { getRelationship } from '../sim/ledgers';
+import {
+  doesNpcKnowPlayerJob,
+  doesNpcKnowPlayerResidence,
+} from '../sim/npcMemory';
+import { deriveSocialTier } from '../sim/social';
 import { useGameStore } from '../store/gameStore';
 import { CharacterPortrait } from './CharacterPortrait';
 
 export function DialogueOverlay() {
   const {
     language,
+    location,
+    activeJobId,
+    propertyPortfolio,
+    relationships,
     knowledgeLedger,
+    npcMemories,
+    invitedNpcHomeIds,
     activeDialogue,
     closeDialogue,
     continueDialogue,
@@ -20,6 +32,11 @@ export function DialogueOverlay() {
     askCurrentNpcAboutPlace,
     askCurrentNpcForRumor,
     introduceSelfToCurrentNpc,
+    shareJobWithCurrentNpc,
+    shareResidenceWithCurrentNpc,
+    askCurrentNpcAboutSchedule,
+    requestCurrentNpcHomeInvite,
+    invokeDialogueService,
   } = useGameStore();
 
   const choices = activeDialogue?.choices ?? [];
@@ -39,7 +56,8 @@ export function DialogueOverlay() {
   const t = strings[language];
   const d = t.dialogue;
   const isPasserby = Boolean(
-    activeDialogue.speakerActor && activeDialogue.speakerActor.tier === 'background'
+    activeDialogue.speakerActor &&
+      activeDialogue.speakerActor.tier === 'background'
   );
   const speakerName = isPasserby
     ? activeDialogue.speakerActor!.identity.observableDescriptor[language]
@@ -52,27 +70,69 @@ export function DialogueOverlay() {
     t.expressions[activeDialogue.expression as keyof typeof t.expressions] ??
     activeDialogue.expression;
 
-  const socialTierMeta = activeDialogue.socialTier
-    ? SOCIAL_TIER_META[activeDialogue.socialTier]
-    : null;
-  const crushMeta =
-    activeDialogue.crushStage && activeDialogue.crushStage !== 'none'
-      ? CRUSH_STAGE_META[activeDialogue.crushStage]
-      : null;
   const activityText = activeDialogue.npcActivity?.[language] ?? null;
   const isBusyBrief = activeDialogue.npcAvailability === 'busy_brief';
+  const bodyLanguageCue =
+    activeDialogue.motionDirective?.bodyLanguageCue?.[language] ?? null;
+  const availableServices = activeDialogue.availableServices ?? [];
 
   const canStepInk =
     activeDialogue.layer === 'ink' && Boolean(activeDialogue.canContinue);
+
+  // Context-inferred wayfinding: strictly excludes currentLocation & visited places
+  const inquirablePlaces = getInquirablePlacesForPlayer(knowledgeLedger, {
+    currentLocation: location,
+    activeJobId,
+  });
+
+  const socialTier =
+    activeDialogue.socialTier ??
+    deriveSocialTier(
+      getRelationship(relationships, activeDialogue.speakerId, 'player')
+    );
+
+  const knowsPlayerName = knowsFact(
+    knowledgeLedger,
+    activeDialogue.speakerId,
+    'player',
+    'name'
+  );
+  const knowsPlayerJob = doesNpcKnowPlayerJob(
+    knowledgeLedger,
+    npcMemories,
+    activeDialogue.speakerId
+  );
+  const knowsPlayerResidence = doesNpcKnowPlayerResidence(
+    knowledgeLedger,
+    npcMemories,
+    activeDialogue.speakerId
+  );
+  const alreadyInvitedToHome =
+    Boolean(activeDialogue.alreadyInvitedToHome) ||
+    Boolean(
+      activeDialogue.npcHomeLocationId &&
+        invitedNpcHomeIds.includes(activeDialogue.npcHomeLocationId)
+    );
+
+  const perms = evaluateDialogueActionPermissions({
+    socialTier,
+    isPasserby,
+    knowsPlayerName,
+    knowsPlayerJob,
+    knowsPlayerResidence,
+    hasActiveJob: Boolean(activeJobId),
+    hasPrimaryResidence: Boolean(propertyPortfolio.primaryResidenceId),
+    inquirablePlacesCount: inquirablePlaces.length,
+    hasAvailableServices: availableServices.length > 0,
+    npcHomeLocationId: activeDialogue.npcHomeLocationId,
+    alreadyInvitedToHome,
+  });
+
   const canChatMore =
-    !isPasserby &&
+    perms.canChatMore &&
     (!activeDialogue.layer ||
       activeDialogue.layer === 'pool' ||
       activeDialogue.layer === 'composed');
-  const inquirablePlaces = getInquirablePlacesForPlayer(knowledgeLedger);
-  const canIntroduceSelf =
-    !isPasserby &&
-    !knowsFact(knowledgeLedger, activeDialogue.speakerId, 'player', 'name');
 
   return (
     <div className="dialogue-backdrop" role="dialog" aria-live="polite">
@@ -82,6 +142,7 @@ export function DialogueOverlay() {
             speakerId={activeDialogue.speakerId}
             expression={activeDialogue.expression}
             archetype={activeDialogue.speakerActor?.appearance.archetype}
+            motionDirective={activeDialogue.motionDirective}
           />
           <span className="expression-pill">{expressionLabel}</span>
         </div>
@@ -92,22 +153,6 @@ export function DialogueOverlay() {
             {isPasserby && (
               <span className="dialogue-badge dialogue-badge-muted">
                 {d.passerbyBadge}
-              </span>
-            )}
-            {!isPasserby && socialTierMeta && (
-              <span
-                className="dialogue-badge"
-                title={socialTierMeta.toneGuidance[language]}
-              >
-                {socialTierMeta.label[language]}
-              </span>
-            )}
-            {!isPasserby && crushMeta && (
-              <span
-                className="dialogue-badge dialogue-badge-crush"
-                title={crushMeta.toneHint[language]}
-              >
-                {crushMeta.label[language]}
               </span>
             )}
             {activeDialogue.rumorId && (
@@ -130,6 +175,10 @@ export function DialogueOverlay() {
             </div>
           )}
 
+          {bodyLanguageCue && (
+            <p className="dialogue-body-cue">{bodyLanguageCue}</p>
+          )}
+
           <p className="dialogue-text">{activeDialogue.text[language]}</p>
 
           {hasChoices ? (
@@ -147,7 +196,32 @@ export function DialogueOverlay() {
             </div>
           ) : (
             <>
-              {inquirablePlaces.length > 0 && !canStepInk && (
+              {perms.canUseServices && !canStepInk && (
+                <div className="dialogue-services-bar">
+                  <span className="dialogue-services-label">
+                    {d.servicesHeading}
+                  </span>
+                  {availableServices.map((svc) => (
+                    <button
+                      key={svc.id}
+                      type="button"
+                      className="btn-secondary dialogue-service-btn"
+                      disabled={!svc.available}
+                      title={svc.unavailableReason?.[language]}
+                      onClick={() => invokeDialogueService(svc)}
+                    >
+                      <span>{svc.label[language]}</span>
+                      {!svc.available && svc.unavailableReason && (
+                        <span className="dialogue-service-reason">
+                          ({svc.unavailableReason[language]})
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {perms.canAskDirections && !canStepInk && (
                 <div className="dialogue-inquiry-bar">
                   <span className="dialogue-inquiry-label">
                     {t.actions.askDirectionsLabel}
@@ -176,7 +250,7 @@ export function DialogueOverlay() {
                   </button>
                 ) : (
                   <>
-                    {canIntroduceSelf && (
+                    {perms.canIntroduceSelf && (
                       <button
                         type="button"
                         className="btn-secondary"
@@ -185,13 +259,49 @@ export function DialogueOverlay() {
                         {d.introduceSelf}
                       </button>
                     )}
-                    {!isPasserby && (
+                    {perms.canShareJob && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => shareJobWithCurrentNpc()}
+                      >
+                        {d.shareJobBtn}
+                      </button>
+                    )}
+                    {perms.canShareResidence && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => shareResidenceWithCurrentNpc()}
+                      >
+                        {d.shareResidenceBtn}
+                      </button>
+                    )}
+                    {perms.canAskSchedule && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => askCurrentNpcAboutSchedule()}
+                      >
+                        {d.askScheduleBtn}
+                      </button>
+                    )}
+                    {perms.canAskRumor && (
                       <button
                         type="button"
                         className="btn-secondary"
                         onClick={() => askCurrentNpcForRumor()}
                       >
                         {d.askRumorBtn}
+                      </button>
+                    )}
+                    {perms.canRequestHomeInvite && (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => requestCurrentNpcHomeInvite()}
+                      >
+                        {d.requestHomeInviteBtn}
                       </button>
                     )}
                     {canChatMore && (

@@ -1,14 +1,23 @@
 import {
   getActiveContentRegistry,
+  getLocationDef,
   resolveLocationSpawnPosition,
 } from './contentRegistry';
+import {
+  hasAccessToInteriorLocation,
+  type PropertyPortfolioState,
+  type PropertyUnit,
+} from './propertyMarket';
 import { getNpcPresenceAtTime, getNpcsInLocation } from './schedules';
 import type {
   ActiveDialogue,
+  BilingualText,
   FurnitureItem,
   InteractableDefinition,
   InteractableId,
+  InteractableModalTarget,
   InteractionChannel,
+  Language,
   LocationId,
   NpcId,
   Point2D,
@@ -19,9 +28,6 @@ export const PROACTIVE_WALKUP_APPROACH_SPEED = 2.15;
 export const PROACTIVE_ARRIVAL_STOP_FACTOR = 0.72;
 export const DIALOGUE_EXIT_HYSTERESIS_FACTOR = 1.15;
 
-/**
- * Dynamic proxy over ContentRegistry location spawn positions for backwards compatibility.
- */
 export const SPAWN_POSITIONS: Record<LocationId, Point2D> = new Proxy(
   {} as Record<LocationId, Point2D>,
   {
@@ -54,6 +60,7 @@ export interface WorldLockInput {
   mainMenuOpen?: boolean;
   barberSalonOpen?: boolean;
   creationStudioOpen?: boolean;
+  transitMapOpen?: boolean;
 }
 
 /**
@@ -73,12 +80,196 @@ export function isWorldInputLocked(state: WorldLockInput): boolean {
       state.rankSheetOpen ||
       state.mainMenuOpen ||
       state.barberSalonOpen ||
-      state.creationStudioOpen
+      state.creationStudioOpen ||
+      state.transitMapOpen
   );
 }
 
 export function distance2D(a: Point2D, b: Point2D): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+export type VenueResolutionOutcome =
+  | { kind: 'enter_interior'; targetLocation: LocationId }
+  | { kind: 'fallback_modal'; modal: InteractableModalTarget; venueId?: LocationId }
+  | { kind: 'denied_property_access'; notice: BilingualText };
+
+/**
+ * Interior-First + Ownership-Guarded + Automatic UI Fallback Resolver:
+ * 1. If the target requires property ownership/lease, strictly verify portfolio access.
+ * 2. If a real 3D interior location exists in ContentRegistry, ALWAYS enter the interior first.
+ * 3. If NO interior exists (e.g. sidewalk kiosk/newsstand), dynamically default automatically
+ *    to opening the configured UI modal.
+ */
+export function resolveVenueInteraction(params: {
+  interiorLocation?: LocationId;
+  fallbackModal?: InteractableModalTarget;
+  venueId?: LocationId;
+  requiresPropertyAccess?: LocationId;
+  requiresPensionStay?: boolean;
+  requiresNpcHomeInvite?: LocationId;
+  lockedNotice?: BilingualText;
+  portfolio: PropertyPortfolioState;
+  propertyCatalog: readonly PropertyUnit[];
+  day?: number;
+  pensionPaidUntilDay?: number;
+  invitedNpcHomeIds?: readonly LocationId[];
+}): VenueResolutionOutcome {
+  if (
+    params.requiresPropertyAccess &&
+    !hasAccessToInteriorLocation(
+      params.portfolio,
+      params.propertyCatalog,
+      params.requiresPropertyAccess
+    )
+  ) {
+    const targetDef = getLocationDef(params.requiresPropertyAccess);
+    return {
+      kind: 'denied_property_access',
+      notice: params.lockedNotice ?? targetDef?.lockedNotice ?? {
+        ar: 'هذا المسكن خاص ولا تملكه أو تستأجره حالياً.',
+        en: 'This residence is private — you do not currently lease or own it.',
+      },
+    };
+  }
+
+  if (
+    params.requiresPensionStay &&
+    (params.pensionPaidUntilDay ?? 0) < (params.day ?? 1)
+  ) {
+    const targetDef = params.interiorLocation
+      ? getLocationDef(params.interiorLocation)
+      : undefined;
+    return {
+      kind: 'denied_property_access',
+      notice: params.lockedNotice ?? targetDef?.lockedNotice ?? {
+        ar: 'غرفة النزلاء مغلقة — تحدث مع صاحب البنسيون في صالة الاستقبال لحجز مبيت الليلة أولاً.',
+        en: 'The guest room is locked — speak with the pension proprietor at reception to book a night first.',
+      },
+    };
+  }
+
+  if (
+    params.requiresNpcHomeInvite &&
+    !(params.invitedNpcHomeIds ?? []).includes(params.requiresNpcHomeInvite)
+  ) {
+    const targetDef = getLocationDef(params.requiresNpcHomeInvite);
+    return {
+      kind: 'denied_property_access',
+      notice: params.lockedNotice ?? targetDef?.lockedNotice ?? {
+        ar: 'هذا بيت خاص — لا يصح الدخول إلا بدعوة من صاحبه.',
+        en: 'This is a private home — you may only enter upon invitation.',
+      },
+    };
+  }
+
+  if (params.interiorLocation && getLocationDef(params.interiorLocation)) {
+    return {
+      kind: 'enter_interior',
+      targetLocation: params.interiorLocation,
+    };
+  }
+
+  if (params.fallbackModal) {
+    return {
+      kind: 'fallback_modal',
+      modal: params.fallbackModal,
+      venueId: params.venueId,
+    };
+  }
+
+  return {
+    kind: 'denied_property_access',
+    notice: {
+      ar: 'هذا المكان غير مفتوح للدخول حالياً.',
+      en: 'This venue is not currently accessible.',
+    },
+  };
+}
+
+/**
+ * Truthful Ownership-Aware Location Name:
+ * NEVER displays "Your Apartment / شقتك" unless the player truly owns or leases it!
+ */
+export function resolveTruthfulLocationName(params: {
+  locationId: LocationId;
+  language: Language;
+  portfolio: PropertyPortfolioState;
+  propertyCatalog: readonly PropertyUnit[];
+}): string {
+  const def = getLocationDef(params.locationId);
+  if (!def) return params.locationId;
+
+  const hasAccess = hasAccessToInteriorLocation(
+    params.portfolio,
+    params.propertyCatalog,
+    params.locationId
+  );
+
+  if (hasAccess && def.ownedName) {
+    return def.ownedName[params.language];
+  }
+  if (!hasAccess && def.unownedName) {
+    return def.unownedName[params.language];
+  }
+  return def.name[params.language];
+}
+
+/**
+ * Truthful Ownership-Aware Interactable Prompt Label:
+ * Inspects live property tenancy, pension booking, and NPC home invitations before naming any door.
+ */
+export function resolveTruthfulInteractableLabel(params: {
+  interactable: InteractableDefinition;
+  language: Language;
+  portfolio: PropertyPortfolioState;
+  propertyCatalog: readonly PropertyUnit[];
+  day?: number;
+  pensionPaidUntilDay?: number;
+  invitedNpcHomeIds?: readonly LocationId[];
+}): string | undefined {
+  const { interactable, language, portfolio, propertyCatalog } = params;
+  const action = interactable.action;
+
+  if (action && (action.type === 'portal' || action.type === 'venue_access')) {
+    if (action.requiresPropertyAccess) {
+      const hasAccess = hasAccessToInteriorLocation(
+        portfolio,
+        propertyCatalog,
+        action.requiresPropertyAccess
+      );
+      if (hasAccess && interactable.ownedLabel) {
+        return interactable.ownedLabel[language];
+      }
+      if (!hasAccess && interactable.unownedLabel) {
+        return interactable.unownedLabel[language];
+      }
+    }
+
+    if (action.requiresPensionStay) {
+      const hasStay = (params.pensionPaidUntilDay ?? 0) >= (params.day ?? 1);
+      if (hasStay && interactable.ownedLabel) {
+        return interactable.ownedLabel[language];
+      }
+      if (!hasStay && interactable.unownedLabel) {
+        return interactable.unownedLabel[language];
+      }
+    }
+
+    if (action.requiresNpcHomeInvite) {
+      const isInvited = (params.invitedNpcHomeIds ?? []).includes(
+        action.requiresNpcHomeInvite
+      );
+      if (isInvited && interactable.ownedLabel) {
+        return interactable.ownedLabel[language];
+      }
+      if (!isInvited && interactable.unownedLabel) {
+        return interactable.unownedLabel[language];
+      }
+    }
+  }
+
+  return interactable.label?.[language];
 }
 
 export interface NpcProximityResult {
@@ -89,20 +280,22 @@ export interface NpcProximityResult {
   npcPosition: Point2D | null;
 }
 
-/**
- * Phase 8 (T-34 — Strict Spatial Proximity):
- * Canonical check for whether the player is physically within an NPC's
- * in-person interaction radius in the same scene (respecting live approaching positions).
- */
 export function isNpcWithinProximity(params: {
   npcId: NpcId;
   playerLocation: LocationId;
   playerPosition: Point2D;
   timeSlot: TimeSlot;
+  day?: number;
+  minuteOfDay?: number;
   npcPositionOverride?: Point2D;
   radiusMultiplier?: number;
 }): NpcProximityResult {
-  const placement = getNpcPresenceAtTime(params.npcId, params.timeSlot);
+  const placement = getNpcPresenceAtTime(
+    params.npcId,
+    params.timeSlot,
+    params.day ?? 1,
+    params.minuteOfDay
+  );
   if (!placement) {
     return {
       inRange: false,
@@ -134,15 +327,13 @@ export function isNpcWithinProximity(params: {
   };
 }
 
-/**
- * Phase 8 (T-34): Auto-closes an active in-person dialogue if the player
- * leaves the speaker's proximity radius (phone calls bypass spatial distance).
- */
 export function shouldAutoCloseActiveDialogue(params: {
   activeDialogue: ActiveDialogue | null;
   playerLocation: LocationId;
   playerPosition: Point2D;
   timeSlot: TimeSlot;
+  day?: number;
+  minuteOfDay?: number;
   npcPositionOverride?: Point2D;
   graceMultiplier?: number;
 }): boolean {
@@ -161,6 +352,8 @@ export function shouldAutoCloseActiveDialogue(params: {
     playerLocation: params.playerLocation,
     playerPosition: params.playerPosition,
     timeSlot: params.timeSlot,
+    day: params.day,
+    minuteOfDay: params.minuteOfDay,
     npcPositionOverride: params.npcPositionOverride ?? dlg.npcPositionOverride,
     radiusMultiplier: params.graceMultiplier ?? DIALOGUE_EXIT_HYSTERESIS_FACTOR,
   });
@@ -187,18 +380,20 @@ function resolveDynamicPosition(
 
 function isKnownNpcId(id: string): boolean {
   const registry = getActiveContentRegistry();
-  return Boolean(registry.namedActorsById[id]?.schedule);
+  const actor = registry.namedActorsById[id];
+  return Boolean(
+    actor &&
+      ((actor.weeklySchedule && actor.weeklySchedule.length > 0) ||
+        actor.schedule)
+  );
 }
 
-/**
- * Store Truth; Derive Semantics:
- * Resolves live interactables for a location purely from ContentRegistry
- * (static interactables + scheduled NPCs + furniture-linked positions).
- */
 export function getInteractablesForLocation(
   location: LocationId,
   furniture?: readonly FurnitureItem[],
-  timeSlot: TimeSlot = 'morning'
+  timeSlot: TimeSlot = 'morning',
+  day = 1,
+  minuteOfDay?: number
 ): InteractableDefinition[] {
   const registry = getActiveContentRegistry();
   const statics = registry.staticInteractables
@@ -207,7 +402,9 @@ export function getInteractablesForLocation(
 
   const npcs: InteractableDefinition[] = getNpcsInLocation(
     location,
-    timeSlot
+    timeSlot,
+    day,
+    minuteOfDay
   ).map((placement) => ({
     id: placement.npcId,
     location: placement.location,
@@ -225,10 +422,12 @@ export function getInteractablesForLocation(
 export function getInteractableById(
   id: InteractableId,
   furniture?: readonly FurnitureItem[],
-  timeSlot: TimeSlot = 'morning'
+  timeSlot: TimeSlot = 'morning',
+  day = 1,
+  minuteOfDay?: number
 ): InteractableDefinition | undefined {
   if (isKnownNpcId(id)) {
-    const placement = getNpcPresenceAtTime(id as NpcId, timeSlot);
+    const placement = getNpcPresenceAtTime(id as NpcId, timeSlot, day, minuteOfDay);
     if (!placement) return undefined;
     return {
       id,
@@ -258,9 +457,17 @@ export function findNearestInteractable(
   location: LocationId,
   playerPosition: Point2D,
   furniture?: readonly FurnitureItem[],
-  timeSlot: TimeSlot = 'morning'
+  timeSlot: TimeSlot = 'morning',
+  day = 1,
+  minuteOfDay?: number
 ): InteractableDefinition | null {
-  const candidates = getInteractablesForLocation(location, furniture, timeSlot);
+  const candidates = getInteractablesForLocation(
+    location,
+    furniture,
+    timeSlot,
+    day,
+    minuteOfDay
+  );
   let nearest: InteractableDefinition | null = null;
   let nearestDist = Number.POSITIVE_INFINITY;
 
@@ -292,6 +499,8 @@ export interface EvaluateInteractionGateParams {
   playerLocation: LocationId;
   playerPosition: Point2D;
   timeSlot?: TimeSlot;
+  day?: number;
+  minuteOfDay?: number;
   channel?: InteractionChannel;
   locked: boolean;
   allowActiveDialogueContinuation?: boolean;
@@ -306,7 +515,9 @@ export function evaluateInteractionGate(
   const interactable = getInteractableById(
     params.interactableId,
     params.furniture,
-    slot
+    slot,
+    params.day ?? 1,
+    params.minuteOfDay
   );
 
   if (!interactable) {

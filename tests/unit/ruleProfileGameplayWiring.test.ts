@@ -137,11 +137,11 @@ describe('T-24: Live Simulation Wiring of playerRuleProfile (Office, Property, S
     expect(useGameStore.getState().playerRuleProfile.annualSalary).toBeGreaterThanOrEqual(1200);
   });
 
-  it('persists and restores playerName & playerRuleProfile cleanly under Save Schema v3', () => {
+  it('persists and restores playerName & playerRuleProfile cleanly under Save Schema v6', () => {
     const persisted = extractSimulationState(useGameStore.getState());
     const snap = buildSaveSnapshot(persisted);
     expect(snap.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
-    expect(snap.schemaVersion).toBe(3);
+    expect(snap.schemaVersion).toBe(6);
 
     const parsed = parseSaveSnapshot(snap);
     expect(parsed).not.toBeNull();
@@ -150,7 +150,10 @@ describe('T-24: Live Simulation Wiring of playerRuleProfile (Office, Property, S
     );
     expect(parsed?.state.playerRuleProfile?.grantedRoyalTitleId).toBe('bey_2nd');
 
-    // Legacy v2 snapshot is rejected cleanly per D-16
+    // Legacy v5, v4, v3, and v2 snapshots are rejected cleanly per D-16
+    expect(parseSaveSnapshot({ ...snap, schemaVersion: 5 })).toBeNull();
+    expect(parseSaveSnapshot({ ...snap, schemaVersion: 4 })).toBeNull();
+    expect(parseSaveSnapshot({ ...snap, schemaVersion: 3 })).toBeNull();
     expect(parseSaveSnapshot({ ...snap, schemaVersion: 2 })).toBeNull();
   });
 });

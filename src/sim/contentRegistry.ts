@@ -24,6 +24,12 @@ import {
   RumorCatalogSchema,
   type RumorCatalog,
 } from './rumors';
+import {
+  DEFAULT_TRANSIT_NETWORK,
+  TransitLineSchema,
+  TransitStopSchema,
+  type TransitNetworkCatalog,
+} from './transitNetwork';
 import type {
   BilingualText,
   InteractableDefinition,
@@ -57,6 +63,76 @@ const ScheduleEntrySchema = z.object({
   position: Point2DSchema,
   interactionRadius: z.number().positive(),
   activity: z.string().min(1),
+});
+
+const WeeklyScheduleBlockSchema = z.object({
+  startMinute: z.number().int().min(0).max(1439),
+  endMinute: z.number().int().min(0).max(1440),
+  days: z
+    .array(
+      z.enum([
+        'all',
+        'workday',
+        'friday',
+        'sun',
+        'mon',
+        'tue',
+        'wed',
+        'thu',
+        'fri',
+        'sat',
+      ])
+    )
+    .min(1),
+  location: z.string().min(1),
+  position: Point2DSchema,
+  patrolMinX: z.number().optional(),
+  patrolMaxX: z.number().optional(),
+  interactionRadius: z.number().positive(),
+  activity: z.string().min(1),
+  goalLabel: BilingualTextSchema,
+  isOnDuty: z.boolean().optional().default(false),
+  availability: z.enum(['free', 'busy', 'unavailable']).optional().default('free'),
+});
+
+const NpcServiceOfferingSchema = z.object({
+  kind: z.enum([
+    'barber',
+    'tailor',
+    'furnishings',
+    'shopfront',
+    'office_shift',
+    'newspaper',
+    'pension_lodging',
+    'landlord_lease',
+  ]),
+  venueLocationId: z.string().min(1),
+  modalTarget: z
+    .enum([
+      'newspaper',
+      'shop',
+      'shopfront',
+      'barber_salon',
+      'transit_map',
+      'office',
+    ])
+    .optional(),
+  jobId: z.string().min(1).optional(),
+  propertyId: z.string().min(1).optional(),
+  pricePiasters: z.number().int().min(0).optional(),
+  label: BilingualTextSchema,
+  openMinute: z.number().int().min(0).max(1439),
+  closeMinute: z.number().int().min(1).max(1440),
+  closedOnFriday: z.boolean().optional().default(false),
+});
+
+const ImpressionWeightsSchema = z.object({
+  education: z.number().min(0).max(1),
+  rankAndTitle: z.number().min(0).max(1),
+  eloquenceAndTact: z.number().min(0).max(1),
+  groomingAndAttire: z.number().min(0).max(1),
+  wealthAndStanding: z.number().min(0).max(1),
+  etiquetteAndHistory: z.number().min(0).max(1),
 });
 
 const ModularAppearanceSchema = z.object({
@@ -105,6 +181,12 @@ const ActorComponentsSchema = z.object({
         'conductor',
         'broker',
         'neighbor_elder',
+        'merchant',
+        'barber',
+        'tailor',
+        'clerk',
+        'pension_keeper',
+        'landlord',
       ]),
     })
     .optional(),
@@ -116,6 +198,12 @@ export const NamedActorRecordSchema = z.object({
   formalName: BilingualTextSchema.optional(),
   dialogueVoice: z.string().min(1).optional().default('default_cairo'),
   romanceEligible: z.boolean().optional().default(false),
+  portraitRigId: z.string().min(1).optional(),
+  homeLocationId: z.string().min(1).optional(),
+  workplaceLocationId: z.string().min(1).optional(),
+  impressionWeights: ImpressionWeightsSchema.optional(),
+  serviceOfferings: z.array(NpcServiceOfferingSchema).optional().default([]),
+  weeklySchedule: z.array(WeeklyScheduleBlockSchema).optional().default([]),
   introSelfFlags: z.array(z.string().min(1)).optional().default([]),
   appearance: ModularAppearanceSchema,
   identity: ActorIdentitySchema,
@@ -150,11 +238,32 @@ export const CastCatalogSchema = z.object({
   backgroundTemplates: z.array(BackgroundTemplateSchema),
 });
 
+const ModalTargetEnum = z.enum([
+  'newspaper',
+  'shop',
+  'shopfront',
+  'barber_salon',
+  'transit_map',
+  'office',
+]);
+
 const InteractableActionSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('portal'),
     targetLocation: z.string().min(1),
     requiresPropertyAccess: z.string().min(1).optional(),
+    requiresPensionStay: z.boolean().optional(),
+    requiresNpcHomeInvite: z.string().min(1).optional(),
+    lockedNotice: BilingualTextSchema.optional(),
+  }),
+  z.object({
+    type: z.literal('venue_access'),
+    interiorLocation: z.string().min(1).optional(),
+    fallbackModal: ModalTargetEnum.optional(),
+    venueId: z.string().min(1).optional(),
+    requiresPropertyAccess: z.string().min(1).optional(),
+    requiresPensionStay: z.boolean().optional(),
+    requiresNpcHomeInvite: z.string().min(1).optional(),
     lockedNotice: BilingualTextSchema.optional(),
   }),
   z.object({
@@ -163,8 +272,12 @@ const InteractableActionSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('open_modal'),
-    modal: z.enum(['newspaper', 'shop', 'shopfront', 'barber_salon']),
+    modal: ModalTargetEnum,
     venueId: z.string().min(1).optional(),
+  }),
+  z.object({
+    type: z.literal('open_transit_map'),
+    stopId: z.string().min(1),
   }),
   z.object({
     type: z.literal('transit_work'),
@@ -175,9 +288,25 @@ const InteractableActionSchema = z.discriminatedUnion('type', [
 ]);
 
 export const VenueInteriorProfileSchema = z.object({
-  kind: z.enum(['barber', 'tailor']),
-  hostName: BilingualTextSchema,
-  hostVariant: z.enum(['bawab', 'abdo', 'player', 'amina', 'nadia', 'umm_ibrahim']),
+  kind: z.enum([
+    'barber',
+    'tailor',
+    'furnishings',
+    'shopfront',
+    'ahwa',
+    'office_archives',
+    'office_accounts',
+    'office_press',
+    'pension_lobby',
+    'pension_room',
+    'npc_home',
+  ]),
+  hostName: BilingualTextSchema.optional(),
+  hostVariant: z
+    .enum(['bawab', 'abdo', 'player', 'amina', 'nadia', 'umm_ibrahim'])
+    .optional(),
+  staffNpcIds: z.array(z.string().min(1)).optional().default([]),
+  jobId: z.string().min(1).optional(),
   wallTone: z.string().min(1).optional(),
   accentTone: z.string().min(1).optional(),
 });
@@ -185,8 +314,26 @@ export const VenueInteriorProfileSchema = z.object({
 export const LocationDefinitionSchema = z.object({
   id: z.string().min(1),
   name: BilingualTextSchema,
+  unownedName: BilingualTextSchema.optional(),
+  ownedName: BilingualTextSchema.optional(),
+  districtId: z.string().min(1).optional(),
+  sceneArchetype: z
+    .enum([
+      'exterior_hara',
+      'exterior_street',
+      'exterior_villa',
+      'exterior_downtown',
+      'staircase_sectional',
+      'residence_hara',
+      'residence_apartment',
+      'residence_villa',
+      'venue_interior',
+    ])
+    .optional(),
   isExterior: z.boolean(),
   canFurnish: z.boolean().optional().default(false),
+  interiorLocationId: z.string().min(1).optional(),
+  exitLocationId: z.string().min(1).optional(),
   onVisitFlag: z.string().min(1).optional(),
   spawnPosition: Point2DSchema,
   returnPositions: z.record(z.string(), Point2DSchema).optional().default({}),
@@ -204,6 +351,8 @@ export const InteractableDefinitionSchema = z.object({
   action: InteractableActionSchema.optional(),
   iconKey: z.string().min(1).optional(),
   label: BilingualTextSchema.optional(),
+  ownedLabel: BilingualTextSchema.optional(),
+  unownedLabel: BilingualTextSchema.optional(),
   dynamicPositionFurnitureId: z.string().min(1).optional(),
 });
 
@@ -288,6 +437,10 @@ export interface ContentModPatch {
   jobOfficePlaces?: Record<string, string>;
   goalRotations?: Record<string, LifeMatrixGoalTemplate[]>;
   offscreenBeats?: OffscreenBeatDef[];
+  transitPatch?: {
+    stops?: z.input<typeof TransitStopSchema>[];
+    lines?: z.input<typeof TransitLineSchema>[];
+  };
   composerPatch?: {
     openings?: z.input<typeof OpeningClauseSchema>[];
     cores?: z.input<typeof CoreClauseSchema>[];
@@ -317,6 +470,7 @@ export interface ContentRegistry {
   offscreenBeats: OffscreenBeatDef[];
   composerCatalog: ComposerCatalog;
   rumorCatalog: RumorCatalog;
+  transitNetwork: TransitNetworkCatalog;
   appliedModIds: string[];
 }
 
@@ -390,6 +544,14 @@ export function buildContentRegistry(
     ambientRumors: [...baseRumors.ambientRumors],
     eventTemplates: { ...baseRumors.eventTemplates },
   };
+  let transitNetwork: TransitNetworkCatalog = {
+    ...DEFAULT_TRANSIT_NETWORK,
+    stops: DEFAULT_TRANSIT_NETWORK.stops.map((s) => ({ ...s })),
+    lines: DEFAULT_TRANSIT_NETWORK.lines.map((l) => ({
+      ...l,
+      segments: l.segments.map((seg) => ({ ...seg })),
+    })),
+  };
   const dialoguePoolsByNpcId: Record<string, DialoguePool> =
     buildBaseDialoguePools();
   const appliedModIds: string[] = [];
@@ -449,6 +611,26 @@ export function buildContentRegistry(
         OffscreenBeatDefSchema.parse(b)
       );
       offscreenBeats = [...offscreenBeats, ...parsed];
+    }
+    if (patch.transitPatch) {
+      if (patch.transitPatch.stops?.length) {
+        const parsed = patch.transitPatch.stops.map((s) =>
+          TransitStopSchema.parse(s)
+        );
+        transitNetwork = {
+          ...transitNetwork,
+          stops: mergeById(transitNetwork.stops, parsed),
+        };
+      }
+      if (patch.transitPatch.lines?.length) {
+        const parsed = patch.transitPatch.lines.map((l) =>
+          TransitLineSchema.parse(l)
+        );
+        transitNetwork = {
+          ...transitNetwork,
+          lines: mergeById(transitNetwork.lines, parsed),
+        };
+      }
     }
     if (patch.composerPatch) {
       if (patch.composerPatch.openings?.length) {
@@ -520,7 +702,9 @@ export function buildContentRegistry(
   const scheduledNpcIds: string[] = [];
   for (const actor of namedActors) {
     namedActorsById[actor.id] = actor;
-    if (actor.schedule && Object.keys(actor.schedule).length > 0) {
+    const hasWeekly = Boolean(actor.weeklySchedule && actor.weeklySchedule.length > 0);
+    const hasLegacy = Boolean(actor.schedule && Object.keys(actor.schedule).length > 0);
+    if (hasWeekly || hasLegacy) {
       scheduledNpcIds.push(actor.id);
     }
   }
@@ -559,6 +743,7 @@ export function buildContentRegistry(
     offscreenBeats,
     composerCatalog,
     rumorCatalog,
+    transitNetwork,
     appliedModIds,
   };
 }
@@ -583,6 +768,10 @@ export function resetContentRegistry(): ContentRegistry {
 
 export function getLocationDef(locationId: string): LocationDefinition | undefined {
   return activeContentRegistry.locationsById[locationId];
+}
+
+export function getActiveTransitNetwork(): TransitNetworkCatalog {
+  return activeContentRegistry.transitNetwork;
 }
 
 export function resolveLocationSpawnPosition(

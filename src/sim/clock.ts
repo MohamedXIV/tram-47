@@ -1,9 +1,24 @@
-import { TIME_SLOTS, type Language, type TimeSlot } from './types';
+import {
+  TIME_SLOTS,
+  WEEKDAY_IDS,
+  type Language,
+  type TimeScale,
+  type TimeSlot,
+  type WeekdayId,
+} from './types';
 
 // Day 1 begins on Sunday, October 19, 1947 in Royal-era Cairo.
 const START_YEAR = 1947;
 const START_MONTH_INDEX = 9; // October (0-indexed)
 const START_DAY_OF_MONTH = 19;
+
+export const MINUTES_PER_DAY = 1440;
+/** Default Day-1 start time: 07:30 AM (450 minutes from midnight) */
+export const DEFAULT_START_MINUTE = 450;
+/** Base real-time scale: 1 real second = 1 in-game minute at 1x */
+export const BASE_MINUTES_PER_REAL_SECOND = 1;
+
+export const TIME_SCALE_OPTIONS: readonly TimeScale[] = [0, 1, 2, 3] as const;
 
 const AR_WEEKDAYS = [
   'الأحد',
@@ -68,6 +83,82 @@ export function getCairoDateForDay(day: number): Date {
   return date;
 }
 
+export function getWeekdayIdForDay(day: number): WeekdayId {
+  const date = getCairoDateForDay(day);
+  return WEEKDAY_IDS[date.getUTCDay()] ?? 'sun';
+}
+
+export function isFridayHoliday(day: number): boolean {
+  return getWeekdayIdForDay(day) === 'fri';
+}
+
+export function formatWeekday(day: number, language: Language): string {
+  const idx = getCairoDateForDay(day).getUTCDay();
+  return language === 'ar' ? AR_WEEKDAYS[idx] : EN_WEEKDAYS[idx];
+}
+
+export function normalizeMinuteOfDay(minuteOfDay: number): number {
+  const mod = minuteOfDay % MINUTES_PER_DAY;
+  return mod < 0 ? mod + MINUTES_PER_DAY : mod;
+}
+
+/**
+ * Deterministic derivation of cinematic lighting / narrative phase from real clock minutes:
+ * - 05:00–07:59 (300..479): morning
+ * - 08:00–09:59 (480..599): commute
+ * - 10:00–16:59 (600..1019): work
+ * - 17:00–20:59 (1020..1259): evening
+ * - 21:00–04:59 (1260..1439, 0..299): night
+ */
+export function deriveTimeSlotFromMinute(minuteOfDay: number): TimeSlot {
+  const m = Math.floor(normalizeMinuteOfDay(minuteOfDay));
+  if (m >= 300 && m < 480) return 'morning';
+  if (m >= 480 && m < 600) return 'commute';
+  if (m >= 600 && m < 1020) return 'work';
+  if (m >= 1020 && m < 1260) return 'evening';
+  return 'night';
+}
+
+export function getDefaultMinuteForTimeSlot(slot: TimeSlot): number {
+  switch (slot) {
+    case 'morning':
+      return 450; // 07:30
+    case 'commute':
+      return 510; // 08:30
+    case 'work':
+      return 660; // 11:00
+    case 'evening':
+      return 1080; // 18:00
+    case 'night':
+      return 1320; // 22:00
+  }
+}
+
+export function formatClockTime(minuteOfDay: number, language: Language): string {
+  const totalMinutes = Math.floor(normalizeMinuteOfDay(minuteOfDay));
+  const hours24 = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  const isPm = hours24 >= 12;
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  const hh = String(hours12).padStart(2, '0');
+  const mm = String(mins).padStart(2, '0');
+
+  if (language === 'ar') {
+    const period = isPm ? 'م' : 'ص';
+    return `${toArabicDigits(`${hh}:${mm}`)} ${period}`;
+  }
+  const period = isPm ? 'PM' : 'AM';
+  return `${hh}:${mm} ${period}`;
+}
+
+export function formatDurationMinutes(minutes: number, language: Language): string {
+  const safe = Math.max(1, Math.round(minutes));
+  if (language === 'ar') {
+    return `${toArabicDigits(safe)} د`;
+  }
+  return `${safe} min`;
+}
+
 export function formatCairoDate(day: number, language: Language): string {
   const date = getCairoDateForDay(day);
   const weekday = date.getUTCDay();
@@ -106,6 +197,87 @@ export function formatIssueNumber(day: number, language: Language): string {
   return language === 'ar' ? toArabicDigits(baseIssue) : String(baseIssue);
 }
 
+/**
+ * Decoupled real-time clock math:
+ * renderDtSeconds drives Babylon.js movement & portrait animation at a constant 1x pace,
+ * while simMinutesDelta = renderDtSeconds * timeScale drives ONLY the in-game clock & NPC life.
+ */
+export function computeSimMinutesDelta(
+  renderDtSeconds: number,
+  timeScale: TimeScale
+): number {
+  if (timeScale <= 0 || renderDtSeconds <= 0) return 0;
+  return renderDtSeconds * BASE_MINUTES_PER_REAL_SECOND * timeScale;
+}
+
+export interface StepClockMinutesInput {
+  day: number;
+  minuteOfDay: number;
+  deltaMinutes: number;
+  energy: number;
+  nextRentDay: number;
+  rentOverdue: boolean;
+  flags: string[];
+  passiveEnergyDrain?: boolean;
+}
+
+export interface StepClockMinutesResult {
+  day: number;
+  minuteOfDay: number;
+  timeSlot: TimeSlot;
+  weekday: WeekdayId;
+  energy: number;
+  rentOverdue: boolean;
+  flags: string[];
+  advancedDay: boolean;
+  crossedTimeSlot: boolean;
+  triggeredRentDue: boolean;
+}
+
+export function stepClockMinutes(
+  input: StepClockMinutesInput
+): StepClockMinutesResult {
+  const prevSlot = deriveTimeSlotFromMinute(input.minuteOfDay);
+  const rawMinutes = input.minuteOfDay + Math.max(0, input.deltaMinutes);
+  const daysAdded = Math.floor(rawMinutes / MINUTES_PER_DAY);
+  const nextMinute = normalizeMinuteOfDay(rawMinutes);
+  const nextDay = input.day + daysAdded;
+  const nextSlot = deriveTimeSlotFromMinute(nextMinute);
+  const advancedDay = daysAdded > 0;
+  const crossedTimeSlot = nextSlot !== prevSlot || advancedDay;
+
+  let rentOverdue = input.rentOverdue;
+  let triggeredRentDue = false;
+  const nextFlags = [...input.flags];
+  let nextEnergy = input.energy;
+
+  if (input.passiveEnergyDrain && input.deltaMinutes > 0) {
+    // Gentle fatigue: ~1.5 energy per simulated hour (~24 energy across a 16-hour day)
+    nextEnergy = Math.max(10, nextEnergy - (input.deltaMinutes / 60) * 1.5);
+  }
+
+  if (advancedDay && nextDay >= input.nextRentDay && !rentOverdue) {
+    rentOverdue = true;
+    triggeredRentDue = true;
+    if (!nextFlags.includes('rent_due')) {
+      nextFlags.push('rent_due');
+    }
+  }
+
+  return {
+    day: nextDay,
+    minuteOfDay: nextMinute,
+    timeSlot: nextSlot,
+    weekday: getWeekdayIdForDay(nextDay),
+    energy: nextEnergy,
+    rentOverdue,
+    flags: nextFlags,
+    advancedDay,
+    crossedTimeSlot,
+    triggeredRentDue,
+  };
+}
+
 export interface AdvanceTimeInput {
   day: number;
   timeSlot: TimeSlot;
@@ -121,6 +293,7 @@ export interface AdvanceTimeInput {
 
 export interface AdvanceTimeResult {
   day: number;
+  minuteOfDay: number;
   timeSlot: TimeSlot;
   energy: number;
   piasters: number;
@@ -148,7 +321,7 @@ export function advanceTimeSlot(input: AdvanceTimeInput): AdvanceTimeResult {
   let nextDay = input.day;
   let nextEnergy = input.energy;
   let nextPiasters = input.piasters;
-  let nextFlags = [...input.flags];
+  const nextFlags = [...input.flags];
   let rentOverdue = input.rentOverdue;
   let completedWorkPreview = false;
   let triggeredRentDue = false;
@@ -164,7 +337,6 @@ export function advanceTimeSlot(input: AdvanceTimeInput): AdvanceTimeResult {
       }
     }
   } else {
-    // Moving past the Work slot while employed logs a gentle shift preview and pays daily wage.
     if (input.timeSlot === 'work' && input.activeJobId) {
       completedWorkPreview = true;
       const wage = input.jobDailyWagePiasters ?? 0;
@@ -179,6 +351,7 @@ export function advanceTimeSlot(input: AdvanceTimeInput): AdvanceTimeResult {
 
   return {
     day: nextDay,
+    minuteOfDay: getDefaultMinuteForTimeSlot(nextSlot),
     timeSlot: nextSlot,
     energy: nextEnergy,
     piasters: nextPiasters,

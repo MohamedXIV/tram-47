@@ -2,7 +2,12 @@ import { Engine } from '@babylonjs/core';
 import { cairoSoundscape } from '../audio/soundscape';
 import { getLocationDef } from '../sim/contentRegistry';
 import { isWorldInputLocked } from '../sim/interactions';
-import type { LocationId, TimeSlot, VisualMode } from '../sim/types';
+import type {
+  LocationId,
+  SceneArchetype,
+  TimeSlot,
+  VisualMode,
+} from '../sim/types';
 import { useGameStore } from '../store/gameStore';
 import { createApartmentScene } from './scenes/apartmentScene';
 import { createHaraAlleyScene } from './scenes/haraAlleyScene';
@@ -32,6 +37,10 @@ export class WorldController {
     this.mountLocation(initial.location, initial.visualMode, initial.timeSlot);
 
     this.engine.runRenderLoop(() => {
+      // Decoupled simulation clock tick: passes real renderDtSeconds so 1x/2x/3x speed
+      // scales ONLY simulation minutes, never Babylon.js movement or character animations!
+      const renderDtSeconds = Math.min(this.engine.getDeltaTime() / 1000, 0.1);
+      useGameStore.getState().tickRealTimeClock(renderDtSeconds);
       this.activeScene?.scene.render();
     });
 
@@ -49,11 +58,27 @@ export class WorldController {
       if (state.day !== prev.day) {
         this.activeScene?.setDay?.(state.day);
       }
+      if (
+        Math.floor(state.minuteOfDay) !== Math.floor(prev.minuteOfDay) ||
+        state.day !== prev.day ||
+        state.timeSlot !== prev.timeSlot
+      ) {
+        this.activeScene?.setClock?.(
+          state.day,
+          state.minuteOfDay,
+          state.timeSlot
+        );
+      }
       if (state.timeSlot !== prev.timeSlot) {
         this.activeScene?.setTimeSlot(state.timeSlot);
         cairoSoundscape.updateAmbience(state.location, state.timeSlot);
       }
       if (state.creationStudioPack !== prev.creationStudioPack) {
+        this.activeScene?.setClock?.(
+          state.day,
+          state.minuteOfDay,
+          state.timeSlot
+        );
         this.activeScene?.setTimeSlot(state.timeSlot);
       }
       if (
@@ -89,6 +114,8 @@ export class WorldController {
     const initialPos = storeSnap.playerPosition;
     const sharedCallbacks = {
       initialDay: storeSnap.day,
+      initialMinuteOfDay: storeSnap.minuteOfDay,
+      getNpcRuntimeStates: () => useGameStore.getState().npcRuntimeStates,
       onInteract: (
         id: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[0],
         pos: Parameters<ReturnType<typeof useGameStore.getState>['interactWith']>[1]
@@ -125,86 +152,100 @@ export class WorldController {
     };
 
     const locDef = getLocationDef(location);
+    const archetype: SceneArchetype = locDef?.venueProfile
+      ? 'venue_interior'
+      : (locDef?.sceneArchetype ?? 'residence_apartment');
 
-    if (locDef?.venueProfile) {
-      this.activeScene = createVenueInteriorScene(
-        this.engine,
-        location,
-        mono,
-        timeSlot,
-        initialPos,
-        sharedCallbacks
-      );
-    } else if (location === 'hara_alley') {
-      this.activeScene = createHaraAlleyScene(
-        this.engine,
-        mono,
-        timeSlot,
-        initialPos,
-        sharedCallbacks
-      );
-    } else if (location === 'hara_room') {
-      this.activeScene = createHaraRoomScene(
-        this.engine,
-        mono,
-        timeSlot,
-        initialPos,
-        sharedCallbacks
-      );
-    } else if (location === 'street') {
-      this.activeScene = createStreetScene(
-        this.engine,
-        mono,
-        timeSlot,
-        initialPos,
-        sharedCallbacks
-      );
-    } else if (location === 'staircase') {
-      this.activeScene = createStaircaseScene(
-        this.engine,
-        mono,
-        timeSlot,
-        initialPos,
-        sharedCallbacks
-      );
-    } else if (location === 'villa_garden') {
-      this.activeScene = createVillaGardenScene(
-        this.engine,
-        mono,
-        timeSlot,
-        initialPos,
-        sharedCallbacks
-      );
-    } else if (location === 'villa_salon') {
-      this.activeScene = createVillaSalonScene(
-        this.engine,
-        mono,
-        timeSlot,
-        initialPos,
-        sharedCallbacks
-      );
-    } else {
-      this.activeScene = createApartmentScene(
-        this.engine,
-        mono,
-        timeSlot,
-        initialPos,
-        {
-          ...sharedCallbacks,
-          getFurnishState: () => {
-            const s = useGameStore.getState();
-            return {
-              furnishMode: s.furnishMode,
-              selectedFurnitureId: s.selectedFurnitureId,
-              furniture: s.furniture,
-            };
-          },
-          onSelectFurniture: (id) => useGameStore.getState().selectFurniture(id),
-          onMoveFurniture: (id, x, z) =>
-            useGameStore.getState().moveFurniture(id, x, z),
-        }
-      );
-    }
+    const builders: Record<SceneArchetype, () => ManagedScene> = {
+      venue_interior: () =>
+        createVenueInteriorScene(
+          this.engine,
+          location,
+          mono,
+          timeSlot,
+          initialPos,
+          sharedCallbacks
+        ),
+      exterior_hara: () =>
+        createHaraAlleyScene(
+          this.engine,
+          mono,
+          timeSlot,
+          initialPos,
+          sharedCallbacks
+        ),
+      residence_hara: () =>
+        createHaraRoomScene(
+          this.engine,
+          mono,
+          timeSlot,
+          initialPos,
+          sharedCallbacks
+        ),
+      exterior_street: () =>
+        createStreetScene(
+          this.engine,
+          mono,
+          timeSlot,
+          initialPos,
+          sharedCallbacks
+        ),
+      exterior_downtown: () =>
+        createStreetScene(
+          this.engine,
+          mono,
+          timeSlot,
+          initialPos,
+          sharedCallbacks
+        ),
+      staircase_sectional: () =>
+        createStaircaseScene(
+          this.engine,
+          mono,
+          timeSlot,
+          initialPos,
+          sharedCallbacks
+        ),
+      exterior_villa: () =>
+        createVillaGardenScene(
+          this.engine,
+          mono,
+          timeSlot,
+          initialPos,
+          sharedCallbacks
+        ),
+      residence_villa: () =>
+        createVillaSalonScene(
+          this.engine,
+          mono,
+          timeSlot,
+          initialPos,
+          sharedCallbacks
+        ),
+      residence_apartment: () =>
+        createApartmentScene(
+          this.engine,
+          mono,
+          timeSlot,
+          initialPos,
+          {
+            ...sharedCallbacks,
+            getFurnishState: () => {
+              const s = useGameStore.getState();
+              return {
+                furnishMode: s.furnishMode,
+                selectedFurnitureId: s.selectedFurnitureId,
+                furniture: s.furniture,
+              };
+            },
+            onSelectFurniture: (id) => useGameStore.getState().selectFurniture(id),
+            onMoveFurniture: (id, x, z) =>
+              useGameStore.getState().moveFurniture(id, x, z),
+          }
+        ),
+    };
+
+    this.activeScene = (builders[archetype] ?? builders.residence_apartment)();
   }
 
   public setMobileDirection(dir: number) {

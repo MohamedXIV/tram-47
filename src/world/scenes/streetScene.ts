@@ -19,7 +19,13 @@ import {
 } from '../../sim/interactions';
 import type { ActorEntity } from '../../sim/cast';
 import type { ProactivePrompt } from '../../sim/proactiveInitiation';
-import type { InteractableId, NpcId, Point2D, TimeSlot } from '../../sim/types';
+import type {
+  InteractableId,
+  NpcId,
+  NpcLiveRuntimeState,
+  Point2D,
+  TimeSlot,
+} from '../../sim/types';
 import { attachStreetDioramaAccents } from '../dioramaAccents';
 import { STREET_LIGHTING } from '../lightingProfiles';
 import {
@@ -47,7 +53,9 @@ export interface StreetSceneCallbacks {
   onNearbyPasserbyChange?: (actor: ActorEntity | null, position: Point2D) => void;
   getPendingProactivePrompt?: () => ProactivePrompt | null;
   onProactiveArrived?: (npcId: NpcId, position: Point2D) => void;
+  getNpcRuntimeStates?: () => Record<NpcId, NpcLiveRuntimeState>;
   initialDay?: number;
+  initialMinuteOfDay?: number;
   isOverlayOpen: () => boolean;
 }
 
@@ -56,6 +64,7 @@ export interface ManagedScene {
   setVisualMode: (monochrome: boolean) => void;
   setTimeSlot: (slot: TimeSlot) => void;
   setDay?: (day: number) => void;
+  setClock?: (day: number, minuteOfDay: number, slot: TimeSlot) => void;
   setInputDirection: (dir: number) => void;
   triggerInteract: () => void;
   dispose: () => void;
@@ -71,7 +80,6 @@ function resolveStreetInteractableFromMesh(meshName: string): InteractableId | n
   if (meshName === 'buildingDoor') return 'building_door';
   if (meshName.startsWith('street_barber_door')) return 'street_barber_door';
   if (meshName.startsWith('street_tailor_door')) return 'street_tailor_door';
-  if (meshName.startsWith('street_to_hara_gate')) return 'street_to_hara_gate';
   if (meshName.startsWith('tram_stop')) return 'tram_stop';
   if (meshName.startsWith('newspaper_stand')) return 'newspaper_stand';
   if (meshName.startsWith('neighborhood_shopfront')) return 'neighborhood_shopfront';
@@ -94,6 +102,7 @@ export function createStreetScene(
 ): ManagedScene {
   let targetSlot: TimeSlot = initialTimeSlot;
   let targetDay: number = callbacks.initialDay ?? 1;
+  let targetMinute: number = callbacks.initialMinuteOfDay ?? 450;
   const startProfile = STREET_LIGHTING[initialTimeSlot];
 
   const scene = new Scene(engine);
@@ -226,16 +235,7 @@ export function createStreetScene(
   tramWin.parent = tramBody;
   tramWin.material = windowGlowMat;
 
-  // Side-Alley Portal Archway back to Hara Sha'biya (x = -8.2)
-  const haraArch = MeshBuilder.CreateBox(
-    'street_to_hara_gate',
-    { width: 1.4, height: 2.8, depth: 0.4 },
-    scene
-  );
-  haraArch.position = new Vector3(-8.2, 1.4, 1.9);
-  haraArch.material = stoneMat;
-
-  // Diegetic Landmark 1: Tram 47 Stop Sign & Wooden Bench (x = -6.2)
+  // Diegetic Landmark 1: Tram 47 Stop Sign & Wooden Bench (x = -6.2, opens 1947 Transit Map)
   const tramStopDef = getInteractableById('tram_stop')!;
   const tramStopX = tramStopDef.position.x;
 
@@ -537,14 +537,30 @@ export function createStreetScene(
   );
 
   // Schedule-driven Street Cast (100% Data-Driven from ContentRegistry)
-  const npcSpawner = createSceneNpcSpawner(scene, 'street', initialTimeSlot);
+  const npcSpawner = createSceneNpcSpawner(
+    scene,
+    'street',
+    initialTimeSlot,
+    targetDay,
+    targetMinute
+  );
 
   const passerbyManager = createPasserbyManager(
     scene,
     'street',
     { minX: STREET_MIN_X + 1.0, maxX: STREET_MAX_X - 1.2, z: 1.15 },
     targetDay,
-    initialTimeSlot
+    initialTimeSlot,
+    [
+      { id: 'street_west_edge', x: STREET_MIN_X - 0.3, kind: 'edge' },
+      { id: 'tram_stop', x: -5.6, kind: 'transit' },
+      { id: 'building_door', x: -1.5, kind: 'door' },
+      { id: 'street_salon_door', x: 1.0, kind: 'door' },
+      { id: 'street_tailor_door', x: 4.85, kind: 'door' },
+      { id: 'furnishings_shop', x: 6.4, kind: 'door' },
+      { id: 'shopfront_door', x: 9.45, kind: 'door' },
+      { id: 'street_east_edge', x: STREET_MAX_X + 0.3, kind: 'edge' },
+    ]
   );
 
   let keyboardDir = 0;
@@ -578,7 +594,14 @@ export function createStreetScene(
   function triggerInteract() {
     if (callbacks.isOverlayOpen()) return;
     const pos = getPlayerPos();
-    const nearest = findNearestInteractable('street', pos, undefined, targetSlot);
+    const nearest = findNearestInteractable(
+      'street',
+      pos,
+      undefined,
+      targetSlot,
+      targetDay,
+      targetMinute
+    );
     if (nearest) {
       pendingInteractableId = null;
       pendingPasserbyId = null;
@@ -604,7 +627,13 @@ export function createStreetScene(
     const picked: Mesh = pick.pickedMesh as Mesh;
     const interactableId = resolveStreetInteractableFromMesh(picked.name);
     if (interactableId) {
-      const target = getInteractableById(interactableId, undefined, targetSlot);
+      const target = getInteractableById(
+        interactableId,
+        undefined,
+        targetSlot,
+        targetDay,
+        targetMinute
+      );
       if (!target || target.location !== 'street') return;
       const pos = getPlayerPos();
       if (isWithinInteractionRange(pos, target)) {
@@ -716,10 +745,17 @@ export function createStreetScene(
     const currentPos = getPlayerPos();
 
     if (!blocked) {
+      const pendingPrompt = callbacks.getPendingProactivePrompt?.() ?? null;
+      npcSpawner.updateAutonomousMovement(
+        dt,
+        callbacks.getNpcRuntimeStates?.() ?? {},
+        blocked,
+        pendingPrompt?.approachState === 'approaching' ? pendingPrompt.npcId : null
+      );
       npcSpawner.updateApproach(
         dt,
         currentPos,
-        callbacks.getPendingProactivePrompt?.() ?? null,
+        pendingPrompt,
         callbacks.onProactiveArrived
       );
     }
@@ -729,7 +765,9 @@ export function createStreetScene(
       const pendingTarget = getInteractableById(
         pendingInteractableId,
         undefined,
-        targetSlot
+        targetSlot,
+        targetDay,
+        targetMinute
       );
       if (
         pendingTarget &&
@@ -757,8 +795,14 @@ export function createStreetScene(
     // Report discrete nearby interactable changes without spamming React per frame
     const nearestId = blocked
       ? null
-      : (findNearestInteractable('street', currentPos, undefined, targetSlot)
-          ?.id ?? null);
+      : (findNearestInteractable(
+          'street',
+          currentPos,
+          undefined,
+          targetSlot,
+          targetDay,
+          targetMinute
+        )?.id ?? null);
     if (nearestId !== lastReportedNearbyId) {
       lastReportedNearbyId = nearestId;
       callbacks.onNearbyChange(nearestId, currentPos);
@@ -787,12 +831,19 @@ export function createStreetScene(
     setVisualMode: (mono) => monoCtrl.setEnabled(mono),
     setTimeSlot: (slot) => {
       targetSlot = slot;
-      npcSpawner.sync(slot);
+      npcSpawner.sync(slot, targetDay, targetMinute);
       passerbyManager.sync(targetDay, slot);
     },
     setDay: (day) => {
       targetDay = day;
+      npcSpawner.sync(targetSlot, day, targetMinute);
       passerbyManager.sync(day, targetSlot);
+    },
+    setClock: (day, minuteOfDay, slot) => {
+      targetDay = day;
+      targetMinute = minuteOfDay;
+      targetSlot = slot;
+      npcSpawner.sync(slot, day, minuteOfDay);
     },
     setInputDirection: (dir) => {
       mobileDir = callbacks.isOverlayOpen() ? 0 : dir;

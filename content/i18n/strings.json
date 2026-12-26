@@ -7,9 +7,24 @@
       "hara_room": "أوضة السطح",
       "street": "شارع حي الأفندية",
       "staircase": "سلم العمارة",
-      "apartment": "شقتك (الدور التاني)",
+      "apartment": "شقة الدور التاني",
       "villa_garden": "حديقة فيلا الزمالك",
-      "villa_salon": "صالون الفيلا"
+      "villa_salon": "صالون الفيلا",
+      "venue_hara_barber": "دكان حلاق الحارة",
+      "venue_effendiya_salon": "صالون الأفندية للحلاقة",
+      "venue_effendiya_tailor": "أتيليه خياط حي الأفندية",
+      "venue_zamalek_furnishings": "معرض الزمالك للمفروشات",
+      "venue_books_shopfront": "محل مكتبة وأسطوانات القاهرة",
+      "venue_office_archives": "قلم المحفوظات — عابدين",
+      "venue_office_accounts": "مكتب حسابات شارع فؤاد",
+      "venue_office_press": "دار صحافة ومطبعة باب اللوق",
+      "venue_hara_pension_lobby": "بنسيون الوادي — الاستقبال",
+      "venue_hara_pension_room": "غرفة النزلاء — بنسيون الوادي",
+      "home_sitt_neamat": "بيت الست نعمات",
+      "home_ostaz_kamal": "بيت الأستاذ كمال",
+      "home_layla_mansour": "شقة الآنسة ليلى منصور",
+      "home_farid_shawky": "شقة فريد شوقي أفندي",
+      "home_hanem_safiya": "صالون صفية هانم"
     },
     "timeSlots": {
       "morning": "الصباح",
@@ -32,7 +47,12 @@
       "dossierBtn": "ملف الشخصية",
       "barberTailorBtn": "الحلاق والخياط",
       "menuBtn": "القائمة",
-      "askPasserbyPrefix": "اسأل"
+      "askPasserbyPrefix": "اسأل",
+      "pauseClock": "إيقاف الوقت",
+      "speed1x": "١×",
+      "speed2x": "٢×",
+      "speed3x": "٣×",
+      "fridayHoliday": "عطلة الجمعة"
     },
     "actions": {
       "switchLang": "EN",
@@ -92,33 +112,34 @@
       "zamalek_shop": "ادخل معرض الزمالك",
       "neighborhood_shopfront": "محل مكتبة وأسطوانات القاهرة",
       "staircase_street_door": "انزل إلى الشارع",
-      "staircase_apt_door": "ادخل شقتك (الدور التاني)",
+      "staircase_apt_door": "باب شقة الدور التاني",
       "apt_exit_door": "اخرج إلى السلم",
       "apt_bed_sleep": "نم ليوم جديد",
       "apt_bed_rest": "استرح للفترة التالية",
       "apt_newspaper_table": "اقرأ الجورنال",
-      "villa_street_gate": "اخرج إلى شارع الحي",
-      "villa_salon_door": "ادخل صالون الفيلا",
+      "villa_bus_stop": "محطة أتوبيس ١٢ — كوبري الزمالك",
+      "hara_tram_stop": "محطة ترام ٤٧ — السيدة زينب",
+      "villa_salon_door": "باب صالون الفيلا",
       "villa_exit_door": "اخرج إلى الحديقة",
       "villa_bed": "استرح في الفيلا",
       "villa_newspaper_desk": "اقرأ الجورنال"
     },
     "hints": {
-      "hara_alley": "أنت في الحارة الشعبية · كلم المعلم عبده وأم إبراهيم، اقرأ الجورنال، أو اتجه يميناً لشارع ترام ٤٧",
-      "hara_room": "أوضتك البسيطة فوق السطح · استرح على السرير أو اقرأ الجورنال أو انزل للحارة",
-      "street": "تحرك بالأسهم أو A/D أو اضغط على أي معلم (محطة الترام، الباب، الجيران، الكشك، معرض الزمالك، المحل التجاري) وتفاعل بزر E",
-      "staircase": "أنت في سلم العمارة · تفاعل مع الجيران أو اصعد لشقتك على اليمين أو انزل للشارع على الشمال",
-      "apartment": "تحرك داخل شقتك نحو الباب أو السرير أو الجورنال على الترابيزة · أو فعّل «ترتيب الأثاث»",
-      "villa_garden": "حديقة فيلا جاردن سيتي / الزمالك · ادخل الصالون أو اخرج لشارع الحي",
-      "villa_salon": "صالون الفيلا الفسيح · اقرأ الجورنال على المكتب أو استرح أو اخرج للحديقة",
+      "hara_alley": "",
+      "hara_room": "",
+      "street": "",
+      "staircase": "",
+      "apartment": "",
+      "villa_garden": "",
+      "villa_salon": "",
       "furnish": "اختر قطعة أثاث ثم اضغط على أي مكان بالأرضية لنقلها"
     },
     "speakers": {
       "moallem_abdo": "المعلم عبده — صاحب القهوة البلدي",
-      "umm_ibrahim": "أم إبراهيم — جارة الحارة",
+      "umm_ibrahim": "أم إبراهيم — خياطة الحارة",
       "amm_hassan": "عم حسن — البواب",
-      "madame_amina": "الست أمينة — جارة الدور الأول",
-      "nadia": "الآنسة نادية — رفيقة ترام ٤٧"
+      "madame_amina": "الست أمينة — سيدة الدور الأول",
+      "nadia": "الآنسة نادية — راكبة ترام ٤٧"
     },
     "expressions": {
       "smile_warm": "مبتسم بود",
@@ -231,7 +252,11 @@
       "propertyBoughtPrefix": "مبروك التملك! أصبحت مالك:",
       "propertyRentedOutPrefix": "تم تأجير الوحدة لمستأجر:",
       "passiveRentCollectedPrefix": "تم تحصيل صافي دخل إيجاراتك الأسبوعي:",
-      "needTransitDirections": "تعرف اسم الشارع من الجورنال فقط — اسأل حد في الحي أو عند المحطة عن الترام والمواصلات الأول."
+      "needTransitDirections": "تعرف اسم الشارع من الجورنال فقط — اسأل حد في الحي أو عند المحطة عن الترام والمواصلات الأول.",
+      "pensionBooked": "تم حجز مبيت الليلة في بنسيون الوادي — تفضل لغرفة النزلاء بالداخل.",
+      "pensionAlreadyBooked": "مبيتك بالبنسيون محجوز بالفعل لهذا اليوم.",
+      "homeInviteGrantedPrefix": "تشرفت بدعوة كريمة لزيارة:",
+      "homeInviteDeclined": "ما زالت العلاقة في بدايتها — توطّد المعرفة أولاً قبل الدعوات المنزلية."
     },
     "office": {
       "title": "مكتب العمل الصباحي",
@@ -253,7 +278,7 @@
     },
     "shop": {
       "title": "معرض الزمالك للمفروشات",
-      "subtitle": "قطع أثاث أصيلة تصل فوراً إلى شقتك",
+      "subtitle": "قطع أثاث أصيلة لمسكنك في القاهرة ١٩٤٧",
       "owned": "موجودة بمسكنك",
       "balanceLabel": "رصيدك الحالي:"
     },
@@ -361,13 +386,38 @@
       "passerbyBadge": "عابر سبيل",
       "busyPrefix": "مشغول حالياً",
       "introduceSelf": "عرّف بنفسك",
+      "shareJobBtn": "اذكر عملك",
+      "shareResidenceBtn": "اذكر أين تسكن",
+      "askScheduleBtn": "إلى أين تتجه؟",
       "askRumorBtn": "إيه أخبار الحي؟",
       "rumorBadge": "خبر الحي",
       "proactiveAnswer": "تحدث معه",
       "proactiveDismiss": "لاحقاً",
       "proactiveKickerRumor": "خبر طازة في الشارع",
-      "proactiveKickerCrush": "لفتة دافئة",
-      "proactiveKickerCheckin": "تحية جيران"
+      "proactiveKickerCrush": "تحية عابرة",
+      "proactiveKickerCheckin": "تحية ودّية",
+      "servicesHeading": "خدمات ومعاملات",
+      "requestHomeInviteBtn": "استئذان لزيارة البيت"
+    },
+    "transit": {
+      "kicker": "شركة ترام القاهرة وأتوبيس العاصمة · ١٩٤٧",
+      "title": "خريطة خطوط الترام والأتوبيس",
+      "currentStop": "محطتك الحالية",
+      "unknownStop": "محطة مجهولة — اسأل أهل الحي",
+      "knownStop": "محطة معروفة",
+      "selectDestination": "اختر محطة معروفة على الخريطة لعرض خط السير والتذكرة.",
+      "routeLines": "خطوط الرحلة",
+      "durationLabel": "مدة الرحلة",
+      "fareLabel": "قيمة التذكرة",
+      "transfersLabel": "تبديل خط",
+      "directTrip": "خط مباشر",
+      "boardBtn": "اركب الآن",
+      "alreadyHere": "أنت في هذه المحطة حالياً",
+      "stopUnrevealed": "لا تعرف خط الوصول لهذه المحطة بعد — اسأل أهل الحي أو الكمساري.",
+      "insufficientFare": "الرصيد لا يكفي لتذكرة الرحلة.",
+      "arrivedPrefix": "وصلت إلى:",
+      "legendKnown": "محطة معروفة",
+      "legendUnknown": "محطة مغشّاة (مجهولة)"
     }
   },
   "en": {
@@ -378,9 +428,24 @@
       "hara_room": "Rooftop Room",
       "street": "Effendiya Street",
       "staircase": "Building Staircase",
-      "apartment": "Your Apartment",
+      "apartment": "Second-Floor Flat",
       "villa_garden": "Zamalek Villa Garden",
-      "villa_salon": "Villa Salon"
+      "villa_salon": "Villa Salon",
+      "venue_hara_barber": "Hara Barber Shop",
+      "venue_effendiya_salon": "Effendiya Barber Salon",
+      "venue_effendiya_tailor": "Effendiya Tailor Atelier",
+      "venue_zamalek_furnishings": "Zamalek Furnishings Showroom",
+      "venue_books_shopfront": "Cairo Books & Gramophone Shop",
+      "venue_office_archives": "Ministry Archives — Abdeen",
+      "venue_office_accounts": "Fouad Street Accounting House",
+      "venue_office_press": "Bab El-Louq Press & Copy Desk",
+      "venue_hara_pension_lobby": "El-Wadi Pension — Reception",
+      "venue_hara_pension_room": "Guest Room — El-Wadi Pension",
+      "home_sitt_neamat": "Sitt Neamat's Home",
+      "home_ostaz_kamal": "Ostaz Kamal's Home",
+      "home_layla_mansour": "Miss Layla Mansour's Flat",
+      "home_farid_shawky": "Farid Shawky's Flat",
+      "home_hanem_safiya": "Safiya Hanem's Parlor"
     },
     "timeSlots": {
       "morning": "Morning",
@@ -403,7 +468,12 @@
       "dossierBtn": "Dossier",
       "barberTailorBtn": "Barber & Tailor",
       "menuBtn": "Menu",
-      "askPasserbyPrefix": "Ask"
+      "askPasserbyPrefix": "Ask",
+      "pauseClock": "Pause Clock",
+      "speed1x": "1x",
+      "speed2x": "2x",
+      "speed3x": "3x",
+      "fridayHoliday": "Friday Holiday"
     },
     "actions": {
       "switchLang": "عربي",
@@ -463,32 +533,33 @@
       "zamalek_shop": "Enter Zamalek Furnishings",
       "neighborhood_shopfront": "Cairo Books & Gramophone Shop",
       "staircase_street_door": "Step Out to Street",
-      "staircase_apt_door": "Enter Your Flat (2nd Floor)",
+      "staircase_apt_door": "Second-Floor Flat Door",
       "apt_exit_door": "Step Out to Staircase",
       "apt_bed_sleep": "Sleep Until Morning",
       "apt_bed_rest": "Rest Until Next Period",
       "apt_newspaper_table": "Read Newspaper",
-      "villa_street_gate": "Walk Out to Avenue",
-      "villa_salon_door": "Enter Villa Salon",
+      "villa_bus_stop": "Omnibus 12 — Zamalek Bridge",
+      "hara_tram_stop": "Tram 47 — El-Sayeda Zeinab",
+      "villa_salon_door": "Villa Salon Door",
       "villa_exit_door": "Step Out to Garden",
       "villa_bed": "Rest in Villa",
       "villa_newspaper_desk": "Read Newspaper"
     },
     "hints": {
-      "hara_alley": "Hara Sha'biya Alley · Chat with Moallem Abdo & Umm Ibrahim, read the paper, or walk right toward Tram 47 Avenue",
-      "hara_room": "Your humble rooftop room · Rest on the bed, read the morning paper, or head down to the alley",
-      "street": "Move with A/D, Arrows, or tap any landmark (Tram Stop, Door, Newsstand, Zamalek Shop, Neighborhood Shopfront) · Press E to interact",
-      "staircase": "Building Staircase · Chat with neighbors, go right to your flat, or left back to the street",
-      "apartment": "Walk to the door, bed, or newspaper on the radio table · Press E to interact, or toggle Arrange Room",
-      "villa_garden": "Garden City / Zamalek Villa Garden · Enter the salon or head out to the avenue",
-      "villa_salon": "Spacious Villa Salon · Read the newspaper at the desk, rest, or step out to the garden",
+      "hara_alley": "",
+      "hara_room": "",
+      "street": "",
+      "staircase": "",
+      "apartment": "",
+      "villa_garden": "",
+      "villa_salon": "",
       "furnish": "Select a piece of furniture, then click any floor spot to place it"
     },
     "speakers": {
       "moallem_abdo": "Moallem Abdo — Ahwa Proprietor",
-      "umm_ibrahim": "Umm Ibrahim — Hara Neighbor",
+      "umm_ibrahim": "Umm Ibrahim — Quarter Seamstress",
       "amm_hassan": "Amm Hassan — Doorman",
-      "madame_amina": "Madame Amina — 1st Floor Neighbor",
+      "madame_amina": "Madame Amina — 1st Floor Resident",
       "nadia": "Miss Nadia — Tram 47 Commuter"
     },
     "expressions": {
@@ -602,7 +673,11 @@
       "propertyBoughtPrefix": "Deed acquired for:",
       "propertyRentedOutPrefix": "Unit rented out to tenant:",
       "passiveRentCollectedPrefix": "Net weekly rental income collected:",
-      "needTransitDirections": "You only have the street name from the paper—ask a local or commuter which tram to take first."
+      "needTransitDirections": "You only have the street name from the paper—ask a local or commuter which tram to take first.",
+      "pensionBooked": "Nightly stay booked at El-Wadi Pension — your guest room is now open inside.",
+      "pensionAlreadyBooked": "Your stay at the pension is already paid through today.",
+      "homeInviteGrantedPrefix": "You have been warmly invited to visit:",
+      "homeInviteDeclined": "You do not know each other well enough yet for a private home visit."
     },
     "office": {
       "title": "Morning Office Desk",
@@ -624,7 +699,7 @@
     },
     "shop": {
       "title": "Zamalek Furnishings",
-      "subtitle": "Classic 1947 pieces delivered straight to your flat",
+      "subtitle": "Classic 1947 furnishings for your Cairo residence",
       "owned": "Already Owned",
       "balanceLabel": "Current savings:"
     },
@@ -732,13 +807,38 @@
       "passerbyBadge": "Passerby",
       "busyPrefix": "Currently busy",
       "introduceSelf": "Introduce Yourself",
+      "shareJobBtn": "Mention Your Work",
+      "shareResidenceBtn": "Mention Where You Live",
+      "askScheduleBtn": "Where Are You Headed?",
       "askRumorBtn": "Any local news?",
       "rumorBadge": "Local Word",
       "proactiveAnswer": "Speak",
       "proactiveDismiss": "Later",
       "proactiveKickerRumor": "Fresh Word in the Quarter",
-      "proactiveKickerCrush": "Warm Moment",
-      "proactiveKickerCheckin": "Neighborly Greeting"
+      "proactiveKickerCrush": "Passing Greeting",
+      "proactiveKickerCheckin": "Warm Greeting",
+      "servicesHeading": "Services & Business",
+      "requestHomeInviteBtn": "Ask to Visit Home"
+    },
+    "transit": {
+      "kicker": "CAIRO TRAMWAYS & OMNIBUS CO. · 1947",
+      "title": "Royal Cairo Transit Map",
+      "currentStop": "Your Current Stop",
+      "unknownStop": "Unknown Stop — Ask Locals",
+      "knownStop": "Known Stop",
+      "selectDestination": "Choose a known stop on the map to inspect route, travel time, and fare.",
+      "routeLines": "Transit Lines",
+      "durationLabel": "Travel Time",
+      "fareLabel": "Ticket Fare",
+      "transfersLabel": "Transfer",
+      "directTrip": "Direct Line",
+      "boardBtn": "Board Now",
+      "alreadyHere": "You are at this stop",
+      "stopUnrevealed": "You do not know the transit route to this stop yet—ask locals or a conductor.",
+      "insufficientFare": "Insufficient savings for this ticket.",
+      "arrivedPrefix": "Arrived at:",
+      "legendKnown": "Known Stop",
+      "legendUnknown": "Unexplored Stop"
     }
   }
 }

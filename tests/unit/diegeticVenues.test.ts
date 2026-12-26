@@ -34,13 +34,20 @@ describe('T-33: Zero Magic Buttons & Diegetic Walk-In Venues', () => {
     }
   });
 
-  it('navigates into and out of all three walk-in venues through physical doorway interactables', () => {
-    // 1. Hara Alley -> Hara Barbershop -> Chair -> Exit
+  it('navigates into and out of all three walk-in venues and opens services via living staff dialogue', () => {
+    // 1. Hara Alley -> Hara Barbershop -> Talk to Usta Hanafi -> Service -> Exit
     useGameStore.getState().setLocation('hara_alley');
+    useGameStore.setState({ day: 1, minuteOfDay: 600, timeSlot: 'work' });
     useGameStore.getState().interactWith('hara_barber_door', { x: -4.2, z: 0.4 });
     expect(useGameStore.getState().location).toBe('venue_hara_barber');
 
-    useGameStore.getState().interactWith('hara_barber_chair', { x: 1.2, z: 0.85 });
+    useGameStore.getState().syncPlayerPosition({ x: 0.8, z: 0.6 });
+    expect(useGameStore.getState().talkToNpc('usta_hanafi')).toBe(true);
+    const hanafiService = useGameStore
+      .getState()
+      .activeDialogue?.availableServices?.find((s) => s.kind === 'barber');
+    expect(hanafiService?.available).toBe(true);
+    expect(useGameStore.getState().invokeDialogueService(hanafiService!)).toBe(true);
     expect(useGameStore.getState().barberSalonOpen).toBe(true);
     expect(useGameStore.getState().activeSalonVenueId).toBe('venue_hara_barber');
 
@@ -49,29 +56,41 @@ describe('T-33: Zero Magic Buttons & Diegetic Walk-In Venues', () => {
     expect(useGameStore.getState().location).toBe('hara_alley');
     expect(useGameStore.getState().barberSalonOpen).toBe(false);
 
-    // 2. Street -> Effendiya Salon -> Chair -> Exit
+    // 2. Street -> Effendiya Salon -> Talk to Usta Shukri -> Service -> Exit
     useGameStore.getState().setLocation('street');
     useGameStore.getState().interactWith('street_barber_door', { x: 1.0, z: 0.4 });
     expect(useGameStore.getState().location).toBe('venue_effendiya_salon');
 
-    useGameStore.getState().interactWith('effendiya_barber_chair', { x: 1.2, z: 0.85 });
+    useGameStore.getState().syncPlayerPosition({ x: 0.8, z: 0.6 });
+    expect(useGameStore.getState().talkToNpc('usta_shukri')).toBe(true);
+    const shukriService = useGameStore
+      .getState()
+      .activeDialogue?.availableServices?.find((s) => s.kind === 'barber');
+    expect(shukriService?.available).toBe(true);
+    expect(useGameStore.getState().invokeDialogueService(shukriService!)).toBe(true);
     expect(useGameStore.getState().barberSalonOpen).toBe(true);
     expect(useGameStore.getState().activeSalonVenueId).toBe('venue_effendiya_salon');
 
     useGameStore.getState().closeBarberSalon();
-    useGameStore.getState().interactWith('effendiya_barber_exit', { x: -2.4, z: -0.5 });
+    useGameStore.getState().interactWith('effendiya_salon_exit', { x: -3.4, z: 0.5 });
     expect(useGameStore.getState().location).toBe('street');
 
-    // 3. Street -> Effendiya Tailor -> Counter -> Exit
-    useGameStore.getState().interactWith('street_tailor_door', { x: 5.0, z: 0.4 });
+    // 3. Street -> Effendiya Tailor -> Talk to Tailor Emile -> Service -> Exit
+    useGameStore.getState().interactWith('street_tailor_door', { x: 4.85, z: 0.4 });
     expect(useGameStore.getState().location).toBe('venue_effendiya_tailor');
 
-    useGameStore.getState().interactWith('effendiya_tailor_counter', { x: 1.2, z: 0.85 });
+    useGameStore.getState().syncPlayerPosition({ x: 0.9, z: 0.6 });
+    expect(useGameStore.getState().talkToNpc('tailor_emile')).toBe(true);
+    const emileService = useGameStore
+      .getState()
+      .activeDialogue?.availableServices?.find((s) => s.kind === 'tailor');
+    expect(emileService?.available).toBe(true);
+    expect(useGameStore.getState().invokeDialogueService(emileService!)).toBe(true);
     expect(useGameStore.getState().barberSalonOpen).toBe(true);
     expect(useGameStore.getState().activeSalonVenueId).toBe('venue_effendiya_tailor');
 
     useGameStore.getState().closeBarberSalon();
-    useGameStore.getState().interactWith('effendiya_tailor_exit', { x: -2.4, z: -0.5 });
+    useGameStore.getState().interactWith('effendiya_tailor_exit', { x: -3.4, z: 0.5 });
     expect(useGameStore.getState().location).toBe('street');
   });
 
@@ -146,7 +165,7 @@ describe('T-33: Zero Magic Buttons & Diegetic Walk-In Venues', () => {
         (i) => i.location === venueId
       );
       expect(venueInteractables.some((i) => i.action?.type === 'portal')).toBe(true);
-      expect(venueInteractables.some((i) => i.action?.type === 'open_modal')).toBe(true);
+      expect((def?.venueProfile?.staffNpcIds?.length ?? 0) > 0).toBe(true);
     }
   });
 });

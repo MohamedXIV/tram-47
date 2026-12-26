@@ -28,8 +28,8 @@
           "en": "Miss Layla Mansour — Cultural Journalist"
         },
         "roleLabel": {
-          "ar": "صحفية ثقافية وجارة",
-          "en": "Cultural Journalist & Neighbor"
+          "ar": "صحفية ثقافية",
+          "en": "Cultural Journalist"
         },
         "interactPromptUnknown": {
           "ar": "كلم الآنسة عند المحطة",
@@ -99,6 +99,116 @@
           "activity": "returning_from_press"
         }
       },
+      "homeLocationId": "home_layla_mansour",
+      "workplaceLocationId": "venue_office_press",
+      "impressionWeights": {
+        "education": 0.25,
+        "rankAndTitle": 0.1,
+        "eloquenceAndTact": 0.25,
+        "groomingAndAttire": 0.15,
+        "wealthAndStanding": 0.05,
+        "etiquetteAndHistory": 0.2
+      },
+      "weeklySchedule": [
+        {
+          "startMinute": 0,
+          "endMinute": 420,
+          "days": ["all"],
+          "location": "home_layla_mansour",
+          "position": { "x": 1.0, "z": -0.3 },
+          "patrolMinX": -0.6,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "resting_at_home",
+          "goalLabel": { "ar": "تستعد ليومها الصحفي في شقتها", "en": "Preparing for her reporting day at home" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 420,
+          "endMinute": 540,
+          "days": ["workday"],
+          "location": "street",
+          "position": { "x": -4.8, "z": 0.85 },
+          "patrolMinX": -5.6,
+          "patrolMaxX": -3.6,
+          "interactionRadius": 2.0,
+          "activity": "waiting_for_tram_47",
+          "goalLabel": { "ar": "تنتظر ترام ٤٧ وهي تدوّن ملاحظات عمودها", "en": "Waiting for Tram 47 while jotting column notes" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 540,
+          "endMinute": 1020,
+          "days": ["workday"],
+          "location": "venue_office_press",
+          "position": { "x": -1.8, "z": -0.4 },
+          "patrolMinX": -2.5,
+          "patrolMaxX": -0.6,
+          "interactionRadius": 2.0,
+          "activity": "drafting_column_notes",
+          "goalLabel": { "ar": "تراجع بروفات مقالاتها في دار الصحافة", "en": "Proofing her cultural column at the press house" },
+          "isOnDuty": true,
+          "availability": "busy"
+        },
+        {
+          "startMinute": 1020,
+          "endMinute": 1140,
+          "days": ["workday"],
+          "location": "staircase",
+          "position": { "x": 1.35, "z": 0.6 },
+          "patrolMinX": 0.6,
+          "patrolMaxX": 1.9,
+          "interactionRadius": 1.9,
+          "activity": "returning_from_press",
+          "goalLabel": { "ar": "عائدة من دار الصحافة بعد يوم حافل", "en": "Returning home from the press house" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1140,
+          "endMinute": 1440,
+          "days": ["workday"],
+          "location": "home_layla_mansour",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.6,
+          "patrolMaxX": 1.9,
+          "interactionRadius": 2.0,
+          "activity": "writing_evening_column",
+          "goalLabel": { "ar": "تكتب مسودة مقالها الثقافي في هدوء شقتها", "en": "Drafting her cultural column quietly at home" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 540,
+          "endMinute": 1080,
+          "days": ["friday"],
+          "location": "street",
+          "position": { "x": -2.8, "z": 0.85 },
+          "patrolMinX": -4.6,
+          "patrolMaxX": -1.2,
+          "interactionRadius": 2.0,
+          "activity": "friday_bookshop_stroll",
+          "goalLabel": { "ar": "نزهة جمعة هادئة بين المكتبات في حي الأفندية", "en": "Quiet Friday stroll among Effendiya bookshops" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1080,
+          "endMinute": 1440,
+          "days": ["friday"],
+          "location": "home_layla_mansour",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.5,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "friday_reading_home",
+          "goalLabel": { "ar": "تقرأ رواية جديدة في شقتها مساء الجمعة", "en": "Reading a new novel at home on Friday evening" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
       "dialogueVoice": "commuter_spirited",
       "romanceEligible": true
     },
@@ -211,6 +321,116 @@
           "activity": "evening_stroll"
         }
       },
+      "homeLocationId": "home_farid_shawky",
+      "workplaceLocationId": "venue_office_accounts",
+      "impressionWeights": {
+        "education": 0.2,
+        "rankAndTitle": 0.15,
+        "eloquenceAndTact": 0.2,
+        "groomingAndAttire": 0.2,
+        "wealthAndStanding": 0.1,
+        "etiquetteAndHistory": 0.15
+      },
+      "weeklySchedule": [
+        {
+          "startMinute": 0,
+          "endMinute": 420,
+          "days": ["all"],
+          "location": "home_farid_shawky",
+          "position": { "x": 1.0, "z": -0.3 },
+          "patrolMinX": -0.5,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "morning_drafting_home",
+          "goalLabel": { "ar": "يرتب لوحات الرسم الهندسي في شقته", "en": "Organizing architectural plates in his flat" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 420,
+          "endMinute": 600,
+          "days": ["workday"],
+          "location": "street",
+          "position": { "x": -1.4, "z": 0.9 },
+          "patrolMinX": -2.5,
+          "patrolMaxX": 0.2,
+          "interactionRadius": 2.0,
+          "activity": "reviewing_blueprints",
+          "goalLabel": { "ar": "يراجع رسوماً معمارية قبل ركوب الترام", "en": "Reviewing architectural drawings before commuting" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 600,
+          "endMinute": 960,
+          "days": ["workday"],
+          "location": "venue_office_accounts",
+          "position": { "x": -1.4, "z": -0.35 },
+          "patrolMinX": -2.2,
+          "patrolMaxX": -0.4,
+          "interactionRadius": 2.0,
+          "activity": "inspecting_facade",
+          "goalLabel": { "ar": "يتابع مقايسات المباني الجديدة بالمكتب التجاري", "en": "Reviewing building tenders at the downtown office" },
+          "isOnDuty": true,
+          "availability": "busy"
+        },
+        {
+          "startMinute": 960,
+          "endMinute": 1170,
+          "days": ["workday"],
+          "location": "street",
+          "position": { "x": -1.2, "z": 0.9 },
+          "patrolMinX": -2.8,
+          "patrolMaxX": 1.4,
+          "interactionRadius": 2.0,
+          "activity": "evening_stroll",
+          "goalLabel": { "ar": "يتنزه في هواء المساء بعد انصراف المكاتب", "en": "Taking an evening architectural stroll" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1170,
+          "endMinute": 1440,
+          "days": ["all"],
+          "location": "home_farid_shawky",
+          "position": { "x": 1.2, "z": -0.3 },
+          "patrolMinX": -0.5,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "evening_sketching_home",
+          "goalLabel": { "ar": "يرسم واجهات القاهرة على مكتب شقته مساءً", "en": "Sketching Cairo facades at his home drafting desk" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 540,
+          "endMinute": 990,
+          "days": ["friday"],
+          "location": "villa_garden",
+          "position": { "x": -1.8, "z": 0.85 },
+          "patrolMinX": -3.2,
+          "patrolMaxX": 0.6,
+          "interactionRadius": 2.0,
+          "activity": "sketching_zamalek_villas",
+          "goalLabel": { "ar": "يرسم شرفات فيلات الزمالك في عطلة الجمعة", "en": "Sketching Zamalek villa verandas on Friday" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 990,
+          "endMinute": 1170,
+          "days": ["friday"],
+          "location": "home_farid_shawky",
+          "position": { "x": 1.2, "z": -0.3 },
+          "patrolMinX": -0.5,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "friday_tea_home",
+          "goalLabel": { "ar": "يستريح في مرسمه بعد نزهة الزمالك", "en": "Resting in his studio after sketching in Zamalek" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
       "dialogueVoice": "effendi_neighbor",
       "romanceEligible": true
     },
@@ -237,12 +457,12 @@
           "en": "Dignified Lady Wearing Pearls on the Landing"
         },
         "knownFullLabel": {
-          "ar": "صفية هانم — جارة الدور الأول",
-          "en": "Safiya Hanem — First-Floor Neighbor"
+          "ar": "صفية هانم — عازفة بيانو متقاعدة",
+          "en": "Safiya Hanem — Retired Concert Pianist"
         },
         "roleLabel": {
-          "ar": "عازفة بيانو متقاعدة وجارة",
-          "en": "Retired Pianist & Neighbor"
+          "ar": "عازفة بيانو متقاعدة",
+          "en": "Retired Pianist"
         },
         "interactPromptUnknown": {
           "ar": "كلم السيدة على البسطة",
@@ -310,6 +530,101 @@
           "activity": "evening_salon_chat"
         }
       },
+      "homeLocationId": "home_hanem_safiya",
+      "impressionWeights": {
+        "education": 0.15,
+        "rankAndTitle": 0.25,
+        "eloquenceAndTact": 0.2,
+        "groomingAndAttire": 0.2,
+        "wealthAndStanding": 0.1,
+        "etiquetteAndHistory": 0.1
+      },
+      "weeklySchedule": [
+        {
+          "startMinute": 0,
+          "endMinute": 480,
+          "days": ["all"],
+          "location": "home_hanem_safiya",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.4,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "morning_piano_home",
+          "goalLabel": { "ar": "تشرب شاي الصباح الهادئ في صالون شقتها", "en": "Enjoying quiet morning tea in her parlor" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 480,
+          "endMinute": 660,
+          "days": ["all"],
+          "location": "staircase",
+          "position": { "x": -1.35, "z": 0.6 },
+          "patrolMinX": -1.9,
+          "patrolMaxX": -0.6,
+          "interactionRadius": 1.9,
+          "activity": "morning_tea_landing",
+          "goalLabel": { "ar": "تتفقد بريد الصباح على بسطة الدور الأول", "en": "Checking morning mail on the first-floor landing" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 660,
+          "endMinute": 930,
+          "days": ["workday"],
+          "location": "street",
+          "position": { "x": 2.4, "z": 0.85 },
+          "patrolMinX": 1.2,
+          "patrolMaxX": 3.8,
+          "interactionRadius": 2.0,
+          "activity": "visiting_music_shop",
+          "goalLabel": { "ar": "تتصفح أسطوانات الموسيقى الكلاسيكية بالشارع", "en": "Browsing classical records along Effendiya Avenue" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 660,
+          "endMinute": 930,
+          "days": ["friday"],
+          "location": "home_hanem_safiya",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.4,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "friday_piano_practice",
+          "goalLabel": { "ar": "تعزف مقطوعة كلاسيكية على البيانو بشقتها", "en": "Playing a classical piece at her home piano" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 930,
+          "endMinute": 1110,
+          "days": ["all"],
+          "location": "staircase",
+          "position": { "x": -1.35, "z": 0.6 },
+          "patrolMinX": -1.9,
+          "patrolMaxX": -0.5,
+          "interactionRadius": 1.9,
+          "activity": "evening_salon_chat",
+          "goalLabel": { "ar": "تتبادل تحية العصر على بسطة العمارة", "en": "Exchanging late-afternoon greetings on the landing" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1110,
+          "endMinute": 1440,
+          "days": ["all"],
+          "location": "home_hanem_safiya",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.4,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "evening_piano_home",
+          "goalLabel": { "ar": "تستريح في صالون شقتها وتقرأ نوتات الموسيقى", "en": "Resting in her parlor reading sheet music" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
       "dialogueVoice": "neighborhood_matron",
       "romanceEligible": false
     },
@@ -421,6 +736,88 @@
           "activity": "hosting_evening_salon"
         }
       },
+      "homeLocationId": "home_ostaz_kamal",
+      "workplaceLocationId": "hara_alley",
+      "impressionWeights": {
+        "education": 0.25,
+        "rankAndTitle": 0.05,
+        "eloquenceAndTact": 0.25,
+        "groomingAndAttire": 0.1,
+        "wealthAndStanding": 0.05,
+        "etiquetteAndHistory": 0.3
+      },
+      "weeklySchedule": [
+        {
+          "startMinute": 0,
+          "endMinute": 420,
+          "days": ["all"],
+          "location": "home_ostaz_kamal",
+          "position": { "x": 1.0, "z": -0.3 },
+          "patrolMinX": -0.4,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "morning_study_home",
+          "goalLabel": { "ar": "يقرأ في مكتبته الخاصة ببيته قبل النزول للحارة", "en": "Reading in his private study before stepping out" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 420,
+          "endMinute": 750,
+          "days": ["all"],
+          "location": "hara_alley",
+          "position": { "x": 1.6, "z": 0.85 },
+          "patrolMinX": 0.8,
+          "patrolMaxX": 2.8,
+          "interactionRadius": 2.0,
+          "activity": "opening_bookstall_ahwa",
+          "goalLabel": { "ar": "يرتب الكتب والمجلات الأدبية بجوار القهوة", "en": "Arranging literary journals beside the alley ahwa" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 750,
+          "endMinute": 930,
+          "days": ["all"],
+          "location": "home_ostaz_kamal",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.4,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "midday_siesta_home",
+          "goalLabel": { "ar": "يستريح في بيته لتناول الغداء وقراءة الكتب", "en": "Taking his midday meal and rest inside his home" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 930,
+          "endMinute": 1290,
+          "days": ["all"],
+          "location": "hara_alley",
+          "position": { "x": 1.6, "z": 0.85 },
+          "patrolMinX": 0.8,
+          "patrolMaxX": 2.8,
+          "interactionRadius": 2.0,
+          "activity": "hosting_evening_salon",
+          "goalLabel": { "ar": "يدير ندوة القهوة والأدب لأهالي السيدة زينب", "en": "Hosting the neighborhood literary ahwa circle" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1290,
+          "endMinute": 1440,
+          "days": ["all"],
+          "location": "home_ostaz_kamal",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.4,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "night_reading_home",
+          "goalLabel": { "ar": "يعود لبيته لترتيب دفاتره ومطالعة الكتب ليلاً", "en": "Retiring inside his home to read for the night" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
       "dialogueVoice": "ahwa_sage",
       "romanceEligible": false
     },
@@ -451,8 +848,8 @@
           "en": "Sitt Neamat — Master Seamstress & Chronicler"
         },
         "roleLabel": {
-          "ar": "خياطة ماهرة وجارة الحارة",
-          "en": "Master Seamstress & Neighbor"
+          "ar": "خياطة ماهرة في السيدة زينب",
+          "en": "Master Seamstress of El-Sayeda Zeinab"
         },
         "interactPromptUnknown": {
           "ar": "كلم السيدة في الحارة",
@@ -510,6 +907,116 @@
           "activity": "doorstep_tailoring_chat"
         }
       },
+      "homeLocationId": "home_sitt_neamat",
+      "workplaceLocationId": "home_sitt_neamat",
+      "impressionWeights": {
+        "education": 0.1,
+        "rankAndTitle": 0.1,
+        "eloquenceAndTact": 0.25,
+        "groomingAndAttire": 0.25,
+        "wealthAndStanding": 0.05,
+        "etiquetteAndHistory": 0.25
+      },
+      "weeklySchedule": [
+        {
+          "startMinute": 0,
+          "endMinute": 420,
+          "days": ["all"],
+          "location": "home_sitt_neamat",
+          "position": { "x": 1.0, "z": -0.3 },
+          "patrolMinX": -0.4,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "morning_home_prep",
+          "goalLabel": { "ar": "تعد الشاي وترتب أقمشة المشغل داخل بيتها", "en": "Preparing morning tea and fabric rolls inside her home" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 420,
+          "endMinute": 630,
+          "days": ["all"],
+          "location": "hara_alley",
+          "position": { "x": -3.1, "z": 0.85 },
+          "patrolMinX": -3.9,
+          "patrolMaxX": -2.2,
+          "interactionRadius": 1.95,
+          "activity": "selecting_linen_bolts",
+          "goalLabel": { "ar": "تفحص أثواب الكتان والقطن في شمس الصباح بالحارة", "en": "Inspecting bolts of linen in the morning alley sun" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 630,
+          "endMinute": 870,
+          "days": ["all"],
+          "location": "home_sitt_neamat",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.5,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "sewing_orders_inside",
+          "goalLabel": { "ar": "تخيط طلبات الجيران على ماكينة الخياطة داخل بيتها", "en": "Stitching neighbors' orders at her sewing table indoors" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 870,
+          "endMinute": 990,
+          "days": ["workday"],
+          "location": "street",
+          "position": { "x": 4.2, "z": 0.85 },
+          "patrolMinX": 2.8,
+          "patrolMaxX": 5.2,
+          "interactionRadius": 1.95,
+          "activity": "buying_thread_effendiya",
+          "goalLabel": { "ar": "تشتري خيوطاً وأزراراً من محلات حي الأفندية", "en": "Picking up silk thread and buttons on Effendiya Street" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 870,
+          "endMinute": 990,
+          "days": ["friday"],
+          "location": "home_sitt_neamat",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.5,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "friday_family_lunch",
+          "goalLabel": { "ar": "تعد غداء الجمعة داخل بيتها بالسيدة زينب", "en": "Preparing Friday lunch inside her home" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 990,
+          "endMinute": 1170,
+          "days": ["all"],
+          "location": "hara_alley",
+          "position": { "x": -3.1, "z": 0.85 },
+          "patrolMinX": -3.9,
+          "patrolMaxX": -2.2,
+          "interactionRadius": 1.95,
+          "activity": "doorstep_tailoring_chat",
+          "goalLabel": { "ar": "تستنشق نسيم العصر وتتبادل التحية أمام بيتها", "en": "Taking the late-afternoon air outside her doorstep" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1170,
+          "endMinute": 1440,
+          "days": ["all"],
+          "location": "home_sitt_neamat",
+          "position": { "x": 1.1, "z": -0.3 },
+          "patrolMinX": -0.4,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.0,
+          "activity": "evening_home_rest",
+          "goalLabel": { "ar": "تأوي إلى بيتها لقضاء المساء بهدوء", "en": "Retiring inside her house for a quiet evening" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
       "dialogueVoice": "neighborhood_matron",
       "romanceEligible": false
     },
@@ -583,6 +1090,66 @@
         "districtAnchor": {
           "location": "street",
           "role": "conductor"
+        }
+      },
+      "homeLocationId": "hara_alley",
+      "workplaceLocationId": "street",
+      "impressionWeights": {
+        "education": 0.1,
+        "rankAndTitle": 0.15,
+        "eloquenceAndTact": 0.25,
+        "groomingAndAttire": 0.15,
+        "wealthAndStanding": 0.1,
+        "etiquetteAndHistory": 0.25
+      },
+      "weeklySchedule": [
+        {
+          "startMinute": 420,
+          "endMinute": 660,
+          "days": ["all"],
+          "location": "hara_alley",
+          "position": { "x": 4.2, "z": 0.85 },
+          "patrolMinX": 3.4,
+          "patrolMaxX": 5.0,
+          "interactionRadius": 2.0,
+          "activity": "checking_tram_schedule",
+          "goalLabel": { "ar": "يضبط ساعة الجيب على مواعيد ترام ٤٧", "en": "Checking his pocket watch for Tram 47 departures" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 660,
+          "endMinute": 1140,
+          "days": ["all"],
+          "location": "street",
+          "position": { "x": -4.2, "z": 0.85 },
+          "patrolMinX": -5.4,
+          "patrolMaxX": -3.2,
+          "interactionRadius": 2.0,
+          "activity": "calling_tram_stops",
+          "goalLabel": { "ar": "ينادي على ركاب ترام ٤٧ بين المحطات", "en": "Calling stops along Tram 47 Avenue" },
+          "isOnDuty": true,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": {
+          "location": "hara_alley",
+          "position": { "x": 4.2, "z": 0.85 },
+          "interactionRadius": 2.0,
+          "activity": "checking_tram_schedule"
+        },
+        "commute": {
+          "location": "street",
+          "position": { "x": -4.2, "z": 0.85 },
+          "interactionRadius": 2.0,
+          "activity": "calling_tram_stops"
+        },
+        "work": {
+          "location": "street",
+          "position": { "x": -4.2, "z": 0.85 },
+          "interactionRadius": 2.0,
+          "activity": "calling_tram_stops"
         }
       },
       "dialogueVoice": "default_cairo",
@@ -660,7 +1227,1217 @@
           "role": "broker"
         }
       },
+      "homeLocationId": "villa_garden",
+      "workplaceLocationId": "villa_garden",
+      "impressionWeights": {
+        "education": 0.1,
+        "rankAndTitle": 0.25,
+        "eloquenceAndTact": 0.15,
+        "groomingAndAttire": 0.2,
+        "wealthAndStanding": 0.2,
+        "etiquetteAndHistory": 0.1
+      },
+      "serviceOfferings": [
+        {
+          "kind": "landlord_lease",
+          "venueLocationId": "street",
+          "propertyId": "effendiya_second_floor",
+          "pricePiasters": 120,
+          "label": {
+            "ar": "استئجار شقة الدور الثاني — حي الأفندية (١٢٠ قرش/أسبوع)",
+            "en": "Lease Effendiya 2nd-Floor Flat (120 pt/week)"
+          },
+          "openMinute": 540,
+          "closeMinute": 1320,
+          "closedOnFriday": false
+        },
+        {
+          "kind": "landlord_lease",
+          "venueLocationId": "villa_garden",
+          "propertyId": "zamalek_nile_flat",
+          "pricePiasters": 450,
+          "label": {
+            "ar": "استئجار شقة مطلة على النيل — الزمالك (٤٥٠ قرش/أسبوع)",
+            "en": "Lease Zamalek Nile Flat (450 pt/week)"
+          },
+          "openMinute": 540,
+          "closeMinute": 1140,
+          "closedOnFriday": true
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 540,
+          "endMinute": 1140,
+          "days": ["workday"],
+          "location": "villa_garden",
+          "position": { "x": 2.0, "z": 0.85 },
+          "patrolMinX": 0.8,
+          "patrolMaxX": 3.4,
+          "interactionRadius": 2.0,
+          "activity": "inspecting_villa_deeds",
+          "goalLabel": { "ar": "يراجع عقود فيلات الزمالك مع الملاك", "en": "Reviewing Zamalek villa deeds with owners" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1140,
+          "endMinute": 1320,
+          "days": ["all"],
+          "location": "street",
+          "position": { "x": 1.6, "z": 0.9 },
+          "patrolMinX": 0.2,
+          "patrolMaxX": 3.0,
+          "interactionRadius": 2.0,
+          "activity": "evening_broker_rounds",
+          "goalLabel": { "ar": "يجوب شارع حي الأفندية لمتابعة العقارات", "en": "Making evening rounds along Effendiya Avenue" },
+          "isOnDuty": true,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "work": {
+          "location": "villa_garden",
+          "position": { "x": 2.0, "z": 0.85 },
+          "interactionRadius": 2.0,
+          "activity": "inspecting_villa_deeds"
+        },
+        "evening": {
+          "location": "street",
+          "position": { "x": 1.6, "z": 0.9 },
+          "interactionRadius": 2.0,
+          "activity": "evening_broker_rounds"
+        }
+      },
       "dialogueVoice": "default_cairo",
+      "romanceEligible": false
+    },
+    {
+      "id": "usta_hanafi",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "الأسطى حنفي الحلاق",
+        "en": "Usta Hanafi the Barber"
+      },
+      "introSelfFlags": ["met_usta_hanafi"],
+      "appearance": {
+        "archetype": "baladi",
+        "headVariant": "head_hanafi_1947",
+        "bodyVariant": "apron_barber_1947",
+        "hatVariant": "galabeya_cap",
+        "paletteHint": "ivory_espresso"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "حلاق بشوش بمريلة بيضاء يسنّ الموسى",
+          "en": "Jovial Barber in a White Apron Stropping a Razor"
+        },
+        "knownFullLabel": {
+          "ar": "الأسطى حنفي — حلاق الحارة",
+          "en": "Usta Hanafi — Alley Barber"
+        },
+        "roleLabel": {
+          "ar": "صاحب دكان حلاقة السيدة زينب",
+          "en": "Sayeda Zeinab Barber Proprietor"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم الحلاق",
+          "en": "Talk to the Barber"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم الأسطى حنفي",
+          "en": "Talk to Usta Hanafi"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "sayeda_zeinab",
+        "workDistrict": "sayeda_zeinab",
+        "familiarDistricts": ["sayeda_zeinab", "effendiya_tram47"],
+        "knownTransitPlaces": ["hara_alley", "street", "office_archives"],
+        "knownLocalPlaces": ["hara_alley", "hara_room", "street"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.85 },
+        "districtAnchor": { "location": "venue_hara_barber", "role": "barber" }
+      },
+      "homeLocationId": "hara_alley",
+      "workplaceLocationId": "venue_hara_barber",
+      "impressionWeights": {
+        "education": 0.1,
+        "rankAndTitle": 0.1,
+        "eloquenceAndTact": 0.25,
+        "groomingAndAttire": 0.25,
+        "wealthAndStanding": 0.05,
+        "etiquetteAndHistory": 0.25
+      },
+      "serviceOfferings": [
+        {
+          "kind": "barber",
+          "venueLocationId": "venue_hara_barber",
+          "modalTarget": "barber_salon",
+          "label": {
+            "ar": "تفضل على الكرسي — حلاقة وتهذيب",
+            "en": "Take a Seat — Shave & Trim"
+          },
+          "openMinute": 450,
+          "closeMinute": 1200,
+          "closedOnFriday": false
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 450,
+          "endMinute": 1200,
+          "days": ["all"],
+          "location": "venue_hara_barber",
+          "position": { "x": 1.1, "z": -0.45 },
+          "patrolMinX": -0.4,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.2,
+          "activity": "barber_chair_duty",
+          "goalLabel": { "ar": "يستقبل زبائن الحارة بالضحكة والمقص", "en": "Welcoming neighborhood regulars with scissors and stories" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1200,
+          "endMinute": 1350,
+          "days": ["all"],
+          "location": "hara_alley",
+          "position": { "x": 2.2, "z": 0.85 },
+          "patrolMinX": 1.2,
+          "patrolMaxX": 3.0,
+          "interactionRadius": 2.0,
+          "activity": "evening_tea_hara",
+          "goalLabel": { "ar": "يشرب شاي المساء بعد قفل الدكان", "en": "Sipping evening tea after closing the shop" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "venue_hara_barber", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.2, "activity": "barber_chair_duty" },
+        "commute": { "location": "venue_hara_barber", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.2, "activity": "barber_chair_duty" },
+        "work": { "location": "venue_hara_barber", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.2, "activity": "barber_chair_duty" },
+        "evening": { "location": "venue_hara_barber", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.2, "activity": "barber_chair_duty" }
+      },
+      "dialogueVoice": "ahwa_sage",
+      "romanceEligible": false
+    },
+    {
+      "id": "usta_shukri",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "الأسطى شكري",
+        "en": "Usta Shukri"
+      },
+      "introSelfFlags": ["met_usta_shukri"],
+      "appearance": {
+        "archetype": "effendi",
+        "headVariant": "head_shukri_1947",
+        "bodyVariant": "coat_salon_1947",
+        "hatVariant": "none",
+        "paletteHint": "cream_burgundy"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "مزين أنيق ببالطو أبيض مكوي في صالون الأفندية",
+          "en": "Immaculate Salon Barber in a Pressed White Coat"
+        },
+        "knownFullLabel": {
+          "ar": "الأسطى شكري — صاحب صالون الأفندية",
+          "en": "Usta Shukri — Effendiya Salon Master"
+        },
+        "roleLabel": {
+          "ar": "مزين صالون حي الأفندية",
+          "en": "Effendiya Barber Salon Master"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم المزين",
+          "en": "Talk to the Salon Barber"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم الأسطى شكري",
+          "en": "Talk to Usta Shukri"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "effendiya_tram47",
+        "workDistrict": "effendiya_tram47",
+        "familiarDistricts": ["effendiya_tram47", "abdeen_downtown", "garden_city_zamalek"],
+        "knownTransitPlaces": ["street", "office_archives", "office_accounts", "office_press", "villa_garden"],
+        "knownLocalPlaces": ["street", "zamalek_furnishings", "office_accounts"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.85 },
+        "districtAnchor": { "location": "venue_effendiya_salon", "role": "barber" }
+      },
+      "homeLocationId": "staircase",
+      "workplaceLocationId": "venue_effendiya_salon",
+      "impressionWeights": {
+        "education": 0.15,
+        "rankAndTitle": 0.2,
+        "eloquenceAndTact": 0.2,
+        "groomingAndAttire": 0.3,
+        "wealthAndStanding": 0.05,
+        "etiquetteAndHistory": 0.1
+      },
+      "serviceOfferings": [
+        {
+          "kind": "barber",
+          "venueLocationId": "venue_effendiya_salon",
+          "modalTarget": "barber_salon",
+          "label": {
+            "ar": "خدمات الصالون — قص وتصفيف وكولونيا",
+            "en": "Salon Grooming — Trim, Pomade & Cologne"
+          },
+          "openMinute": 480,
+          "closeMinute": 1230,
+          "closedOnFriday": false
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 480,
+          "endMinute": 1230,
+          "days": ["all"],
+          "location": "venue_effendiya_salon",
+          "position": { "x": 1.2, "z": -0.45 },
+          "patrolMinX": -0.6,
+          "patrolMaxX": 2.0,
+          "interactionRadius": 2.2,
+          "activity": "salon_grooming_duty",
+          "goalLabel": { "ar": "يرتب قوارير الكولونيا ومناشف البخار", "en": "Arranging cologne flasks and steamed towels" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1230,
+          "endMinute": 1350,
+          "days": ["all"],
+          "location": "street",
+          "position": { "x": 3.0, "z": 0.9 },
+          "patrolMinX": 2.0,
+          "patrolMaxX": 4.2,
+          "interactionRadius": 2.0,
+          "activity": "closing_salon_stroll",
+          "goalLabel": { "ar": "يتنفس هواء الشارع بعد إغلاق الصالون", "en": "Enjoying the evening breeze after closing" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "venue_effendiya_salon", "position": { "x": 1.2, "z": -0.45 }, "interactionRadius": 2.2, "activity": "salon_grooming_duty" },
+        "commute": { "location": "venue_effendiya_salon", "position": { "x": 1.2, "z": -0.45 }, "interactionRadius": 2.2, "activity": "salon_grooming_duty" },
+        "work": { "location": "venue_effendiya_salon", "position": { "x": 1.2, "z": -0.45 }, "interactionRadius": 2.2, "activity": "salon_grooming_duty" },
+        "evening": { "location": "venue_effendiya_salon", "position": { "x": 1.2, "z": -0.45 }, "interactionRadius": 2.2, "activity": "salon_grooming_duty" }
+      },
+      "dialogueVoice": "effendi_neighbor",
+      "romanceEligible": false
+    },
+    {
+      "id": "tailor_emile",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "المسيو إميل الخياط",
+        "en": "Monsieur Emile the Tailor"
+      },
+      "introSelfFlags": ["met_tailor_emile"],
+      "appearance": {
+        "archetype": "effendi",
+        "headVariant": "head_emile_1947",
+        "bodyVariant": "vest_tailor_1947",
+        "hatVariant": "none",
+        "paletteHint": "charcoal_brass"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "ترزي إفرنجي يلف شريط القياس حول عنقه",
+          "en": "Master Tailor with a Measuring Tape Draped Around His Neck"
+        },
+        "knownFullLabel": {
+          "ar": "المسيو إميل — خياط حي الأفندية",
+          "en": "Monsieur Emile — Effendiya Bespoke Tailor"
+        },
+        "roleLabel": {
+          "ar": "صاحب أتيليه تفصيل البدل والطرابيش",
+          "en": "Bespoke Suit & Attire Atelier Master"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم الخياط",
+          "en": "Talk to the Tailor"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم المسيو إميل",
+          "en": "Talk to Monsieur Emile"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "effendiya_tram47",
+        "workDistrict": "effendiya_tram47",
+        "familiarDistricts": ["effendiya_tram47", "abdeen_downtown", "garden_city_zamalek"],
+        "knownTransitPlaces": ["street", "villa_garden", "office_accounts", "office_press"],
+        "knownLocalPlaces": ["street", "zamalek_furnishings", "villa_garden"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.85 },
+        "districtAnchor": { "location": "venue_effendiya_tailor", "role": "tailor" }
+      },
+      "homeLocationId": "staircase",
+      "workplaceLocationId": "venue_effendiya_tailor",
+      "impressionWeights": {
+        "education": 0.15,
+        "rankAndTitle": 0.2,
+        "eloquenceAndTact": 0.15,
+        "groomingAndAttire": 0.35,
+        "wealthAndStanding": 0.1,
+        "etiquetteAndHistory": 0.05
+      },
+      "serviceOfferings": [
+        {
+          "kind": "tailor",
+          "venueLocationId": "venue_effendiya_tailor",
+          "modalTarget": "barber_salon",
+          "label": {
+            "ar": "استعراض الأقمشة والخزانة والتفصيل",
+            "en": "Browse Suits, Fabrics & Wardrobe"
+          },
+          "openMinute": 480,
+          "closeMinute": 1200,
+          "closedOnFriday": true
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 480,
+          "endMinute": 1200,
+          "days": ["workday"],
+          "location": "venue_effendiya_tailor",
+          "position": { "x": 1.15, "z": -0.45 },
+          "patrolMinX": -0.8,
+          "patrolMaxX": 1.9,
+          "interactionRadius": 2.2,
+          "activity": "tailor_fitting_duty",
+          "goalLabel": { "ar": "يقص الجوخ الإنجليزي ويضبط المقاسات", "en": "Cutting English wool and adjusting lapels" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 600,
+          "endMinute": 1140,
+          "days": ["friday"],
+          "location": "villa_garden",
+          "position": { "x": -0.6, "z": 0.85 },
+          "patrolMinX": -2.0,
+          "patrolMaxX": 1.0,
+          "interactionRadius": 2.0,
+          "activity": "friday_garden_walk",
+          "goalLabel": { "ar": "يتنزه في حدائق الزمالك في عطلة الجمعة", "en": "Taking a quiet Friday walk in Zamalek" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "venue_effendiya_tailor", "position": { "x": 1.15, "z": -0.45 }, "interactionRadius": 2.2, "activity": "tailor_fitting_duty" },
+        "commute": { "location": "venue_effendiya_tailor", "position": { "x": 1.15, "z": -0.45 }, "interactionRadius": 2.2, "activity": "tailor_fitting_duty" },
+        "work": { "location": "venue_effendiya_tailor", "position": { "x": 1.15, "z": -0.45 }, "interactionRadius": 2.2, "activity": "tailor_fitting_duty" },
+        "evening": { "location": "venue_effendiya_tailor", "position": { "x": 1.15, "z": -0.45 }, "interactionRadius": 2.2, "activity": "tailor_fitting_duty" }
+      },
+      "dialogueVoice": "effendi_neighbor",
+      "romanceEligible": false
+    },
+    {
+      "id": "merchant_sadek",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "الحاج صادق العفشجي",
+        "en": "Hajj Sadek — Furnishings Merchant"
+      },
+      "introSelfFlags": ["met_merchant_sadek"],
+      "appearance": {
+        "archetype": "effendi",
+        "headVariant": "head_sadek_1947",
+        "bodyVariant": "suit_walnut_1947",
+        "hatVariant": "tarboush",
+        "paletteHint": "walnut_brass"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "تاجر موبيليا وقور يمسح جرامافوناً نحاسياً",
+          "en": "Dignified Furniture Merchant Polishing a Brass Gramophone"
+        },
+        "knownFullLabel": {
+          "ar": "الحاج صادق — صاحب معرض الزمالك للمفروشات",
+          "en": "Hajj Sadek — Zamalek Furnishings Proprietor"
+        },
+        "roleLabel": {
+          "ar": "صاحب معرض مفروشات الزمالك",
+          "en": "Furnishings Showroom Proprietor"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم صاحب المعرض",
+          "en": "Talk to the Showroom Owner"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم الحاج صادق",
+          "en": "Talk to Hajj Sadek"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "garden_city_zamalek",
+        "workDistrict": "effendiya_tram47",
+        "familiarDistricts": ["effendiya_tram47", "garden_city_zamalek", "abdeen_downtown"],
+        "knownTransitPlaces": ["street", "villa_garden", "zamalek_furnishings", "office_accounts"],
+        "knownLocalPlaces": ["street", "villa_garden", "zamalek_furnishings"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.85 },
+        "districtAnchor": { "location": "venue_zamalek_furnishings", "role": "merchant" }
+      },
+      "homeLocationId": "villa_garden",
+      "workplaceLocationId": "venue_zamalek_furnishings",
+      "impressionWeights": {
+        "education": 0.1,
+        "rankAndTitle": 0.2,
+        "eloquenceAndTact": 0.2,
+        "groomingAndAttire": 0.15,
+        "wealthAndStanding": 0.25,
+        "etiquetteAndHistory": 0.1
+      },
+      "serviceOfferings": [
+        {
+          "kind": "furnishings",
+          "venueLocationId": "venue_zamalek_furnishings",
+          "modalTarget": "shop",
+          "label": {
+            "ar": "تصفّح كتالوج الموبيليا والقطع المعروضة",
+            "en": "Inspect Furniture Catalogue & Showroom Pieces"
+          },
+          "openMinute": 480,
+          "closeMinute": 1230,
+          "closedOnFriday": false
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 480,
+          "endMinute": 1230,
+          "days": ["all"],
+          "location": "venue_zamalek_furnishings",
+          "position": { "x": 1.0, "z": -0.4 },
+          "patrolMinX": -1.2,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.3,
+          "activity": "showroom_floor_duty",
+          "goalLabel": { "ar": "يعرض قطع الزان والنحاس على الزبائن", "en": "Presenting walnut and brass pieces to visitors" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1230,
+          "endMinute": 1350,
+          "days": ["all"],
+          "location": "street",
+          "position": { "x": 4.5, "z": 0.85 },
+          "patrolMinX": 3.6,
+          "patrolMaxX": 5.4,
+          "interactionRadius": 2.0,
+          "activity": "locking_showroom_shutters",
+          "goalLabel": { "ar": "يغلق مصاريع المعرض قبل العودة للزمالك", "en": "Locking the showroom shutters before heading home" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "venue_zamalek_furnishings", "position": { "x": 1.0, "z": -0.4 }, "interactionRadius": 2.3, "activity": "showroom_floor_duty" },
+        "commute": { "location": "venue_zamalek_furnishings", "position": { "x": 1.0, "z": -0.4 }, "interactionRadius": 2.3, "activity": "showroom_floor_duty" },
+        "work": { "location": "venue_zamalek_furnishings", "position": { "x": 1.0, "z": -0.4 }, "interactionRadius": 2.3, "activity": "showroom_floor_duty" },
+        "evening": { "location": "venue_zamalek_furnishings", "position": { "x": 1.0, "z": -0.4 }, "interactionRadius": 2.3, "activity": "showroom_floor_duty" }
+      },
+      "dialogueVoice": "effendi_neighbor",
+      "romanceEligible": false
+    },
+    {
+      "id": "clerk_fawzi",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "فوزي أفندي — أمين المكتبة",
+        "en": "Fawzi Effendi — Bookshop Clerk"
+      },
+      "introSelfFlags": ["met_clerk_fawzi"],
+      "appearance": {
+        "archetype": "effendi",
+        "headVariant": "head_fawzi_1947",
+        "bodyVariant": "vest_bookseller_1947",
+        "hatVariant": "none",
+        "paletteHint": "olive_ivory"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "شاب مثقف يرصّ الأسطوانات والكتب على الأرفف",
+          "en": "Bookish Clerk Stacking Vinyl Records and Novels"
+        },
+        "knownFullLabel": {
+          "ar": "فوزي أفندي — وكيل مكتبة وأسطوانات القاهرة",
+          "en": "Fawzi Effendi — Books & Gramophone Steward"
+        },
+        "roleLabel": {
+          "ar": "وكيل محل الكتب والأسطوانات",
+          "en": "Books & Records Shopfront Steward"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم أمين المكتبة",
+          "en": "Talk to the Bookshop Clerk"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم فوزي أفندي",
+          "en": "Talk to Fawzi Effendi"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "effendiya_tram47",
+        "workDistrict": "effendiya_tram47",
+        "familiarDistricts": ["effendiya_tram47", "abdeen_downtown", "sayeda_zeinab"],
+        "knownTransitPlaces": ["street", "hara_alley", "office_press", "office_archives"],
+        "knownLocalPlaces": ["street", "office_press"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.8 },
+        "districtAnchor": { "location": "venue_books_shopfront", "role": "merchant" }
+      },
+      "homeLocationId": "staircase",
+      "workplaceLocationId": "venue_books_shopfront",
+      "impressionWeights": {
+        "education": 0.3,
+        "rankAndTitle": 0.1,
+        "eloquenceAndTact": 0.25,
+        "groomingAndAttire": 0.1,
+        "wealthAndStanding": 0.1,
+        "etiquetteAndHistory": 0.15
+      },
+      "serviceOfferings": [
+        {
+          "kind": "shopfront",
+          "venueLocationId": "venue_books_shopfront",
+          "modalTarget": "shopfront",
+          "label": {
+            "ar": "دفتر المحل — الإيجار والبضاعة والمبيعات",
+            "en": "Shopfront Ledger — Lease, Stock & Daily Trade"
+          },
+          "openMinute": 480,
+          "closeMinute": 1260,
+          "closedOnFriday": false
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 480,
+          "endMinute": 1260,
+          "days": ["all"],
+          "location": "venue_books_shopfront",
+          "position": { "x": 1.1, "z": -0.45 },
+          "patrolMinX": -1.0,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.3,
+          "activity": "cataloging_books_records",
+          "goalLabel": { "ar": "يفهرس الروايات وأسطوانات عبد الوهاب", "en": "Cataloging Cairo novels and gramophone records" },
+          "isOnDuty": true,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "venue_books_shopfront", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.3, "activity": "cataloging_books_records" },
+        "commute": { "location": "venue_books_shopfront", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.3, "activity": "cataloging_books_records" },
+        "work": { "location": "venue_books_shopfront", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.3, "activity": "cataloging_books_records" },
+        "evening": { "location": "venue_books_shopfront", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.3, "activity": "cataloging_books_records" }
+      },
+      "dialogueVoice": "ahwa_sage",
+      "romanceEligible": false
+    },
+    {
+      "id": "effendi_ragab",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "رجب أفندي — باشكاتب المحفوظات",
+        "en": "Ragab Effendi — Chief Archives Clerk"
+      },
+      "introSelfFlags": ["met_effendi_ragab"],
+      "appearance": {
+        "archetype": "effendi",
+        "headVariant": "head_ragab_1947",
+        "bodyVariant": "suit_ministry_1947",
+        "hatVariant": "tarboush",
+        "paletteHint": "navy_slate"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "باشكاتب بنظارة طبية يختم السجلات الحكومية",
+          "en": "Bespectacled Chief Clerk Stamping Ministry Registers"
+        },
+        "knownFullLabel": {
+          "ar": "رجب أفندي — رئيس قلم المحفوظات بعابدين",
+          "en": "Ragab Effendi — Head of Abdeen Archives"
+        },
+        "roleLabel": {
+          "ar": "باشكاتب قلم المحفوظات",
+          "en": "Chief Ministry Archives Clerk"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم الباشكاتب",
+          "en": "Talk to the Chief Clerk"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم رجب أفندي",
+          "en": "Talk to Ragab Effendi"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "effendiya_tram47",
+        "workDistrict": "abdeen_downtown",
+        "familiarDistricts": ["abdeen_downtown", "effendiya_tram47", "sayeda_zeinab"],
+        "knownTransitPlaces": ["street", "office_archives", "office_accounts", "office_press", "hara_alley"],
+        "knownLocalPlaces": ["office_archives", "office_accounts", "street"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.85 },
+        "districtAnchor": { "location": "venue_office_archives", "role": "clerk" }
+      },
+      "homeLocationId": "staircase",
+      "workplaceLocationId": "venue_office_archives",
+      "impressionWeights": {
+        "education": 0.25,
+        "rankAndTitle": 0.25,
+        "eloquenceAndTact": 0.15,
+        "groomingAndAttire": 0.15,
+        "wealthAndStanding": 0.05,
+        "etiquetteAndHistory": 0.15
+      },
+      "serviceOfferings": [
+        {
+          "kind": "office_shift",
+          "venueLocationId": "venue_office_archives",
+          "modalTarget": "office",
+          "jobId": "archives_clerk",
+          "label": {
+            "ar": "استلم دوسيهات دوام قلم المحفوظات",
+            "en": "Start Archives Desk Shift (Dossiers)"
+          },
+          "openMinute": 450,
+          "closeMinute": 1020,
+          "closedOnFriday": true
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 450,
+          "endMinute": 1020,
+          "days": ["workday"],
+          "location": "venue_office_archives",
+          "position": { "x": 1.1, "z": -0.45 },
+          "patrolMinX": -0.8,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.3,
+          "activity": "supervising_archives",
+          "goalLabel": { "ar": "يدقق قيود الديوان ويوزع الدوسيهات", "en": "Auditing ministry ledgers and assigning dossiers" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1020,
+          "endMinute": 1290,
+          "days": ["workday"],
+          "location": "street",
+          "position": { "x": 0.4, "z": 0.85 },
+          "patrolMinX": -0.8,
+          "patrolMaxX": 1.6,
+          "interactionRadius": 2.0,
+          "activity": "commuting_home_archives",
+          "goalLabel": { "ar": "عائد من الديوان يشتري جريدة المساء", "en": "Returning from the ministry to pick up the evening paper" },
+          "isOnDuty": false,
+          "availability": "free"
+        },
+        {
+          "startMinute": 540,
+          "endMinute": 1140,
+          "days": ["friday"],
+          "location": "hara_alley",
+          "position": { "x": -0.6, "z": 0.85 },
+          "patrolMinX": -1.8,
+          "patrolMaxX": 0.6,
+          "interactionRadius": 2.0,
+          "activity": "friday_ahwa_visit",
+          "goalLabel": { "ar": "يزور أصدقاءه في قهوة السيدة زينب يوم الجمعة", "en": "Visiting old friends at Sayeda Zeinab ahwa on Friday" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "venue_office_archives", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.3, "activity": "supervising_archives" },
+        "commute": { "location": "venue_office_archives", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.3, "activity": "supervising_archives" },
+        "work": { "location": "venue_office_archives", "position": { "x": 1.1, "z": -0.45 }, "interactionRadius": 2.3, "activity": "supervising_archives" },
+        "evening": { "location": "street", "position": { "x": 0.4, "z": 0.85 }, "interactionRadius": 2.0, "activity": "commuting_home_archives" }
+      },
+      "dialogueVoice": "effendi_neighbor",
+      "romanceEligible": false
+    },
+    {
+      "id": "khawaga_youssef",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "الأستاذ يوسف — مدير الحسابات",
+        "en": "Ostaz Youssef — Senior Accountant"
+      },
+      "introSelfFlags": ["met_khawaga_youssef"],
+      "appearance": {
+        "archetype": "effendi",
+        "headVariant": "head_youssef_1947",
+        "bodyVariant": "suit_banker_1947",
+        "hatVariant": "tarboush",
+        "paletteHint": "charcoal_gold"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "محاسب مرموق ببدلة كحلي يراجع كشوف الشحن",
+          "en": "Sharp Accountant in Navy Wool Reviewing Freight Ledgers"
+        },
+        "knownFullLabel": {
+          "ar": "الأستاذ يوسف — مدير حسابات شارع فؤاد",
+          "en": "Ostaz Youssef — Fouad Street Accounts Chief"
+        },
+        "roleLabel": {
+          "ar": "مدير مكتب الحسابات التجارية",
+          "en": "Commercial Accounting House Director"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم مدير الحسابات",
+          "en": "Talk to the Senior Accountant"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم الأستاذ يوسف",
+          "en": "Talk to Ostaz Youssef"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "garden_city_zamalek",
+        "workDistrict": "abdeen_downtown",
+        "familiarDistricts": ["abdeen_downtown", "garden_city_zamalek", "effendiya_tram47"],
+        "knownTransitPlaces": ["street", "office_accounts", "office_archives", "office_press", "villa_garden"],
+        "knownLocalPlaces": ["office_accounts", "villa_garden", "zamalek_furnishings"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.85 },
+        "districtAnchor": { "location": "venue_office_accounts", "role": "clerk" }
+      },
+      "homeLocationId": "villa_garden",
+      "workplaceLocationId": "venue_office_accounts",
+      "impressionWeights": {
+        "education": 0.25,
+        "rankAndTitle": 0.2,
+        "eloquenceAndTact": 0.15,
+        "groomingAndAttire": 0.2,
+        "wealthAndStanding": 0.15,
+        "etiquetteAndHistory": 0.05
+      },
+      "serviceOfferings": [
+        {
+          "kind": "office_shift",
+          "venueLocationId": "venue_office_accounts",
+          "modalTarget": "office",
+          "jobId": "junior_accountant",
+          "label": {
+            "ar": "ابدأ دوام مراجعة دفاتر الحسابات",
+            "en": "Start Accounting Ledger Shift"
+          },
+          "openMinute": 480,
+          "closeMinute": 1050,
+          "closedOnFriday": true
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 480,
+          "endMinute": 1050,
+          "days": ["workday"],
+          "location": "venue_office_accounts",
+          "position": { "x": 1.15, "z": -0.45 },
+          "patrolMinX": -0.6,
+          "patrolMaxX": 1.8,
+          "interactionRadius": 2.3,
+          "activity": "auditing_trade_books",
+          "goalLabel": { "ar": "يطابق كشوف تجارة القطن والشحن", "en": "Reconciling cotton freight ledgers" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1050,
+          "endMinute": 1320,
+          "days": ["all"],
+          "location": "villa_garden",
+          "position": { "x": -2.4, "z": 0.85 },
+          "patrolMinX": -3.4,
+          "patrolMaxX": -1.2,
+          "interactionRadius": 2.0,
+          "activity": "zamalek_evening_stroll",
+          "goalLabel": { "ar": "يمشي قرب النيل في الزمالك بعد يوم طويل", "en": "Strolling along Zamalek after balancing the books" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "venue_office_accounts", "position": { "x": 1.15, "z": -0.45 }, "interactionRadius": 2.3, "activity": "auditing_trade_books" },
+        "commute": { "location": "venue_office_accounts", "position": { "x": 1.15, "z": -0.45 }, "interactionRadius": 2.3, "activity": "auditing_trade_books" },
+        "work": { "location": "venue_office_accounts", "position": { "x": 1.15, "z": -0.45 }, "interactionRadius": 2.3, "activity": "auditing_trade_books" },
+        "evening": { "location": "villa_garden", "position": { "x": -2.4, "z": 0.85 }, "interactionRadius": 2.0, "activity": "zamalek_evening_stroll" }
+      },
+      "dialogueVoice": "effendi_neighbor",
+      "romanceEligible": false
+    },
+    {
+      "id": "editor_sami",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "الأستاذ سامي — سكرتير التحرير",
+        "en": "Ostaz Sami — Managing Editor"
+      },
+      "introSelfFlags": ["met_editor_sami"],
+      "appearance": {
+        "archetype": "effendi",
+        "headVariant": "head_sami_1947",
+        "bodyVariant": "jacket_press_1947",
+        "hatVariant": "none",
+        "paletteHint": "espresso_ochre"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "صحفي نشيط يحمل قلم حبر أحمر ومسودات الطباعة",
+          "en": "Energetic Editor Carrying a Red Pen and Galley Proofs"
+        },
+        "knownFullLabel": {
+          "ar": "الأستاذ سامي — سكرتير تحرير جريدة الميزان",
+          "en": "Ostaz Sami — Al-Mizan Daily Managing Editor"
+        },
+        "roleLabel": {
+          "ar": "سكرتير تحرير دار الصحافة",
+          "en": "Press House Managing Editor"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم سكرتير التحرير",
+          "en": "Talk to the Managing Editor"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم الأستاذ سامي",
+          "en": "Talk to Ostaz Sami"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "abdeen_downtown",
+        "workDistrict": "abdeen_downtown",
+        "familiarDistricts": ["abdeen_downtown", "effendiya_tram47", "garden_city_zamalek", "sayeda_zeinab"],
+        "knownTransitPlaces": ["street", "hara_alley", "office_press", "office_archives", "office_accounts", "villa_garden"],
+        "knownLocalPlaces": ["office_press", "office_accounts", "street"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.9 },
+        "districtAnchor": { "location": "venue_office_press", "role": "clerk" }
+      },
+      "homeLocationId": "staircase",
+      "workplaceLocationId": "venue_office_press",
+      "impressionWeights": {
+        "education": 0.25,
+        "rankAndTitle": 0.1,
+        "eloquenceAndTact": 0.35,
+        "groomingAndAttire": 0.1,
+        "wealthAndStanding": 0.05,
+        "etiquetteAndHistory": 0.15
+      },
+      "serviceOfferings": [
+        {
+          "kind": "office_shift",
+          "venueLocationId": "venue_office_press",
+          "modalTarget": "office",
+          "jobId": "copy_editor",
+          "label": {
+            "ar": "ابدأ دوام تصحيح البروفات والتحرير",
+            "en": "Start Proofreading & Copy-Desk Shift"
+          },
+          "openMinute": 510,
+          "closeMinute": 1080,
+          "closedOnFriday": false
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 510,
+          "endMinute": 1080,
+          "days": ["all"],
+          "location": "venue_office_press",
+          "position": { "x": 1.2, "z": -0.45 },
+          "patrolMinX": -0.5,
+          "patrolMaxX": 2.0,
+          "interactionRadius": 2.3,
+          "activity": "editing_galley_proofs",
+          "goalLabel": { "ar": "يراجع عناوين طبعة الصباح قبل دوران المطبعة", "en": "Clearing morning headlines before the presses roll" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 1080,
+          "endMinute": 1320,
+          "days": ["all"],
+          "location": "street",
+          "position": { "x": -0.4, "z": 0.85 },
+          "patrolMinX": -1.8,
+          "patrolMaxX": 1.2,
+          "interactionRadius": 2.0,
+          "activity": "gathering_street_notes",
+          "goalLabel": { "ar": "يلتقط أخبار الشارع القاهري لعمود الغد", "en": "Gathering street color for tomorrow's column" },
+          "isOnDuty": false,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "venue_office_press", "position": { "x": 1.2, "z": -0.45 }, "interactionRadius": 2.3, "activity": "editing_galley_proofs" },
+        "commute": { "location": "venue_office_press", "position": { "x": 1.2, "z": -0.45 }, "interactionRadius": 2.3, "activity": "editing_galley_proofs" },
+        "work": { "location": "venue_office_press", "position": { "x": 1.2, "z": -0.45 }, "interactionRadius": 2.3, "activity": "editing_galley_proofs" },
+        "evening": { "location": "street", "position": { "x": -0.4, "z": 0.85 }, "interactionRadius": 2.0, "activity": "gathering_street_notes" }
+      },
+      "dialogueVoice": "commuter_spirited",
+      "romanceEligible": false
+    },
+    {
+      "id": "hajj_ibrahim_pension",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "الحاج إبراهيم — صاحب بنسيون الوادي",
+        "en": "Hajj Ibrahim — El-Wadi Pension Proprietor"
+      },
+      "introSelfFlags": ["met_hajj_ibrahim_pension"],
+      "appearance": {
+        "archetype": "baladi",
+        "headVariant": "head_ibrahim_pension_1947",
+        "bodyVariant": "vest_pension_keeper_1947",
+        "hatVariant": "tarboush",
+        "paletteHint": "espresso_amber"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "صاحب بنسيون وقور يقف خلف دفتر النزلاء",
+          "en": "Dignified Pension Keeper Behind the Guest Ledger"
+        },
+        "knownFullLabel": {
+          "ar": "الحاج إبراهيم — صاحب بنسيون الوادي",
+          "en": "Hajj Ibrahim — El-Wadi Pension Proprietor"
+        },
+        "roleLabel": {
+          "ar": "صاحب بنسيون الوادي",
+          "en": "El-Wadi Pension Proprietor"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم صاحب البنسيون",
+          "en": "Talk to the Pension Proprietor"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم الحاج إبراهيم",
+          "en": "Talk to Hajj Ibrahim"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "sayeda_zeinab",
+        "workDistrict": "sayeda_zeinab",
+        "familiarDistricts": ["sayeda_zeinab", "effendiya_tram47", "abdeen_downtown"],
+        "knownTransitPlaces": ["hara_alley", "street", "office_archives", "office_accounts", "office_press"],
+        "knownLocalPlaces": ["hara_alley", "hara_room", "street"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.85 },
+        "districtAnchor": { "location": "venue_hara_pension_lobby", "role": "pension_keeper" }
+      },
+      "homeLocationId": "venue_hara_pension_lobby",
+      "workplaceLocationId": "venue_hara_pension_lobby",
+      "impressionWeights": {
+        "education": 0.1,
+        "rankAndTitle": 0.1,
+        "eloquenceAndTact": 0.25,
+        "groomingAndAttire": 0.15,
+        "wealthAndStanding": 0.15,
+        "etiquetteAndHistory": 0.25
+      },
+      "serviceOfferings": [
+        {
+          "kind": "pension_lodging",
+          "venueLocationId": "venue_hara_pension_lobby",
+          "pricePiasters": 15,
+          "label": {
+            "ar": "احجز مبيت ليلة بالبنسيون (١٥ قرش)",
+            "en": "Book a Night's Lodging (15 pt)"
+          },
+          "openMinute": 360,
+          "closeMinute": 1410,
+          "closedOnFriday": false
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 360,
+          "endMinute": 1410,
+          "days": ["all"],
+          "location": "venue_hara_pension_lobby",
+          "position": { "x": 0.4, "z": -0.35 },
+          "patrolMinX": -0.8,
+          "patrolMaxX": 1.6,
+          "interactionRadius": 2.2,
+          "activity": "tending_pension_desk",
+          "goalLabel": { "ar": "يدوّن أسماء المسافرين في دفتر بنسيون الوادي", "en": "Logging Cairo newcomers in the pension guest ledger" },
+          "isOnDuty": true,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "venue_hara_pension_lobby", "position": { "x": 0.4, "z": -0.35 }, "interactionRadius": 2.2, "activity": "tending_pension_desk" },
+        "commute": { "location": "venue_hara_pension_lobby", "position": { "x": 0.4, "z": -0.35 }, "interactionRadius": 2.2, "activity": "tending_pension_desk" },
+        "work": { "location": "venue_hara_pension_lobby", "position": { "x": 0.4, "z": -0.35 }, "interactionRadius": 2.2, "activity": "tending_pension_desk" },
+        "evening": { "location": "venue_hara_pension_lobby", "position": { "x": 0.4, "z": -0.35 }, "interactionRadius": 2.2, "activity": "tending_pension_desk" },
+        "night": { "location": "venue_hara_pension_lobby", "position": { "x": 0.4, "z": -0.35 }, "interactionRadius": 2.2, "activity": "tending_pension_desk" }
+      },
+      "dialogueVoice": "ahwa_sage",
+      "romanceEligible": false
+    },
+    {
+      "id": "hag_saleh_landlord",
+      "tier": "secondary",
+      "formalName": {
+        "ar": "الحاج صالح — مالك بيت الحارة",
+        "en": "Hag Saleh — Alley House Landlord"
+      },
+      "introSelfFlags": ["met_hag_saleh_landlord"],
+      "appearance": {
+        "archetype": "baladi",
+        "headVariant": "head_saleh_landlord_1947",
+        "bodyVariant": "caftan_landlord_1947",
+        "hatVariant": "galabeya_cap",
+        "paletteHint": "sand_espresso"
+      },
+      "identity": {
+        "observableDescriptor": {
+          "ar": "رجل وقور يحمل سلسلة مفاتيح وعقود إيجار",
+          "en": "Dignified Gentleman Carrying House Keys & Lease Papers"
+        },
+        "knownFullLabel": {
+          "ar": "الحاج صالح — مالك عقار الحارة",
+          "en": "Hag Saleh — Alley House Landlord"
+        },
+        "roleLabel": {
+          "ar": "مالك بيت الحارة وأوض السطح",
+          "en": "Alley House Landlord"
+        },
+        "interactPromptUnknown": {
+          "ar": "كلم صاحب العقار",
+          "en": "Talk to the House Landlord"
+        },
+        "interactPromptKnown": {
+          "ar": "كلم الحاج صالح المالك",
+          "en": "Talk to Hag Saleh the Landlord"
+        }
+      },
+      "knowledgeProfile": {
+        "homeDistrict": "sayeda_zeinab",
+        "workDistrict": "sayeda_zeinab",
+        "familiarDistricts": ["sayeda_zeinab", "bulaq", "effendiya_tram47"],
+        "knownTransitPlaces": ["hara_alley", "street"],
+        "knownLocalPlaces": ["hara_alley", "hara_room", "street"]
+      },
+      "components": {
+        "lifeMatrix": { "enabled": true, "autonomyWeight": 0.85 },
+        "districtAnchor": { "location": "hara_alley", "role": "landlord" }
+      },
+      "homeLocationId": "hara_alley",
+      "workplaceLocationId": "hara_alley",
+      "impressionWeights": {
+        "education": 0.1,
+        "rankAndTitle": 0.2,
+        "eloquenceAndTact": 0.2,
+        "groomingAndAttire": 0.15,
+        "wealthAndStanding": 0.2,
+        "etiquetteAndHistory": 0.15
+      },
+      "serviceOfferings": [
+        {
+          "kind": "landlord_lease",
+          "venueLocationId": "hara_alley",
+          "propertyId": "hara_rooftop_room",
+          "pricePiasters": 30,
+          "label": {
+            "ar": "استئجار أوضة السطح (٣٠ قرش/أسبوع)",
+            "en": "Lease Rooftop Room (30 pt/week)"
+          },
+          "openMinute": 420,
+          "closeMinute": 1260,
+          "closedOnFriday": false
+        },
+        {
+          "kind": "landlord_lease",
+          "venueLocationId": "venue_hara_pension_lobby",
+          "propertyId": "hara_rooftop_room",
+          "pricePiasters": 30,
+          "label": {
+            "ar": "استئجار أوضة السطح (٣٠ قرش/أسبوع)",
+            "en": "Lease Rooftop Room (30 pt/week)"
+          },
+          "openMinute": 420,
+          "closeMinute": 1260,
+          "closedOnFriday": false
+        }
+      ],
+      "weeklySchedule": [
+        {
+          "startMinute": 420,
+          "endMinute": 720,
+          "days": ["all"],
+          "location": "hara_alley",
+          "position": { "x": -1.2, "z": 0.85 },
+          "patrolMinX": -2.0,
+          "patrolMaxX": -0.4,
+          "interactionRadius": 2.0,
+          "activity": "inspecting_hara_house",
+          "goalLabel": { "ar": "يتفقد بيت الحارة ويعاين أوض السطح للمستأجرين", "en": "Inspecting the alley house and rooftop rooms for tenants" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 720,
+          "endMinute": 960,
+          "days": ["all"],
+          "location": "venue_hara_pension_lobby",
+          "position": { "x": -1.4, "z": -0.2 },
+          "patrolMinX": -2.2,
+          "patrolMaxX": -0.6,
+          "interactionRadius": 2.0,
+          "activity": "tea_at_pension_lobby",
+          "goalLabel": { "ar": "يشرب الشاي مع الحاج إبراهيم ويراجع عقود الإيجار", "en": "Taking tea with Hajj Ibrahim while reviewing leases" },
+          "isOnDuty": true,
+          "availability": "free"
+        },
+        {
+          "startMinute": 960,
+          "endMinute": 1260,
+          "days": ["all"],
+          "location": "hara_alley",
+          "position": { "x": -1.2, "z": 0.85 },
+          "patrolMinX": -2.1,
+          "patrolMaxX": -0.3,
+          "interactionRadius": 2.0,
+          "activity": "evening_landlord_rounds",
+          "goalLabel": { "ar": "يمر على العقار مساءً لتسلّم الإيجارات والرد على الطلبات", "en": "Making evening rounds at his building for tenants" },
+          "isOnDuty": true,
+          "availability": "free"
+        }
+      ],
+      "schedule": {
+        "morning": { "location": "hara_alley", "position": { "x": -1.2, "z": 0.85 }, "interactionRadius": 2.0, "activity": "inspecting_hara_house" },
+        "commute": { "location": "hara_alley", "position": { "x": -1.2, "z": 0.85 }, "interactionRadius": 2.0, "activity": "inspecting_hara_house" },
+        "work": { "location": "venue_hara_pension_lobby", "position": { "x": -1.4, "z": -0.2 }, "interactionRadius": 2.0, "activity": "tea_at_pension_lobby" },
+        "evening": { "location": "hara_alley", "position": { "x": -1.2, "z": 0.85 }, "interactionRadius": 2.0, "activity": "evening_landlord_rounds" }
+      },
+      "dialogueVoice": "doorman_watchful",
       "romanceEligible": false
     }
   ],

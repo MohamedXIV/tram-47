@@ -17,6 +17,7 @@ import { SaveSlotsModal } from './ui/SaveSlotsModal';
 import { SettingsModal } from './ui/SettingsModal';
 import { ShopfrontModal } from './ui/ShopfrontModal';
 import { StatusNoticeBar } from './ui/StatusNoticeBar';
+import { TransitMapModal } from './ui/TransitMapModal';
 import type { WorldController } from './world/worldController';
 
 export function App() {
@@ -45,6 +46,7 @@ export function App() {
       <MainMenuOverlay />
       <CreationStudioModal />
       <DialogueOverlay />
+      <TransitMapModal />
       <NewspaperOverlay />
       <OfficeDeskOverlay />
       <FurnitureShopModal />
