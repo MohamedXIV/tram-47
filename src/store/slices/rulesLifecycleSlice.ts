@@ -8,6 +8,10 @@ import { SPAWN_POSITIONS } from '../../sim/interactions';
 import { createInitialKnowledgeLedger } from '../../sim/knowledge';
 import { recordWorldEvent } from '../../sim/ledgers';
 import { evaluateAllNpcLiveStates } from '../../sim/npcLifeEngine';
+import {
+  cloneNpcMemories,
+  propagateMilestoneHookToKnownNpcs,
+} from '../../sim/npcMemory';
 import { createEmptyPropertyPortfolio } from '../../sim/propertyMarket';
 import {
   buildActiveRulePack,
@@ -176,9 +180,24 @@ export function createRulesLifecycleActions(
         witnesses: ['player'],
         tags: ['career', 'promotion', chosen.id],
       });
+      const nextMemories = propagateMilestoneHookToKnownNpcs(
+        state.npcMemories,
+        state.knowledgeLedger,
+        state.relationships,
+        {
+          tag: 'civil_promotion',
+          subjectId: chosen.id,
+          subjectLabel: chosen.label,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          minTier: 'recognized',
+        }
+      );
       set({
         playerRuleProfile: nextProfile,
         events: nextEvents,
+        npcMemories: nextMemories,
         statusNotice: {
           id: storeSeq.notice++,
           text:
@@ -258,9 +277,24 @@ export function createRulesLifecycleActions(
         witnesses: ['player'],
         tags: ['royal_decree', 'title', chosen.id],
       });
+      const nextMemories = propagateMilestoneHookToKnownNpcs(
+        state.npcMemories,
+        state.knowledgeLedger,
+        state.relationships,
+        {
+          tag: 'royal_title_granted',
+          subjectId: chosen.id,
+          subjectLabel: chosen.label,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          minTier: 'recognized',
+        }
+      );
       set({
         playerRuleProfile: nextProfile,
         events: nextEvents,
+        npcMemories: nextMemories,
         statusNotice: {
           id: storeSeq.notice++,
           text:
@@ -378,6 +412,7 @@ export function createRulesLifecycleActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
       const freshPortfolio = createEmptyPropertyPortfolio();
       const freshProfile = buildInitialPlayerProfile(
         createDefaultCharacterDraft(state.activeRulePack),
@@ -391,6 +426,7 @@ export function createRulesLifecycleActions(
         },
         nearbyInteractableId: null,
         nearbyPasserby: null,
+        nearbyTargets: [],
         day: 1,
         minuteOfDay: DEFAULT_START_MINUTE,
         timeScale: 1,
@@ -512,6 +548,7 @@ export function createRulesLifecycleActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
       const restoredMinute =
         typeof snapshot.minuteOfDay === 'number'
           ? snapshot.minuteOfDay
@@ -523,6 +560,8 @@ export function createRulesLifecycleActions(
         location: snapshot.location,
         playerPosition: { ...SPAWN_POSITIONS[snapshot.location] },
         nearbyInteractableId: null,
+        nearbyPasserby: null,
+        nearbyTargets: [],
         day: snapshot.day,
         minuteOfDay: restoredMinute,
         timeScale: snapshot.timeScale ?? 1,
@@ -556,10 +595,7 @@ export function createRulesLifecycleActions(
         completedInkScenes: [...(snapshot.completedInkScenes ?? [])],
         completedStoryletIds: [...(snapshot.completedStoryletIds ?? [])],
         knowledgeLedger: (snapshot.knowledgeLedger ?? []).map((k) => ({ ...k })),
-        npcMemories: (snapshot.npcMemories ?? []).map((m) => ({
-          ...m,
-          events: m.events.map((e) => ({ ...e })),
-        })),
+        npcMemories: cloneNpcMemories(snapshot.npcMemories),
         pensionPaidUntilDay: snapshot.pensionPaidUntilDay ?? 0,
         invitedNpcHomeIds: [...(snapshot.invitedNpcHomeIds ?? [])],
         dailySocialGains: (snapshot.dailySocialGains ?? []).map((g) => ({ ...g })),

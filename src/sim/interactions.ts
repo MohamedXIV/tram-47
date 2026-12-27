@@ -1,3 +1,4 @@
+import type { ActorEntity } from './cast';
 import {
   getActiveContentRegistry,
   getLocationDef,
@@ -71,6 +72,29 @@ export function isWorldInputLocked(state: WorldLockInput): boolean {
   return Boolean(
     state.activeDialogue ||
       state.newspaperOpen ||
+      state.officeOpen ||
+      state.shopOpen ||
+      state.shopfrontOpen ||
+      state.savesOpen ||
+      state.settingsOpen ||
+      state.characterCreationOpen ||
+      state.rankSheetOpen ||
+      state.mainMenuOpen ||
+      state.barberSalonOpen ||
+      state.creationStudioOpen ||
+      state.transitMapOpen
+  );
+}
+
+/**
+ * Single canonical truth for whether the living Cairo simulation (real-time clock,
+ * non-conversing NPCs, passersby, and ambient street motion) should pause.
+ * Full-screen modals pause the world; in-world conversations keep Cairo alive
+ * and pause ONLY the specific NPC you are speaking with.
+ */
+export function isWorldSimulationPaused(state: WorldLockInput): boolean {
+  return Boolean(
+    state.newspaperOpen ||
       state.officeOpen ||
       state.shopOpen ||
       state.shopfrontOpen ||
@@ -453,14 +477,43 @@ export function isWithinInteractionRange(
   return distance2D(playerPosition, target.position) <= target.interactionRadius;
 }
 
-export function findNearestInteractable(
+export type NearbyInteractionTarget =
+  | {
+      kind: 'interactable';
+      id: InteractableId;
+      distance: number;
+      isNpc: boolean;
+    }
+  | {
+      kind: 'passerby';
+      actor: ActorEntity;
+      distance: number;
+      isNpc: true;
+    };
+
+export interface RankedInteractableMatch {
+  interactable: InteractableDefinition;
+  distance: number;
+  score: number;
+}
+
+const NPC_FOREGROUND_TIE_BIAS = 0.35;
+
+/**
+ * Finds all in-range interactables (static landmarks + named NPCs using live 3D
+ * coordinates when available), ranked cleanly so an NPC standing right in front
+ * of a doorway takes Slot 0 (E) while the doorway behind them stays reachable on Slot 1 (F).
+ */
+export function findNearbyInteractables(
   location: LocationId,
   playerPosition: Point2D,
   furniture?: readonly FurnitureItem[],
   timeSlot: TimeSlot = 'morning',
   day = 1,
-  minuteOfDay?: number
-): InteractableDefinition | null {
+  minuteOfDay?: number,
+  liveNpcPositions?: Record<string, Point2D>,
+  maxCount = 2
+): RankedInteractableMatch[] {
   const candidates = getInteractablesForLocation(
     location,
     furniture,
@@ -468,18 +521,116 @@ export function findNearestInteractable(
     day,
     minuteOfDay
   );
-  let nearest: InteractableDefinition | null = null;
-  let nearestDist = Number.POSITIVE_INFINITY;
+  const inRange: RankedInteractableMatch[] = [];
 
   for (const item of candidates) {
-    const dist = distance2D(playerPosition, item.position);
-    if (dist <= item.interactionRadius && dist < nearestDist) {
-      nearest = item;
-      nearestDist = dist;
+    const resolvedPos =
+      item.kind === 'npc' && liveNpcPositions?.[item.id]
+        ? liveNpcPositions[item.id]
+        : item.position;
+    const dist = distance2D(playerPosition, resolvedPos);
+    if (dist <= item.interactionRadius) {
+      const score = item.kind === 'npc' ? dist - NPC_FOREGROUND_TIE_BIAS : dist;
+      inRange.push({
+        interactable:
+          resolvedPos === item.position
+            ? item
+            : { ...item, position: resolvedPos },
+        distance: dist,
+        score,
+      });
     }
   }
 
-  return nearest;
+  inRange.sort((a, b) => a.score - b.score || a.distance - b.distance);
+  return inRange.slice(0, Math.max(1, maxCount));
+}
+
+/**
+ * Combines in-range interactables (doors, landmarks, named NPCs) and an optional
+ * in-range passerby into up to `maxCount` simultaneous interaction slots (E and F).
+ */
+export function rankNearbyInteractionTargets(params: {
+  location: LocationId;
+  playerPosition: Point2D;
+  furniture?: readonly FurnitureItem[];
+  timeSlot?: TimeSlot;
+  day?: number;
+  minuteOfDay?: number;
+  liveNpcPositions?: Record<string, Point2D>;
+  nearbyPasserby?: { actor: ActorEntity; distance: number } | null;
+  maxCount?: number;
+}): NearbyInteractionTarget[] {
+  const maxCount = Math.max(1, params.maxCount ?? 2);
+  const matches = findNearbyInteractables(
+    params.location,
+    params.playerPosition,
+    params.furniture,
+    params.timeSlot ?? 'morning',
+    params.day ?? 1,
+    params.minuteOfDay,
+    params.liveNpcPositions,
+    maxCount + 1
+  );
+
+  const scored: Array<{ target: NearbyInteractionTarget; score: number }> =
+    matches.map((m) => ({
+      target: {
+        kind: 'interactable',
+        id: m.interactable.id,
+        distance: m.distance,
+        isNpc: m.interactable.kind === 'npc',
+      },
+      score: m.score,
+    }));
+
+  if (params.nearbyPasserby) {
+    scored.push({
+      target: {
+        kind: 'passerby',
+        actor: params.nearbyPasserby.actor,
+        distance: params.nearbyPasserby.distance,
+        isNpc: true,
+      },
+      score: params.nearbyPasserby.distance - NPC_FOREGROUND_TIE_BIAS * 0.5,
+    });
+  }
+
+  scored.sort(
+    (a, b) => a.score - b.score || a.target.distance - b.target.distance
+  );
+  return scored.slice(0, maxCount).map((entry) => entry.target);
+}
+
+export function getNearbyTargetsSignature(
+  targets: readonly NearbyInteractionTarget[]
+): string {
+  if (targets.length === 0) return '';
+  return targets
+    .map((t) => (t.kind === 'interactable' ? `i:${t.id}` : `p:${t.actor.id}`))
+    .join('|');
+}
+
+export function findNearestInteractable(
+  location: LocationId,
+  playerPosition: Point2D,
+  furniture?: readonly FurnitureItem[],
+  timeSlot: TimeSlot = 'morning',
+  day = 1,
+  minuteOfDay?: number,
+  liveNpcPositions?: Record<string, Point2D>
+): InteractableDefinition | null {
+  const matches = findNearbyInteractables(
+    location,
+    playerPosition,
+    furniture,
+    timeSlot,
+    day,
+    minuteOfDay,
+    liveNpcPositions,
+    1
+  );
+  return matches[0]?.interactable ?? null;
 }
 
 export type InteractionDenialReason =
@@ -506,6 +657,8 @@ export interface EvaluateInteractionGateParams {
   allowActiveDialogueContinuation?: boolean;
   activeDialogueSpeakerId?: string | null;
   furniture?: readonly FurnitureItem[];
+  /** Live autonomous NPC position (when an NPC has walked from their schedule anchor). */
+  targetPositionOverride?: Point2D;
 }
 
 export function evaluateInteractionGate(
@@ -544,7 +697,15 @@ export function evaluateInteractionGate(
     if (interactable.location !== params.playerLocation) {
       return { allowed: false, reason: 'wrong_location' };
     }
-    if (!isWithinInteractionRange(params.playerPosition, interactable)) {
+    const inStaticRange = isWithinInteractionRange(
+      params.playerPosition,
+      interactable
+    );
+    const inLiveRange =
+      params.targetPositionOverride !== undefined &&
+      distance2D(params.playerPosition, params.targetPositionOverride) <=
+        interactable.interactionRadius + 0.35;
+    if (!inStaticRange && !inLiveRange) {
       return { allowed: false, reason: 'out_of_range' };
     }
   }

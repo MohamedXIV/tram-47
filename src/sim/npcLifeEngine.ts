@@ -8,6 +8,10 @@ import {
 import { getAllNamedActors, type ActorEntity } from './cast';
 import { getLocationDef } from './contentRegistry';
 import type { NpcAvailability } from './lifeMatrix';
+import {
+  applyUtilityAiAndSocializing,
+  deriveNpcMood,
+} from './npcUtilityAi';
 import type {
   BilingualText,
   DialogueServiceAction,
@@ -410,15 +414,33 @@ export function resolveNpcLiveState(
     intentPhase = isAtPrimary ? 'performing_activity' : 'tending_station';
   }
 
+  const mood = deriveNpcMood({
+    needs,
+    isOnDuty: block.isOnDuty,
+    isFriday: isFridayHoliday(day),
+    minuteOfDay,
+  });
+
+  const facingX: 1 | -1 =
+    Math.abs(targetPosition.x - position.x) > 0.05
+      ? targetPosition.x < position.x
+        ? -1
+        : 1
+      : (prevState?.facingX ?? 1);
+
   return {
     npcId: actor.id,
     location: block.location,
     position,
     targetPosition,
     needs,
+    mood,
     activeGoalId: block.activity,
     activeGoalLabel,
+    activeBehavior:
+      intentPhase === 'departing_to_exit' ? 'depart_portal' : 'schedule_station',
     intentPhase,
+    facingX,
     nextLocationId:
       nextBlock && nextBlock.location !== block.location
         ? nextBlock.location
@@ -437,7 +459,7 @@ export function evaluateAllNpcLiveStates(
   deltaMinutes = 0
 ): Record<NpcId, NpcLiveRuntimeState> {
   const actors = Object.values(getAllNamedActors());
-  const next: Record<NpcId, NpcLiveRuntimeState> = {};
+  const rawStates: Record<NpcId, NpcLiveRuntimeState> = {};
 
   for (const actor of actors) {
     const resolved = resolveNpcLiveState(
@@ -448,10 +470,18 @@ export function evaluateAllNpcLiveStates(
       deltaMinutes
     );
     if (resolved) {
-      next[actor.id] = resolved;
+      rawStates[actor.id] = resolved;
     }
   }
-  return next;
+
+  const { nextStates } = applyUtilityAiAndSocializing({
+    states: rawStates,
+    prevStates,
+    day,
+    minuteOfDay,
+    deltaMinutes,
+  });
+  return nextStates;
 }
 
 /**

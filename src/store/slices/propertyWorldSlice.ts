@@ -17,14 +17,19 @@ import {
 import {
   evaluateInteractionGate,
   isWorldInputLocked,
+  isWorldSimulationPaused,
   resolveVenueInteraction,
   shouldAutoCloseActiveDialogue,
   SPAWN_POSITIONS,
 } from '../../sim/interactions';
-import { advancePlaceStage } from '../../sim/knowledge';
+import {
+  advancePlaceStage,
+  resolveSpeakerDisplayName,
+} from '../../sim/knowledge';
 import { recordWorldEvent } from '../../sim/ledgers';
 import { simulateOffscreenWorldTick } from '../../sim/lifeMatrix';
 import { evaluateAllNpcLiveStates } from '../../sim/npcLifeEngine';
+import { propagateMilestoneHookToKnownNpcs } from '../../sim/npcMemory';
 import {
   buyCommercialStock,
   buyPropertyUnit,
@@ -56,7 +61,7 @@ import {
   getTransitStopForLocation,
   isTransitStopRevealed,
 } from '../../sim/transitNetwork';
-import type { StatusNotice } from '../../sim/types';
+import type { NpcId, StatusNotice } from '../../sim/types';
 import {
   dialogueRuntime,
   starterJobsCatalog,
@@ -85,6 +90,7 @@ export function createPropertyWorldActions(
   | 'toggleVisualMode'
   | 'toggleSoundMuted'
   | 'setNearbyInteractable'
+  | 'setNearbyTargets'
   | 'syncPlayerPosition'
   | 'setNearbyPasserby'
   | 'interactWith'
@@ -138,6 +144,7 @@ export function createPropertyWorldActions(
           dialogueRuntime.activeInkRunner = null;
           dialogueRuntime.activeStorylet = null;
           dialogueRuntime.activeProactiveChoices = null;
+          dialogueRuntime.activeFollowUpHookId = null;
         }
         if (state.nearbyInteractableId === id && !shouldClose) {
           return {
@@ -146,6 +153,59 @@ export function createPropertyWorldActions(
         }
         return {
           nearbyInteractableId: id,
+          nearbyTargets: id
+            ? [
+                {
+                  kind: 'interactable',
+                  id,
+                  distance: 0,
+                  isNpc: false,
+                },
+              ]
+            : [],
+          playerPosition: { ...position },
+          ...(shouldClose
+            ? {
+                activeDialogue: null,
+                statusNotice: {
+                  id: storeSeq.notice++,
+                  text:
+                    state.language === 'ar'
+                      ? 'انتهى الحديث بابتعادك عن المتحدث.'
+                      : 'The conversation ended as you stepped away.',
+                  tone: 'info' as const,
+                },
+              }
+            : {}),
+        };
+      }),
+
+    setNearbyTargets: (targets, position) =>
+      set((state) => {
+        const primaryInteractable =
+          targets.find((t) => t.kind === 'interactable')?.id ?? null;
+        const primaryPasserby =
+          targets.find((t) => t.kind === 'passerby')?.actor ?? null;
+
+        const shouldClose = shouldAutoCloseActiveDialogue({
+          activeDialogue: state.activeDialogue,
+          playerLocation: state.location,
+          playerPosition: position,
+          timeSlot: state.timeSlot,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+        });
+        if (shouldClose) {
+          dialogueRuntime.activeInkRunner = null;
+          dialogueRuntime.activeStorylet = null;
+          dialogueRuntime.activeProactiveChoices = null;
+          dialogueRuntime.activeFollowUpHookId = null;
+        }
+
+        return {
+          nearbyTargets: targets.slice(0, 2),
+          nearbyInteractableId: primaryInteractable,
+          nearbyPasserby: primaryPasserby,
           playerPosition: { ...position },
           ...(shouldClose
             ? {
@@ -182,6 +242,7 @@ export function createPropertyWorldActions(
           dialogueRuntime.activeInkRunner = null;
           dialogueRuntime.activeStorylet = null;
           dialogueRuntime.activeProactiveChoices = null;
+          dialogueRuntime.activeFollowUpHookId = null;
           return {
             playerPosition: { ...position },
             activeDialogue: null,
@@ -212,6 +273,11 @@ export function createPropertyWorldActions(
     interactWith: (id, position, channel = 'in_person') => {
       const state = get();
       const locked = isWorldInputLocked(state);
+      const liveNpcState = state.npcRuntimeStates[id as NpcId];
+      const liveNpcPos =
+        liveNpcState && liveNpcState.location === state.location
+          ? liveNpcState.position
+          : undefined;
       const gate = evaluateInteractionGate({
         interactableId: id,
         playerLocation: state.location,
@@ -222,6 +288,7 @@ export function createPropertyWorldActions(
         channel,
         locked,
         furniture: state.furniture,
+        targetPositionOverride: liveNpcPos,
       });
 
       if (!gate.allowed) {
@@ -432,6 +499,7 @@ export function createPropertyWorldActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
       cairoSoundscape.playDoorLatch();
       set((state) => {
         const locDef = getLocationDef(loc);
@@ -455,6 +523,8 @@ export function createPropertyWorldActions(
           location: loc,
           playerPosition: nextPos,
           nearbyInteractableId: null,
+          nearbyPasserby: null,
+          nearbyTargets: [],
           flags: nextFlags,
           knowledgeLedger: nextKnowledge,
           activeDialogue: null,
@@ -526,6 +596,21 @@ export function createPropertyWorldActions(
         initialHolders: getLocalNpcHolders(state.location, state.timeSlot),
       });
 
+      const nextMemories = propagateMilestoneHookToKnownNpcs(
+        state.npcMemories,
+        state.knowledgeLedger,
+        state.relationships,
+        {
+          tag: 'property_leased',
+          subjectId: unit.id,
+          subjectLabel: unit.name,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          minTier: 'recognized',
+        }
+      );
+
       cairoSoundscape.playStampThud();
 
       set({
@@ -535,6 +620,7 @@ export function createPropertyWorldActions(
         flags: nextFlags,
         events: nextEvents,
         rumors: nextRumors,
+        npcMemories: nextMemories,
         statusNotice: {
           id: storeSeq.notice++,
           text: `${t.notices.propertyLeasedPrefix} ${unit.name[state.language]}`,
@@ -647,6 +733,21 @@ export function createPropertyWorldActions(
         initialHolders: getLocalNpcHolders(state.location, state.timeSlot),
       });
 
+      const nextMemories = propagateMilestoneHookToKnownNpcs(
+        state.npcMemories,
+        state.knowledgeLedger,
+        state.relationships,
+        {
+          tag: 'property_purchased',
+          subjectId: unit.id,
+          subjectLabel: unit.name,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          minTier: 'recognized',
+        }
+      );
+
       cairoSoundscape.playStampThud();
 
       set({
@@ -656,6 +757,7 @@ export function createPropertyWorldActions(
         flags: nextFlags,
         events: nextEvents,
         rumors: nextRumors,
+        npcMemories: nextMemories,
         statusNotice: {
           id: storeSeq.notice++,
           text: `${t.notices.propertyBoughtPrefix} ${unit.name[state.language]}`,
@@ -691,6 +793,7 @@ export function createPropertyWorldActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
       cairoSoundscape.playDoorLatch();
 
       set({
@@ -991,6 +1094,7 @@ export function createPropertyWorldActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
 
       const nextMinute = getDefaultMinuteForTimeSlot(result.timeSlot);
       const nextNpcStates = evaluateAllNpcLiveStates(
@@ -1028,7 +1132,9 @@ export function createPropertyWorldActions(
 
     tickRealTimeClock: (renderDtSeconds) => {
       const state = get();
-      if (state.timeScale === 0 || isWorldInputLocked(state)) {
+      // Full-screen modals pause the world; in-world conversations keep the clock
+      // and every other Cairo resident alive and moving!
+      if (state.timeScale === 0 || isWorldSimulationPaused(state)) {
         return;
       }
       if (!Number.isFinite(renderDtSeconds) || renderDtSeconds <= 0) {
@@ -1068,6 +1174,61 @@ export function createPropertyWorldActions(
         state.npcRuntimeStates,
         tick.deltaMinutesApplied
       );
+
+      // Selective speaker freeze + polite schedule-end auto-excuse:
+      // Only the NPC currently speaking with the player holds position; if their
+      // scheduled block ends and moves them to another location, they politely
+      // excuse themselves and end the dialogue automatically.
+      let nextActiveDialogue = state.activeDialogue;
+      let nextStatusNotice = state.statusNotice;
+      if (state.activeDialogue && !state.activeDialogue.speakerActor) {
+        const speakerId = state.activeDialogue.speakerId;
+        const updatedSpeaker = nextNpcStates[speakerId];
+        const prevSpeaker = state.npcRuntimeStates[speakerId];
+        const speakerMustDepart =
+          !updatedSpeaker || updatedSpeaker.location !== state.location;
+
+        if (speakerMustDepart) {
+          dialogueRuntime.activeInkRunner = null;
+          dialogueRuntime.activeStorylet = null;
+          dialogueRuntime.activeProactiveChoices = null;
+          dialogueRuntime.activeFollowUpHookId = null;
+          nextActiveDialogue = null;
+
+          const speakerLabel = resolveSpeakerDisplayName(
+            speakerId,
+            state.language,
+            state.knowledgeLedger
+          );
+          const nextDest = updatedSpeaker
+            ? getLocationDef(updatedSpeaker.location)?.name[state.language]
+            : undefined;
+          nextStatusNotice = {
+            id: storeSeq.notice++,
+            text:
+              state.language === 'ar'
+                ? nextDest
+                  ? `${speakerLabel}: «أستأذنك يا أفندي، حان موعدي ولازم أتحرك إلى ${nextDest} — نكمل كلامنا مرة تانية.»`
+                  : `${speakerLabel}: «أستأذنك يا أفندي، حان موعدي ولازم أتحرك دلوقتي — نكمل كلامنا مرة تانية.»`
+                : nextDest
+                  ? `${speakerLabel}: “Excuse me—I must be on my way to ${nextDest} now. Let us continue another time.”`
+                  : `${speakerLabel}: “Excuse me—I must be on my way now. Let us continue another time.”`,
+            tone: 'info',
+          };
+        } else if (prevSpeaker) {
+          // Hold ONLY the conversing speaker calmly in place facing the player
+          const facingPlayer: 1 | -1 =
+            state.playerPosition.x < prevSpeaker.position.x ? -1 : 1;
+          nextNpcStates[speakerId] = {
+            ...updatedSpeaker,
+            position: { ...prevSpeaker.position },
+            targetPosition: { ...prevSpeaker.position },
+            intentPhase: 'performing_activity',
+            facingX: facingPlayer,
+            socialPartnerId: null,
+          };
+        }
+      }
 
       let nextEvents = state.events;
       let nextBeliefs = state.beliefs;
@@ -1115,11 +1276,22 @@ export function createPropertyWorldActions(
         rentOverdue: tick.clock.rentOverdue,
         flags: tick.clock.flags,
         npcRuntimeStates: nextNpcStates,
+        activeDialogue: nextActiveDialogue,
+        statusNotice: nextStatusNotice,
         events: nextEvents,
         beliefs: nextBeliefs,
         relationships: nextRelationships,
         rumors: nextRumors,
       });
+
+      // Periodically evaluate perception-driven proactive initiation during live exploration
+      if (
+        nextMinuteInt % 2 === 0 &&
+        !get().pendingProactivePrompt &&
+        !isWorldInputLocked(get())
+      ) {
+        get().checkProactiveInitiation();
+      }
     },
 
     openTransitMap: (stopId) => {
@@ -1261,6 +1433,7 @@ export function createPropertyWorldActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
       cairoSoundscape.playTramBell();
 
       set({

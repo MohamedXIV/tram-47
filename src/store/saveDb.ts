@@ -102,10 +102,35 @@ export const NpcMemoryEventSchema = z.object({
     'booked_pension',
     'leased_property',
     'invited_to_home',
+    'resolved_followup',
   ]),
   day: z.number().int().positive(),
   location: LocationSchema,
   detail: z.string().optional(),
+});
+
+export const NpcFollowUpHookSchema = z.object({
+  id: z.string().min(1),
+  kind: z.enum([
+    'directions_followup',
+    'milestone_congrats',
+    'lodging_checkin',
+    'service_followup',
+  ]),
+  tag: z.string().min(1),
+  subjectId: z.string().min(1),
+  subjectLabel: BilingualTextSchema,
+  createdDay: z.number().int().positive(),
+  status: z.enum(['pending', 'resolved', 'expired']),
+  minTierForDeepAsk: z
+    .enum([
+      'stranger',
+      'recognized',
+      'acquaintance',
+      'neighbor_or_colleague',
+      'confidant',
+    ])
+    .optional(),
 });
 
 export const NpcMemoryRecordSchema = z.object({
@@ -118,6 +143,8 @@ export const NpcMemoryRecordSchema = z.object({
   lastLocation: LocationSchema,
   lastTopic: z.string().optional(),
   events: z.array(NpcMemoryEventSchema),
+  followUpHooks: z.array(NpcFollowUpHookSchema).optional(),
+  recentClauseIds: z.array(z.string()).optional(),
 });
 
 export const DailySocialGainEntrySchema = z.object({
@@ -332,6 +359,13 @@ export function buildSaveSnapshot(state: SimulationState): SaveSnapshot {
         ? state.npcMemories.map((m) => ({
             ...m,
             events: m.events.map((e) => ({ ...e })),
+            followUpHooks: m.followUpHooks
+              ? m.followUpHooks.map((h) => ({
+                  ...h,
+                  subjectLabel: { ...h.subjectLabel },
+                }))
+              : undefined,
+            recentClauseIds: m.recentClauseIds ? [...m.recentClauseIds] : undefined,
           }))
         : undefined,
       pensionPaidUntilDay: state.pensionPaidUntilDay ?? 0,

@@ -14,6 +14,7 @@ import {
 import { deriveSocialTier } from '../sim/social';
 import { useGameStore } from '../store/gameStore';
 import { CharacterPortrait } from './CharacterPortrait';
+import { useVnTypewriter } from './useVnTypewriter';
 
 export function DialogueOverlay() {
   const {
@@ -41,15 +42,40 @@ export function DialogueOverlay() {
 
   const choices = activeDialogue?.choices ?? [];
   const hasChoices = choices.length > 0;
+  const fullText = activeDialogue ? activeDialogue.text[language] : '';
+  const revealKey = activeDialogue
+    ? `${activeDialogue.speakerId}:${activeDialogue.lineId}:${language}:${fullText}`
+    : 'none';
+  const { visibleText, isComplete, skipToEnd } = useVnTypewriter(
+    fullText,
+    revealKey
+  );
 
   useEffect(() => {
-    if (!activeDialogue || hasChoices) return;
+    if (!activeDialogue) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeDialogue();
+      const target = e.target as HTMLElement | null;
+      const isTextInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable);
+      if (isTextInput) return;
+
+      if (e.code === 'Space' || e.key === ' ') {
+        if (!isComplete) {
+          e.preventDefault();
+          skipToEnd();
+        }
+        return;
+      }
+      if (e.key === 'Escape' && !hasChoices) {
+        closeDialogue();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeDialogue, hasChoices, closeDialogue]);
+  }, [activeDialogue, hasChoices, isComplete, skipToEnd, closeDialogue]);
 
   if (!activeDialogue) return null;
 
@@ -134,6 +160,10 @@ export function DialogueOverlay() {
       activeDialogue.layer === 'pool' ||
       activeDialogue.layer === 'composed');
 
+  const controlsStateClass = isComplete
+    ? 'dialogue-controls-ready'
+    : 'dialogue-controls-settling';
+
   return (
     <div className="dialogue-backdrop" role="dialog" aria-live="polite">
       <div className="dialogue-card">
@@ -179,10 +209,41 @@ export function DialogueOverlay() {
             <p className="dialogue-body-cue">{bodyLanguageCue}</p>
           )}
 
-          <p className="dialogue-text">{activeDialogue.text[language]}</p>
+          <div
+            key={revealKey}
+            className={`dialogue-text-stage ${
+              isComplete ? 'dialogue-text-complete' : 'dialogue-text-streaming'
+            }`}
+            onClick={() => {
+              if (!isComplete) skipToEnd();
+            }}
+            title={
+              !isComplete
+                ? language === 'ar'
+                  ? 'اضغط أو Space لإظهار النص كاملاً'
+                  : 'Click or press Space to reveal full line'
+                : undefined
+            }
+          >
+            <p className="dialogue-text dialogue-text-ghost" aria-hidden="true">
+              {fullText}
+              <span className="vn-done-caret"> ▾</span>
+            </p>
+            <p className="dialogue-text dialogue-text-live">
+              {visibleText}
+              {!isComplete ? (
+                <span className="vn-ink-cursor" aria-hidden="true" />
+              ) : (
+                <span className="vn-done-caret" aria-hidden="true">
+                  {' '}
+                  ▾
+                </span>
+              )}
+            </p>
+          </div>
 
           {hasChoices ? (
-            <div className="banter-choices">
+            <div className={`banter-choices ${controlsStateClass}`}>
               {choices.map((choice) => (
                 <button
                   key={choice.id}
@@ -195,7 +256,7 @@ export function DialogueOverlay() {
               ))}
             </div>
           ) : (
-            <>
+            <div className={controlsStateClass}>
               {perms.canUseServices && !canStepInk && (
                 <div className="dialogue-services-bar">
                   <span className="dialogue-services-label">
@@ -323,7 +384,7 @@ export function DialogueOverlay() {
                   </>
                 )}
               </div>
-            </>
+            </div>
           )}
         </div>
       </div>

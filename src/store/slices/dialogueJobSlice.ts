@@ -7,12 +7,16 @@ import {
   getNpcIntroSelfFlags,
   getNpcScheduleEntry,
   getRumorCatalog,
+  getWayfindingPlace,
   isNpcRomanceEligible,
 } from '../../sim/contentRegistry';
 import strings from '../../../content/i18n/strings.json';
 import { realizeDialogueWithByok } from '../../narrative/byokRealizer';
 import {
+  composeMemoryFollowUpUtterance,
   composeNpcUtterance,
+  deriveDayPhase,
+  deriveLocationCategory,
   getProactiveTemplate,
   interpolateComposerTokens,
   type ComposeContext,
@@ -21,6 +25,7 @@ import {
   generateBackgroundNpcsForLocation,
   getNamedActor,
 } from '../../sim/cast';
+import { isFridayHoliday } from '../../sim/clock';
 import { applyJobFlags, RENT_CYCLE_DAYS } from '../../sim/economy';
 import { evaluateNpcImpression } from '../../sim/impressions';
 import {
@@ -49,20 +54,27 @@ import {
 } from '../../sim/npcLifeEngine';
 import { evaluateDialogueActionPermissions } from '../../sim/dialogueGating';
 import {
+  addNpcFollowUpHook,
+  appendNpcRecentClauses,
   doesNpcKnowPlayerIsNeighbor,
   doesNpcKnowPlayerJob,
   doesNpcKnowPlayerName,
   doesNpcKnowPlayerResidence,
   getNpcMemory,
+  getNpcRecentClauseIds,
+  getPendingFollowUpHook,
   hasNpcMetPlayer,
   isPlayerActuallyInNpcNeighborhood,
+  propagateMilestoneHookToKnownNpcs,
   recordNpcInteraction,
   recordNpcMemoryEvent,
+  resolveNpcFollowUpHook,
 } from '../../sim/npcMemory';
 import { derivePortraitMotionDirective } from '../../sim/portraitMotion';
 import {
   buildNpcProactiveCooldownKey,
   buildSlotProactiveCooldownKey,
+  buildVenueWelcomeCooldownKey,
   evaluateProactiveInitiation,
 } from '../../sim/proactiveInitiation';
 import {
@@ -119,7 +131,20 @@ function appendRecentClauses(
   added: readonly string[]
 ): string[] {
   const merged = [...existing, ...added];
-  return merged.length > 14 ? merged.slice(merged.length - 14) : merged;
+  return merged.length > 18 ? merged.slice(merged.length - 18) : merged;
+}
+
+function extractVisitedPlaceIds(
+  ledger: GameStoreState['knowledgeLedger']
+): string[] {
+  return ledger
+    .filter(
+      (k) =>
+        k.knowerId === 'player' &&
+        k.factKind === 'place' &&
+        k.value === 'visited'
+    )
+    .map((k) => k.subjectId);
 }
 
 function buildLiveNpcDialogueContext(
@@ -344,7 +369,17 @@ function buildComposeContextForNpc(
     voice: getNpcDialogueVoice(speakerId),
     address: getCurrentDialogueAddress(state, speakerId),
     locationName,
+    locationId: state.location,
+    locationCategory: deriveLocationCategory(state.location, {
+      isExterior: locDef?.isExterior,
+      venueKind: locDef?.venueProfile?.kind,
+      sceneArchetype: locDef?.sceneArchetype,
+    }),
     timeSlot: state.timeSlot,
+    minuteOfDay: state.minuteOfDay,
+    dayPhase: deriveDayPhase(state.minuteOfDay, state.timeSlot),
+    isFriday: isFridayHoliday(state.day),
+    npcMood: liveRuntime?.mood,
     day: state.day,
     socialTier,
     crushStage,
@@ -361,6 +396,7 @@ function buildComposeContextForNpc(
     activeRumor,
     preferredTopic,
     recentClauseIds: state.recentClauseIds,
+    npcRecentClauseIds: getNpcRecentClauseIds(state.npcMemories, speakerId),
     seed: state.dialogueSeed,
   };
 }
@@ -461,6 +497,7 @@ export function createDialogueJobActions(
     dialogueRuntime.activeInkRunner = null;
     dialogueRuntime.activeStorylet = null;
     dialogueRuntime.activeProactiveChoices = null;
+    dialogueRuntime.activeFollowUpHookId = null;
     set({
       activeDialogue: null,
       statusNotice: {
@@ -479,7 +516,8 @@ export function createDialogueJobActions(
     lineId: string,
     speakerId: string,
     baseLine: string,
-    baseExpression: ExpressionId
+    baseExpression: ExpressionId,
+    activeMemoryNote?: string
   ) => {
     const s = get();
     if (!s.byokSettings.enabled || !s.byokSettings.apiKey.trim()) return;
@@ -494,6 +532,9 @@ export function createDialogueJobActions(
       baseLine,
       baseExpression,
       beliefs: s.beliefs,
+      mood: s.npcRuntimeStates[speakerId]?.mood,
+      socialTier: s.activeDialogue?.socialTier,
+      activeMemoryNote,
     }).then((result) => {
       if (!result.ok) return;
       const current = get().activeDialogue;
@@ -560,12 +601,28 @@ export function createDialogueJobActions(
         initialHolders: holders,
       });
 
+      const nextMemories = propagateMilestoneHookToKnownNpcs(
+        state.npcMemories,
+        nextKnowledge,
+        state.relationships,
+        {
+          tag: 'job_hired',
+          subjectId: job.id,
+          subjectLabel: job.title,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          minTier: 'recognized',
+        }
+      );
+
       set({
         activeJobId: job.id,
         jobHiredDay: state.day,
         flags: nextFlags,
         events: nextEvents,
         knowledgeLedger: nextKnowledge,
+        npcMemories: nextMemories,
         rumors: nextRumors,
         statusNotice: {
           id: storeSeq.notice++,
@@ -695,7 +752,7 @@ export function createDialogueJobActions(
 
       const rel = getRelationship(state.relationships, speakerId, 'player');
       const planSlot = buildNpcDailyPlan(speakerId, state.day).slots[state.timeSlot];
-      const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+      let nextMemories = recordNpcMemoryEvent(state.npcMemories, {
         npcId: speakerId,
         day: state.day,
         minuteOfDay: state.minuteOfDay,
@@ -703,6 +760,25 @@ export function createDialogueJobActions(
         eventKind: 'asked_directions',
         eventDetail: placeId,
       });
+
+      if (result.outcome !== 'does_not_know') {
+        const placeLabel: BilingualText = getWayfindingPlace(placeId)?.name ??
+          getLocationDef(placeId as LocationId)?.name ?? {
+            ar: placeId,
+            en: placeId,
+          };
+        nextMemories = addNpcFollowUpHook(nextMemories, {
+          npcId: speakerId,
+          kind: 'directions_followup',
+          tag: 'directions',
+          subjectId: placeId,
+          subjectLabel: placeLabel,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          minTierForDeepAsk: 'acquaintance',
+        });
+      }
 
       set({
         knowledgeLedger: result.nextLedger,
@@ -768,7 +844,7 @@ export function createDialogueJobActions(
 
       const composed = composeNpcUtterance(getDialogueComposerCatalog(), ctx);
       const sideEffects = applyRumorDiscoverySideEffects(state, rumor);
-      const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+      let nextMemories = recordNpcMemoryEvent(state.npcMemories, {
         npcId: speakerId,
         day: state.day,
         minuteOfDay: state.minuteOfDay,
@@ -776,6 +852,16 @@ export function createDialogueJobActions(
         eventKind: 'shared_rumor',
         eventDetail: rumor.id,
       });
+      nextMemories = appendNpcRecentClauses(
+        nextMemories,
+        speakerId,
+        composed.clauseIds,
+        {
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+        }
+      );
 
       set({
         dialogueSeed: state.dialogueSeed + 1,
@@ -808,8 +894,11 @@ export function createDialogueJobActions(
       const prompt = evaluateProactiveInitiation({
         day: state.day,
         timeSlot: state.timeSlot,
+        minuteOfDay: state.minuteOfDay,
         location: state.location,
         playerPosition: state.playerPosition,
+        npcRuntimeStates: state.npcRuntimeStates,
+        visitedPlaceIds: extractVisitedPlaceIds(state.knowledgeLedger),
         relationships: state.relationships,
         knowledgeLedger: state.knowledgeLedger,
         npcMemories: state.npcMemories,
@@ -875,6 +964,8 @@ export function createDialogueJobActions(
 
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
+      dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
 
       const npcKey = buildNpcProactiveCooldownKey(prompt.day, prompt.npcId);
       const slotKey = buildSlotProactiveCooldownKey(
@@ -882,7 +973,16 @@ export function createDialogueJobActions(
         prompt.timeSlot,
         prompt.location
       );
-      const nextKeys = [...state.proactiveInitiatedKeys, npcKey, slotKey].slice(-40);
+      const welcomeKey =
+        prompt.reason === 'shop_welcome'
+          ? buildVenueWelcomeCooldownKey(prompt.day, prompt.npcId, prompt.location)
+          : null;
+      const nextKeys = [
+        ...state.proactiveInitiatedKeys,
+        npcKey,
+        slotKey,
+        ...(welcomeKey ? [welcomeKey] : []),
+      ].slice(-48);
 
       const explicitRumor = prompt.rumorId
         ? state.rumors.find((r) => r.id === prompt.rumorId) ?? null
@@ -901,6 +1001,82 @@ export function createDialogueJobActions(
         explicitRumor
       );
       const catalog = getDialogueComposerCatalog();
+
+      // If this proactive approach is driven by an unresolved memory hook or milestone, serve interactive follow-up!
+      const visitedPlaces = extractVisitedPlaceIds(state.knowledgeLedger);
+      const pendingHook =
+        prompt.reason === 'memory_followup' ||
+        prompt.reason === 'milestone_congrats' ||
+        prompt.followUpHookId
+          ? getPendingFollowUpHook(
+              state.npcMemories,
+              prompt.npcId,
+              state.day,
+              visitedPlaces
+            )
+          : null;
+      const followUp = pendingHook
+        ? composeMemoryFollowUpUtterance(catalog, pendingHook, ctx)
+        : null;
+
+      if (followUp && pendingHook) {
+        dialogueRuntime.activeProactiveChoices = followUp.choices;
+        dialogueRuntime.activeFollowUpHookId = followUp.hookId;
+
+        const liveMeta = buildLiveNpcDialogueContext(
+          state,
+          prompt.npcId,
+          followUp.expression,
+          1
+        );
+        const nextMemories = recordNpcInteraction(state.npcMemories, {
+          npcId: prompt.npcId,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          topic: pendingHook.kind,
+        });
+
+        set({
+          dialogueSeed: state.dialogueSeed + 1,
+          npcMemories: nextMemories,
+          proactiveInitiatedKeys: nextKeys,
+          pendingProactivePrompt: null,
+          newspaperOpen: false,
+          officeOpen: false,
+          shopOpen: false,
+          shopfrontOpen: false,
+          savesOpen: false,
+          settingsOpen: false,
+          characterCreationOpen: false,
+          rankSheetOpen: false,
+          barberSalonOpen: false,
+          transitMapOpen: false,
+          activeTransitStopId: null,
+          activeDialogue: {
+            lineId: followUp.lineId,
+            speakerId: prompt.npcId,
+            expression: followUp.expression,
+            text: followUp.text,
+            channel: 'in_person',
+            npcPositionOverride: { ...prompt.npcPosition },
+            layer: 'composed',
+            proactiveReason: prompt.reason,
+            activeFollowUpHookId: followUp.hookId,
+            npcMood: state.npcRuntimeStates[prompt.npcId]?.mood,
+            choices: followUp.choices.map((c, idx) => ({
+              id: c.id,
+              index: idx,
+              label: c.label,
+            })),
+            canContinue: false,
+            realizedByByok: false,
+            ...liveMeta,
+          },
+        });
+        return true;
+      }
+
       const composed = composeNpcUtterance(catalog, ctx);
       const template = getProactiveTemplate(catalog, prompt.reason);
 
@@ -919,7 +1095,7 @@ export function createDialogueJobActions(
         composed.expression,
         1
       );
-      const nextMemories = recordNpcInteraction(state.npcMemories, {
+      let nextMemories = recordNpcInteraction(state.npcMemories, {
         npcId: prompt.npcId,
         day: state.day,
         minuteOfDay: state.minuteOfDay,
@@ -928,6 +1104,16 @@ export function createDialogueJobActions(
         eventKind: composed.rumorUsed ? 'shared_rumor' : undefined,
         eventDetail: composed.rumorUsed?.id,
       });
+      nextMemories = appendNpcRecentClauses(
+        nextMemories,
+        prompt.npcId,
+        composed.clauseIds,
+        {
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+        }
+      );
 
       set({
         dialogueSeed: state.dialogueSeed + 1,
@@ -962,6 +1148,7 @@ export function createDialogueJobActions(
           layer: 'composed',
           rumorId: composed.rumorUsed?.id ?? prompt.rumorId,
           proactiveReason: prompt.reason,
+          npcMood: state.npcRuntimeStates[prompt.npcId]?.mood,
           choices: choices.map((c, idx) => ({
             id: c.id,
             index: idx,
@@ -985,12 +1172,17 @@ export function createDialogueJobActions(
         prompt.timeSlot,
         prompt.location
       );
+      const welcomeKey =
+        prompt.reason === 'shop_welcome'
+          ? buildVenueWelcomeCooldownKey(prompt.day, prompt.npcId, prompt.location)
+          : null;
       set({
         proactiveInitiatedKeys: [
           ...state.proactiveInitiatedKeys,
           npcKey,
           slotKey,
-        ].slice(-40),
+          ...(welcomeKey ? [welcomeKey] : []),
+        ].slice(-48),
         pendingProactivePrompt: null,
       });
     },
@@ -1017,6 +1209,7 @@ export function createDialogueJobActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
 
       set({
         newspaperOpen: false,
@@ -1104,9 +1297,85 @@ export function createDialogueJobActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
 
+      const catalog = getDialogueComposerCatalog();
       const ctx = buildComposeContextForNpc(state, speakerId);
-      const composed = composeNpcUtterance(getDialogueComposerCatalog(), ctx);
+      const visitedPlaces = extractVisitedPlaceIds(state.knowledgeLedger);
+      const pendingHook = getPendingFollowUpHook(
+        state.npcMemories,
+        speakerId,
+        state.day,
+        visitedPlaces
+      );
+      const followUp = pendingHook
+        ? composeMemoryFollowUpUtterance(catalog, pendingHook, ctx)
+        : null;
+
+      if (followUp && pendingHook) {
+        dialogueRuntime.activeProactiveChoices = followUp.choices;
+        dialogueRuntime.activeFollowUpHookId = followUp.hookId;
+
+        const liveNpcMeta = buildLiveNpcDialogueContext(
+          state,
+          speakerId,
+          followUp.expression
+        );
+        const nextMemories = recordNpcInteraction(state.npcMemories, {
+          npcId: speakerId,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          topic: pendingHook.kind,
+        });
+
+        set({
+          dialogueSeed: state.dialogueSeed + 1,
+          npcMemories: nextMemories,
+          newspaperOpen: false,
+          officeOpen: false,
+          shopOpen: false,
+          shopfrontOpen: false,
+          savesOpen: false,
+          settingsOpen: false,
+          characterCreationOpen: false,
+          rankSheetOpen: false,
+          transitMapOpen: false,
+          activeTransitStopId: null,
+          activeDialogue: {
+            lineId: followUp.lineId,
+            speakerId,
+            expression: followUp.expression,
+            text: followUp.text,
+            channel,
+            npcPositionOverride: options?.npcPositionOverride
+              ? { ...options.npcPositionOverride }
+              : undefined,
+            layer: 'composed',
+            activeFollowUpHookId: followUp.hookId,
+            npcMood: state.npcRuntimeStates[speakerId]?.mood,
+            choices: followUp.choices.map((c, idx) => ({
+              id: c.id,
+              index: idx,
+              label: c.label,
+            })),
+            canContinue: false,
+            realizedByByok: false,
+            ...liveNpcMeta,
+          },
+        });
+
+        maybeEnhanceWithByok(
+          followUp.lineId,
+          speakerId,
+          followUp.text[state.language],
+          followUp.expression,
+          `${pendingHook.kind}:${pendingHook.subjectLabel.en}`
+        );
+        return true;
+      }
+
+      const composed = composeNpcUtterance(catalog, ctx);
       const sideEffects = applyRumorDiscoverySideEffects(
         state,
         composed.rumorUsed
@@ -1116,7 +1385,7 @@ export function createDialogueJobActions(
         speakerId,
         composed.expression
       );
-      const nextMemories = recordNpcInteraction(state.npcMemories, {
+      let nextMemories = recordNpcInteraction(state.npcMemories, {
         npcId: speakerId,
         day: state.day,
         minuteOfDay: state.minuteOfDay,
@@ -1125,6 +1394,16 @@ export function createDialogueJobActions(
         eventKind: composed.rumorUsed ? 'shared_rumor' : undefined,
         eventDetail: composed.rumorUsed?.id,
       });
+      nextMemories = appendNpcRecentClauses(
+        nextMemories,
+        speakerId,
+        composed.clauseIds,
+        {
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+        }
+      );
 
       set({
         dialogueSeed: state.dialogueSeed + 1,
@@ -1157,6 +1436,7 @@ export function createDialogueJobActions(
             : undefined,
           layer: 'composed',
           rumorId: composed.rumorUsed?.id,
+          npcMood: state.npcRuntimeStates[speakerId]?.mood,
           realizedByByok: false,
           ...liveNpcMeta,
         },
@@ -1539,7 +1819,12 @@ export function createDialogueJobActions(
       ) {
         const choice = dialogueRuntime.activeProactiveChoices[choiceIndex];
         if (!choice) return;
+        const resolvedHookId =
+          dialogueRuntime.activeFollowUpHookId ??
+          state.activeDialogue.activeFollowUpHookId ??
+          null;
         dialogueRuntime.activeProactiveChoices = null;
+        dialogueRuntime.activeFollowUpHookId = null;
 
         const speakerId = state.activeDialogue.speakerId as NpcId;
         const slowBurn = applySlowBurnInteraction(
@@ -1556,6 +1841,23 @@ export function createDialogueJobActions(
           }
         );
 
+        let nextMemories = state.npcMemories;
+        if (resolvedHookId) {
+          nextMemories = resolveNpcFollowUpHook(
+            nextMemories,
+            speakerId,
+            resolvedHookId
+          );
+          nextMemories = recordNpcMemoryEvent(nextMemories, {
+            npcId: speakerId,
+            day: state.day,
+            minuteOfDay: state.minuteOfDay,
+            location: state.location,
+            eventKind: 'resolved_followup',
+            eventDetail: resolvedHookId,
+          });
+        }
+
         const updatedRel = getRelationship(
           slowBurn.relationships,
           speakerId,
@@ -1568,11 +1870,13 @@ export function createDialogueJobActions(
         set({
           relationships: slowBurn.relationships,
           dailySocialGains: slowBurn.dailySocialGains,
+          npcMemories: nextMemories,
           activeDialogue: {
             ...state.activeDialogue,
             lineId: `proactive_reply_${speakerId}_${choice.id}`,
             expression: choice.expression,
             text: replyText,
+            activeFollowUpHookId: undefined,
             socialTier: deriveSocialTier(updatedRel),
             crushStage: deriveCrushStage(
               updatedRel,
@@ -1708,13 +2012,27 @@ export function createDialogueJobActions(
         const latest = get();
         const speakerId = latest.activeDialogue?.speakerId as NpcId | undefined;
         if (speakerId && isRegisteredNamedActor(speakerId)) {
-          const nextMemories = recordNpcMemoryEvent(latest.npcMemories, {
+          let nextMemories = recordNpcMemoryEvent(latest.npcMemories, {
             npcId: speakerId,
             day: latest.day,
             minuteOfDay: latest.minuteOfDay,
             location: latest.location,
             eventKind: 'booked_pension',
             eventDetail: `day_${latest.day}`,
+          });
+          nextMemories = addNpcFollowUpHook(nextMemories, {
+            npcId: speakerId,
+            kind: 'lodging_checkin',
+            tag: 'pension_stay',
+            subjectId: 'venue_hara_pension_lobby',
+            subjectLabel: {
+              ar: 'بنسيون الوادي',
+              en: 'El-Wadi Pension',
+            },
+            day: latest.day,
+            minuteOfDay: latest.minuteOfDay,
+            location: latest.location,
+            minTierForDeepAsk: 'acquaintance',
           });
           const addr = getCurrentDialogueAddress(latest, speakerId);
           const refreshedMeta = buildLiveNpcDialogueContext(
@@ -1807,15 +2125,26 @@ export function createDialogueJobActions(
         return true;
       }
 
-      // Record genuine episodic memory that this NPC served / did business with the player
+      // Record genuine episodic memory + follow-up hook that this NPC served / did business with the player
       if (state.activeDialogue && isRegisteredNamedActor(state.activeDialogue.speakerId)) {
-        const nextMemories = recordNpcMemoryEvent(state.npcMemories, {
+        let nextMemories = recordNpcMemoryEvent(state.npcMemories, {
           npcId: state.activeDialogue.speakerId,
           day: state.day,
           minuteOfDay: state.minuteOfDay,
           location: state.location,
           eventKind: 'used_service',
           eventDetail: service.kind,
+        });
+        nextMemories = addNpcFollowUpHook(nextMemories, {
+          npcId: state.activeDialogue.speakerId,
+          kind: 'service_followup',
+          tag: service.kind,
+          subjectId: `${service.kind}_${service.venueLocationId}`,
+          subjectLabel: service.label,
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+          minTierForDeepAsk: 'acquaintance',
         });
         set({ npcMemories: nextMemories });
       }
@@ -1871,9 +2200,20 @@ export function createDialogueJobActions(
         composed.expression,
         2
       );
+      const nextMemories = appendNpcRecentClauses(
+        state.npcMemories,
+        speaker,
+        composed.clauseIds,
+        {
+          day: state.day,
+          minuteOfDay: state.minuteOfDay,
+          location: state.location,
+        }
+      );
 
       set({
         dialogueSeed: state.dialogueSeed + 1,
+        npcMemories: nextMemories,
         recentClauseIds: appendRecentClauses(
           state.recentClauseIds,
           composed.clauseIds
@@ -1889,6 +2229,7 @@ export function createDialogueJobActions(
           text: composed.text,
           layer: 'composed',
           rumorId: composed.rumorUsed?.id,
+          npcMood: state.npcRuntimeStates[speaker]?.mood,
           realizedByByok: false,
           ...liveMeta,
         },
@@ -1963,6 +2304,7 @@ export function createDialogueJobActions(
       dialogueRuntime.activeInkRunner = null;
       dialogueRuntime.activeStorylet = null;
       dialogueRuntime.activeProactiveChoices = null;
+      dialogueRuntime.activeFollowUpHookId = null;
       set({
         activeDialogue: null,
         knowledgeLedger: nextKnowledge,

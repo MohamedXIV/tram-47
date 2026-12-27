@@ -39,6 +39,7 @@ import {
   isWorldInputLocked,
   resolveTruthfulInteractableLabel,
   resolveTruthfulLocationName,
+  type NearbyInteractionTarget,
 } from '../sim/interactions';
 import { resolveNpcInteractLabel } from '../sim/knowledge';
 import type { InteractableId, NpcId, TimeScale } from '../sim/types';
@@ -95,6 +96,7 @@ export function Hud({ controller }: HudProps) {
     propertyPortfolio,
     nearbyInteractableId,
     nearbyPasserby,
+    nearbyTargets,
     day,
     minuteOfDay,
     timeScale,
@@ -187,7 +189,10 @@ export function Hud({ controller }: HudProps) {
     return t.hud.pauseClock;
   };
 
-  const renderInteractablePrompt = (id: InteractableId) => {
+  const renderInteractablePrompt = (
+    id: InteractableId,
+    slotIndex: 0 | 1
+  ) => {
     const def = getInteractableById(id, furniture, timeSlot, day, minuteOfDay);
     const i18nInteractables = t.interactables as Record<string, string | undefined>;
     let label =
@@ -238,20 +243,88 @@ export function Hud({ controller }: HudProps) {
       isNight
     );
 
+    const keycap = slotIndex === 0 ? 'E' : 'F';
+    const isSecondary = slotIndex === 1;
+
     return (
       <button
+        key={`interact_${id}_${slotIndex}`}
         type="button"
-        className={`interact-prompt ${highlight ? 'interact-prompt-highlight' : ''}`}
-        onClick={() => controller?.triggerInteract()}
+        className={`interact-prompt ${
+          highlight && !isSecondary ? 'interact-prompt-highlight' : ''
+        } ${isSecondary ? 'interact-prompt-secondary' : ''}`}
+        onClick={() => controller?.triggerInteract(slotIndex)}
       >
-        <span className="interact-keycap" aria-hidden="true">
-          E
+        <span
+          className={`interact-keycap ${
+            isSecondary ? 'interact-keycap-secondary' : ''
+          }`}
+          aria-hidden="true"
+        >
+          {keycap}
         </span>
         {icon}
         <span>{label}</span>
       </button>
     );
   };
+
+  const renderNearbyTargetPrompt = (
+    target: NearbyInteractionTarget,
+    slotIndex: 0 | 1
+  ) => {
+    if (target.kind === 'interactable') {
+      return renderInteractablePrompt(target.id, slotIndex);
+    }
+    const keycap = slotIndex === 0 ? 'E' : 'F';
+    const isSecondary = slotIndex === 1;
+    return (
+      <button
+        key={`passerby_${target.actor.id}_${slotIndex}`}
+        type="button"
+        className={`interact-prompt ${
+          isSecondary ? 'interact-prompt-secondary' : ''
+        }`}
+        onClick={() => controller?.triggerInteract(slotIndex)}
+      >
+        <span
+          className={`interact-keycap ${
+            isSecondary ? 'interact-keycap-secondary' : ''
+          }`}
+          aria-hidden="true"
+        >
+          {keycap}
+        </span>
+        <MessageCircle size={16} />
+        <span>
+          {`${t.hud.askPasserbyPrefix} ${target.actor.identity.observableDescriptor[language]}`}
+        </span>
+      </button>
+    );
+  };
+
+  const effectiveNearbyTargets: NearbyInteractionTarget[] =
+    nearbyTargets.length > 0
+      ? nearbyTargets.slice(0, 2)
+      : nearbyInteractableId
+        ? [
+            {
+              kind: 'interactable',
+              id: nearbyInteractableId,
+              distance: 0,
+              isNpc: false,
+            },
+          ]
+        : nearbyPasserby
+          ? [
+              {
+                kind: 'passerby',
+                actor: nearbyPasserby,
+                distance: 0,
+                isNpc: true,
+              },
+            ]
+          : [];
 
   const locDef = getLocationDef(location);
   const canFurnish = Boolean(locDef?.canFurnish);
@@ -266,7 +339,19 @@ export function Hud({ controller }: HudProps) {
   const proactiveKicker =
     pendingProactivePrompt?.reason === 'rumor'
       ? t.dialogue.proactiveKickerRumor
-      : t.dialogue.proactiveKickerCheckin;
+      : pendingProactivePrompt?.reason === 'shop_welcome'
+        ? isAr
+          ? 'ترحيب في المكان'
+          : 'Warm Welcome'
+        : pendingProactivePrompt?.reason === 'milestone_congrats'
+          ? isAr
+            ? 'تهنئة ودودة'
+            : 'Congratulations'
+          : pendingProactivePrompt?.reason === 'memory_followup'
+            ? isAr
+              ? 'متابعة حديث سابق'
+              : 'Following Up'
+            : t.dialogue.proactiveKickerCheckin;
   const isProactiveApproaching =
     pendingProactivePrompt?.approachState === 'approaching';
 
@@ -517,25 +602,11 @@ export function Hud({ controller }: HudProps) {
           <div />
         )}
 
-        {!worldLocked && !furnishMode && (nearbyInteractableId || nearbyPasserby) && (
+        {!worldLocked && !furnishMode && effectiveNearbyTargets.length > 0 && (
           <div className="interact-prompt-wrap">
-            {nearbyInteractableId ? (
-              renderInteractablePrompt(nearbyInteractableId)
-            ) : nearbyPasserby ? (
-              <button
-                type="button"
-                className="interact-prompt"
-                onClick={() => controller?.triggerInteract()}
-              >
-                <span className="interact-keycap" aria-hidden="true">
-                  E
-                </span>
-                <MessageCircle size={16} />
-                <span>
-                  {`${t.hud.askPasserbyPrefix} ${nearbyPasserby.identity.observableDescriptor[language]}`}
-                </span>
-              </button>
-            ) : null}
+            {effectiveNearbyTargets.map((target, idx) =>
+              renderNearbyTargetPrompt(target, idx === 0 ? 0 : 1)
+            )}
           </div>
         )}
       </footer>

@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import type { SocialTier } from '../sim/social';
 import type {
   CharacterBelief,
   ExpressionId,
   Language,
   LocationId,
+  NpcMood,
   TimeSlot,
 } from '../sim/types';
 
@@ -172,6 +174,9 @@ export interface RealizeDialogueParams {
   baseLine: string;
   baseExpression: ExpressionId;
   beliefs: readonly CharacterBelief[];
+  mood?: NpcMood;
+  socialTier?: SocialTier;
+  activeMemoryNote?: string;
   timeoutMs?: number;
 }
 
@@ -221,14 +226,21 @@ export function buildByokPrompt(params: RealizeDialogueParams): {
     '4. Output STRICT JSON only: {"line": "...", "expression": "smile_warm"|"curious"|"knowing"|"encouraging"}.',
   ].join('\n');
 
-  const user = [
+  const contextLines = [
     `Speaker: ${params.speakerId}`,
     `Location: ${params.location} | Time: ${params.timeSlot} | Day: ${params.day}`,
+    params.mood ? `Current mood: ${params.mood}` : null,
+    params.socialTier ? `Social distance to player: ${params.socialTier}` : null,
+    params.activeMemoryNote
+      ? `Specific episodic memory: ${params.activeMemoryNote}`
+      : null,
     `Scoped beliefs known to ${params.speakerId}:`,
     beliefSummary,
     `Approved canonical line to lightly rephrase in character (keep same meaning & length <= 220 chars):`,
     params.baseLine,
-  ].join('\n');
+  ].filter((line): line is string => Boolean(line));
+
+  const user = contextLines.join('\n');
 
   return { system, user };
 }

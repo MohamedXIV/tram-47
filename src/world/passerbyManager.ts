@@ -255,10 +255,18 @@ interface SpawnedPasserby {
 
 export interface PasserbyManager {
   sync: (day: number, timeSlot: TimeSlot) => void;
-  update: (dt: number, paused: boolean) => void;
+  update: (
+    dt: number,
+    paused: boolean,
+    conversingPasserbyId?: string | null,
+    playerPosition?: Point2D
+  ) => void;
   getActors: () => ActorEntity[];
   getActorPosition: (actorId: string) => Point2D | null;
   findNearest: (playerPos: Point2D) => ActorEntity | null;
+  findNearestWithDistance: (
+    playerPos: Point2D
+  ) => { actor: ActorEntity; distance: number } | null;
   isWithinRange: (playerPos: Point2D, actorId: string) => boolean;
   dispose: () => void;
 }
@@ -388,9 +396,25 @@ export function createPasserbyManager(
     });
   }
 
-  function update(dt: number, paused: boolean) {
+  function update(
+    dt: number,
+    paused: boolean,
+    conversingPasserbyId?: string | null,
+    playerPosition?: Point2D
+  ) {
     if (paused) return;
     for (const item of spawned) {
+      if (conversingPasserbyId && item.actor.id === conversingPasserbyId) {
+        item.rig.billboard.position.y = 0.86;
+        if (playerPosition) {
+          const dx = playerPosition.x - item.rig.root.position.x;
+          if (Math.abs(dx) > 0.04) {
+            item.rig.billboard.scaling.x = dx < 0 ? -1 : 1;
+          }
+        }
+        continue;
+      }
+
       const stepped = stepPasserbyJourney(
         item.journey,
         dt,
@@ -465,7 +489,9 @@ export function createPasserbyManager(
     );
   }
 
-  function findNearest(playerPos: Point2D): ActorEntity | null {
+  function findNearestWithDistance(
+    playerPos: Point2D
+  ): { actor: ActorEntity; distance: number } | null {
     let best: SpawnedPasserby | null = null;
     let bestDist = PASSERBY_INTERACTION_RADIUS;
 
@@ -481,7 +507,11 @@ export function createPasserbyManager(
       }
     }
 
-    return best ? best.actor : null;
+    return best ? { actor: best.actor, distance: bestDist } : null;
+  }
+
+  function findNearest(playerPos: Point2D): ActorEntity | null {
+    return findNearestWithDistance(playerPos)?.actor ?? null;
   }
 
   sync(initialDay, initialTimeSlot);
@@ -492,6 +522,7 @@ export function createPasserbyManager(
     getActors,
     getActorPosition,
     findNearest,
+    findNearestWithDistance,
     isWithinRange,
     dispose: clearSpawned,
   };

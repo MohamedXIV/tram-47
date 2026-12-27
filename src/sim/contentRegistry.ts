@@ -534,10 +534,13 @@ export function buildContentRegistry(
   let offscreenBeats: OffscreenBeatDef[] = [...baseLifeMatrix.offscreenBeats];
   let composerCatalog: ComposerCatalog = {
     schemaVersion: baseComposer.schemaVersion,
+    lexicon: { ...baseComposer.lexicon },
     openings: [...baseComposer.openings],
+    bridges: [...baseComposer.bridges],
     cores: [...baseComposer.cores],
     closings: [...baseComposer.closings],
     proactiveTemplates: [...baseComposer.proactiveTemplates],
+    memoryFollowUpTemplates: [...baseComposer.memoryFollowUpTemplates],
   };
   let rumorCatalog: RumorCatalog = {
     schemaVersion: baseRumors.schemaVersion,

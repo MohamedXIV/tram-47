@@ -12,9 +12,11 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import {
-  findNearestInteractable,
   getInteractableById,
+  getNearbyTargetsSignature,
   isWithinInteractionRange,
+  rankNearbyInteractionTargets,
+  type NearbyInteractionTarget,
 } from '../../sim/interactions';
 import type { InteractableId, Point2D, TimeSlot } from '../../sim/types';
 import { attachHaraRoomDioramaAccents } from '../dioramaAccents';
@@ -33,6 +35,10 @@ import type { ManagedScene } from './streetScene';
 export interface HaraRoomCallbacks {
   onInteract: (id: InteractableId, position: Point2D) => void;
   onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
+  onNearbyTargetsChange?: (
+    targets: NearbyInteractionTarget[],
+    position: Point2D
+  ) => void;
   isOverlayOpen: () => boolean;
 }
 
@@ -172,7 +178,7 @@ export function createHaraRoomScene(
   let mobileDir = 0;
   let targetPos: Point2D | null = null;
   let pendingInteractableId: InteractableId | null = null;
-  let lastReportedNearbyId: InteractableId | null = null;
+  let lastReportedTargetsSig = '';
   let walkPhase = 0;
 
   const getPlayerPos = (): Point2D => ({
@@ -180,12 +186,23 @@ export function createHaraRoomScene(
     z: player.root.position.z,
   });
 
+  const computeNearbyTargets = (pos: Point2D): NearbyInteractionTarget[] =>
+    rankNearbyInteractionTargets({
+      location: 'hara_room',
+      playerPosition: pos,
+      timeSlot: targetSlot,
+      maxCount: 2,
+    });
+
   const keys = new Set<string>();
   const onKeyDown = (e: KeyboardEvent) => {
     if (callbacks.isOverlayOpen()) return;
-    keys.add(e.key.toLowerCase());
-    if (e.key.toLowerCase() === 'e' || e.key === 'Enter') {
-      triggerInteract();
+    const lower = e.key.toLowerCase();
+    keys.add(lower);
+    if (lower === 'e' || e.key === 'Enter') {
+      triggerInteract(0);
+    } else if (lower === 'f') {
+      triggerInteract(1);
     }
   };
   const onKeyUp = (e: KeyboardEvent) => {
@@ -194,14 +211,14 @@ export function createHaraRoomScene(
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
 
-  function triggerInteract() {
+  function triggerInteract(slotIndex = 0) {
     if (callbacks.isOverlayOpen()) return;
     const pos = getPlayerPos();
-    const nearest = findNearestInteractable('hara_room', pos, undefined, targetSlot);
-    if (nearest) {
+    const chosen = computeNearbyTargets(pos)[slotIndex];
+    if (chosen && chosen.kind === 'interactable') {
       pendingInteractableId = null;
       targetPos = null;
-      callbacks.onInteract(nearest.id, pos);
+      callbacks.onInteract(chosen.id, pos);
     }
   }
 
@@ -324,13 +341,17 @@ export function createHaraRoomScene(
       }
     }
 
-    const nearestId = blocked
-      ? null
-      : (findNearestInteractable('hara_room', currentPos, undefined, targetSlot)
-          ?.id ?? null);
-    if (nearestId !== lastReportedNearbyId) {
-      lastReportedNearbyId = nearestId;
-      callbacks.onNearbyChange(nearestId, currentPos);
+    const targets = blocked ? [] : computeNearbyTargets(currentPos);
+    const sig = getNearbyTargetsSignature(targets);
+    if (sig !== lastReportedTargetsSig) {
+      lastReportedTargetsSig = sig;
+      if (callbacks.onNearbyTargetsChange) {
+        callbacks.onNearbyTargetsChange(targets, currentPos);
+      } else {
+        const primaryId =
+          targets.find((t) => t.kind === 'interactable')?.id ?? null;
+        callbacks.onNearbyChange(primaryId, currentPos);
+      }
     }
   });
 

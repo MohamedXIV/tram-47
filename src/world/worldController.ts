@@ -1,7 +1,11 @@
 import { Engine } from '@babylonjs/core';
 import { cairoSoundscape } from '../audio/soundscape';
 import { getLocationDef } from '../sim/contentRegistry';
-import { isWorldInputLocked } from '../sim/interactions';
+import {
+  isWorldInputLocked,
+  isWorldSimulationPaused,
+  type NearbyInteractionTarget,
+} from '../sim/interactions';
 import type {
   LocationId,
   SceneArchetype,
@@ -128,6 +132,12 @@ export class WorldController {
           ReturnType<typeof useGameStore.getState>['setNearbyInteractable']
         >[1]
       ) => useGameStore.getState().setNearbyInteractable(id, pos),
+      onNearbyTargetsChange: (
+        targets: NearbyInteractionTarget[],
+        pos: Parameters<
+          ReturnType<typeof useGameStore.getState>['setNearbyTargets']
+        >[1]
+      ) => useGameStore.getState().setNearbyTargets(targets, pos),
       onInteractPasserby: (actorId: string) =>
         useGameStore.getState().talkToBackgroundPasserby(actorId),
       onNearbyPasserbyChange: (
@@ -149,6 +159,9 @@ export class WorldController {
         >[1]
       ) => useGameStore.getState().completeProactiveApproach(npcId, pos),
       isOverlayOpen: () => this.isOverlayOpen(),
+      isSimulationPaused: () => isWorldSimulationPaused(useGameStore.getState()),
+      getConversingSpeakerId: () =>
+        useGameStore.getState().activeDialogue?.speakerId ?? null,
     };
 
     const locDef = getLocationDef(location);
@@ -256,9 +269,9 @@ export class WorldController {
     this.activeScene?.setInputDirection(dir);
   }
 
-  public triggerInteract() {
+  public triggerInteract(slotIndex = 0) {
     if (this.isOverlayOpen()) return;
-    this.activeScene?.triggerInteract();
+    this.activeScene?.triggerInteract(slotIndex);
   }
 
   public dispose() {

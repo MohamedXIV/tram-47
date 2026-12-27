@@ -1,39 +1,140 @@
 {
-  "schemaVersion": "2.0.0",
+  "schemaVersion": "3.0.0",
+  "lexicon": {
+    "morning_salute": [
+      { "ar": "صباح الخير", "en": "Good morning" },
+      { "ar": "صباح النور", "en": "A bright morning to you" },
+      { "ar": "صباح الفل", "en": "Morning" },
+      { "ar": "يسعد صباحك", "en": "May your morning be pleasant" }
+    ],
+    "midday_salute": [
+      { "ar": "نهارك سعيد", "en": "Good day" },
+      { "ar": "أهلاً وسهلاً", "en": "Good afternoon" },
+      { "ar": "السلام عليكم", "en": "Peace be upon you" },
+      { "ar": "يومك طيب", "en": "A fair day to you" }
+    ],
+    "evening_salute": [
+      { "ar": "مساء الخير", "en": "Good evening" },
+      { "ar": "مساء النور", "en": "A pleasant evening to you" },
+      { "ar": "يسعد مساك", "en": "Evening" }
+    ],
+    "night_salute": [
+      { "ar": "مساء الخير", "en": "Good evening" },
+      { "ar": "ليلتك سعيدة", "en": "A quiet evening to you" },
+      { "ar": "سهرة طيبة", "en": "Good night" }
+    ],
+    "friday_blessing": [
+      { "ar": "جمعة مباركة", "en": "A blessed Friday to you" },
+      { "ar": "جمعة طيبة", "en": "A peaceful Friday" },
+      { "ar": "جمعتك سعيدة", "en": "Happy Friday" }
+    ],
+    "warm_greeting": [
+      { "ar": "يا أهلاً وسهلاً", "en": "How lovely to see you" },
+      { "ar": "يا مرحباً", "en": "Always a welcome sight" },
+      { "ar": "نورت الدنيا", "en": "You brighten the place" },
+      { "ar": "أهلاً بالحبايب", "en": "Warm greetings" }
+    ],
+    "farewell_blessing": [
+      { "ar": "ربنا ييسر لك يومك", "en": "May your day go smoothly" },
+      { "ar": "ربنا يفتحها في وشك", "en": "May fortune favor your steps" },
+      { "ar": "بالتوفيق في مشاويرك", "en": "Good luck with your errands" },
+      { "ar": "تفضل بالسلامة", "en": "Go safely" }
+    ],
+    "evening_farewell": [
+      { "ar": "تصبح على خير", "en": "Have a restful evening" },
+      { "ar": "سهرة هادية إن شاء الله", "en": "Enjoy a calm evening ahead" },
+      { "ar": "في أمان الله الليلة", "en": "Travel safely tonight" }
+    ],
+    "friday_farewell": [
+      { "ar": "جمعة هادية ومباركة عليك", "en": "Enjoy the rest of this peaceful Friday" },
+      { "ar": "إجازة سعيدة ورايقة", "en": "May your holiday rest be sweet" }
+    ],
+    "cairo_breeze": [
+      { "ar": "نسيم أكتوبر", "en": "the crisp October breeze" },
+      { "ar": "هواء القاهرة الخريفي", "en": "Cairo's autumn air" },
+      { "ar": "جو المحروسة اللطيف", "en": "the gentle Cairo weather" }
+    ],
+    "busy_note": [
+      { "ar": "الوقت بيجري والطلبات ما بتخلصش", "en": "the hours fly when tasks pile up" },
+      { "ar": "الدنيا النهارده كلها شغل وحركة", "en": "today has been brisk from start to finish" },
+      { "ar": "مشاغل النهار مالياني على الآخر", "en": "the day's duties keep me on my toes" }
+    ],
+    "tired_note": [
+      { "ar": "اليوم كان طويل وتعبني شوية", "en": "it has been a long day on my feet" },
+      { "ar": "واحد محتاج كوباية شاي وهدوء دلوقتي", "en": "I could use a quiet cup of tea right now" },
+      { "ar": "النهار سحب مني حيلي بصراحة", "en": "the day's pace has caught up with me" }
+    ]
+  },
   "openings": [
     {
       "id": "open_first_meet_polite",
       "voices": ["any"],
       "firstMeetingOnly": true,
-      "weight": 18,
+      "weight": 16,
       "expression": "curious",
       "text": {
-        "ar": "أهلاً {{address}}، تشرفت... في خدمة أو سؤال أقدر أساعدك فيه؟",
-        "en": "Good day, {{address}}—I do not believe we have met. May I help you with something?"
+        "ar": "[أهلاً|تشرفت] {{address}}... في [خدمة|سؤال] أقدر أساعدك فيه؟",
+        "en": "Good day, {{address}}—I do not believe we have met. May I [help|assist] you with something?"
       }
     },
     {
       "id": "open_first_meet_morning",
       "voices": ["any"],
-      "timeSlots": ["morning", "commute"],
+      "dayPhases": ["dawn", "morning"],
       "firstMeetingOnly": true,
       "weight": 20,
       "expression": "curious",
       "text": {
-        "ar": "صباح الخير {{address}}، أول مرة أشوف حضرتك هنا.",
-        "en": "Good morning, {{address}}—a new face around here, I think."
+        "ar": "#morning_salute# {{address}}، [أول مرة أشوف حضرتك هنا|باين على حضرتك جديد في الناحية دي].",
+        "en": "#morning_salute#, {{address}}—[a new face around here|first time passing through this quarter], I think."
+      }
+    },
+    {
+      "id": "open_first_meet_midday",
+      "voices": ["any"],
+      "dayPhases": ["midday", "afternoon"],
+      "firstMeetingOnly": true,
+      "weight": 19,
+      "expression": "curious",
+      "text": {
+        "ar": "#midday_salute# {{address}}، [أفندم|تحت أمرك]؟",
+        "en": "#midday_salute#, {{address}}—[yes?|how may I help you?]"
       }
     },
     {
       "id": "open_first_meet_evening",
       "voices": ["any"],
-      "timeSlots": ["evening", "night"],
+      "dayPhases": ["evening", "night"],
       "firstMeetingOnly": true,
       "weight": 20,
       "expression": "curious",
       "text": {
-        "ar": "مساء الخير {{address}}، أفندم؟",
-        "en": "Good evening, {{address}}—yes?"
+        "ar": "#evening_salute# {{address}}، [أفندم|خير إن شاء الله]؟",
+        "en": "#evening_salute#, {{address}}—[yes?|can I help you find something?]"
+      }
+    },
+    {
+      "id": "open_first_meet_friday",
+      "voices": ["any"],
+      "fridayOnly": true,
+      "firstMeetingOnly": true,
+      "weight": 22,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "#friday_blessing# {{address}}، أهلاً بحضرتك.",
+        "en": "#friday_blessing#, {{address}}—welcome."
+      }
+    },
+    {
+      "id": "open_first_meet_shop",
+      "voices": ["any"],
+      "locationCategories": ["shop", "pension"],
+      "firstMeetingOnly": true,
+      "weight": 24,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "أهلاً وسهلاً {{address}}، نورت {{location}}—[تحت أمرك|أقدر أخدمك في إيه النهارده]؟",
+        "en": "Welcome to {{location}}, {{address}}—[how may I be of service?|what brings you in today?]"
       }
     },
     {
@@ -43,8 +144,8 @@
       "weight": 22,
       "expression": "smile_warm",
       "text": {
-        "ar": "أهلاً بيك في قهوة السيدة {{address}}، أول مرة تشرفنا ولا أنا اللي ما خدتش بالي؟",
-        "en": "Welcome to the ahwa, {{address}}—your first time stopping by, or did I miss you before?"
+        "ar": "أهلاً بيك في قهوة السيدة {{address}}، [أول مرة تشرفنا|جديد على القعدة عندنا] ولا أنا اللي ما خدتش بالي؟",
+        "en": "Welcome to the ahwa, {{address}}—[your first time stopping by|new to this corner], or did I miss you before?"
       }
     },
     {
@@ -65,50 +166,147 @@
       "weight": 22,
       "expression": "curious",
       "text": {
-        "ar": "أفندم {{address}}؟ معذرة لو مشغولة شوية، بتسأل عن حاجة؟",
-        "en": "Yes, {{address}}? Pardon my hurry—were you looking for something?"
+        "ar": "أفندم {{address}}؟ [معذرة لو مستعجلة شوية|لحظة واحدة]، بتسأل عن حاجة؟",
+        "en": "Yes, {{address}}? [Pardon my hurry|Just a moment]—were you looking for something?"
+      }
+    },
+    {
+      "id": "open_return_dawn_calm",
+      "voices": ["any"],
+      "dayPhases": ["dawn"],
+      "requiresMetBefore": true,
+      "weight": 18,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "#morning_salute# {{address}}—[صاحي بدري قبل زحمة الترام|البدري دايماً فيه بركة]!",
+        "en": "#morning_salute#, {{address}}—[up early before the tram rush|catching the quiet dawn], I see!"
       }
     },
     {
       "id": "open_return_morning_formal",
       "voices": ["any"],
-      "timeSlots": ["morning", "commute"],
+      "dayPhases": ["morning"],
       "requiresMetBefore": true,
       "minTier": "stranger",
       "maxTier": "recognized",
-      "weight": 12,
+      "weight": 15,
       "expression": "smile_warm",
       "text": {
-        "ar": "صباح الخير {{address}}، اتقابلنا قبل كده، مش كده؟",
-        "en": "Good morning, {{address}}—we crossed paths before, didn't we?"
+        "ar": "#morning_salute# {{address}}، [اتقابلنا قبل كده|أهلاً بحضرتك من تاني].",
+        "en": "#morning_salute#, {{address}}—[we crossed paths before|good to see you again]."
+      }
+    },
+    {
+      "id": "open_return_midday_formal",
+      "voices": ["any"],
+      "dayPhases": ["midday", "afternoon"],
+      "requiresMetBefore": true,
+      "minTier": "stranger",
+      "maxTier": "recognized",
+      "weight": 15,
+      "expression": "curious",
+      "text": {
+        "ar": "#midday_salute# {{address}}، [أخبار النهار إيه|إن شاء الله يومك ميسّر]؟",
+        "en": "#midday_salute#, {{address}}—[how is the afternoon treating you?|I trust your day is going smoothly]."
       }
     },
     {
       "id": "open_return_evening_formal",
       "voices": ["any"],
-      "timeSlots": ["evening", "night"],
+      "dayPhases": ["evening"],
       "requiresMetBefore": true,
       "minTier": "stranger",
       "maxTier": "recognized",
-      "weight": 12,
+      "weight": 16,
       "expression": "smile_warm",
       "text": {
-        "ar": "مساء الخير {{address}}، أهلاً بحضرتك من تاني.",
-        "en": "Good evening, {{address}}—good to cross paths again."
+        "ar": "#evening_salute# {{address}}، [أهلاً بحضرتك من تاني|مساء الهنا].",
+        "en": "#evening_salute#, {{address}}—[good to cross paths again|a fine evening to run into you]."
       }
     },
     {
-      "id": "open_return_work_formal",
+      "id": "open_return_night_quiet",
       "voices": ["any"],
-      "timeSlots": ["work"],
+      "dayPhases": ["night"],
       "requiresMetBefore": true,
-      "minTier": "stranger",
-      "maxTier": "recognized",
-      "weight": 11,
+      "weight": 18,
       "expression": "curious",
       "text": {
-        "ar": "نهارك سعيد {{address}}.",
-        "en": "Good day, {{address}}."
+        "ar": "#night_salute# {{address}}، [لسه سهران في شوارع القاهرة|رجوع متأخر النهارده]؟",
+        "en": "#night_salute#, {{address}}—[out late in Cairo tonight?|still making your rounds at this hour?]"
+      }
+    },
+    {
+      "id": "open_return_friday_warm",
+      "voices": ["any"],
+      "fridayOnly": true,
+      "requiresMetBefore": true,
+      "weight": 22,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "#friday_blessing# {{address}}! [الجمعة في القاهرة ليها سكون وبهجة تانية|الناس كلها رايقة النهارده].",
+        "en": "#friday_blessing#, {{address}}! [Fridays in Cairo have a hush all their own|Everyone walks a little slower today]."
+      }
+    },
+    {
+      "id": "open_mood_tired_return",
+      "voices": ["any"],
+      "moods": ["tired"],
+      "requiresMetBefore": true,
+      "weight": 19,
+      "expression": "curious",
+      "text": {
+        "ar": "أهلاً {{address}}... [سامحني لو صوتي هادي شوية|يا دوب باخد نفسي]، #tired_note#.",
+        "en": "Hello, {{address}}... [forgive me if I seem a bit slow|just catching my breath]—#tired_note#."
+      }
+    },
+    {
+      "id": "open_mood_busy_return",
+      "voices": ["any"],
+      "moods": ["busy_focused"],
+      "requiresMetBefore": true,
+      "weight": 18,
+      "expression": "curious",
+      "text": {
+        "ar": "أهلاً {{address}}—[دقيقة واحدة بس|تحت أمرك سريعاً]، #busy_note#.",
+        "en": "Hello, {{address}}—[just a brief moment|quick word if you need me], #busy_note#."
+      }
+    },
+    {
+      "id": "open_mood_energetic_morning",
+      "voices": ["any"],
+      "moods": ["energetic"],
+      "dayPhases": ["dawn", "morning"],
+      "requiresMetBefore": true,
+      "weight": 18,
+      "expression": "encouraging",
+      "text": {
+        "ar": "#morning_salute# {{address}}! [اليوم بدأ بنشاط وهمّة|الصبح النهارده يفتح النفس]!",
+        "en": "#morning_salute#, {{address}}! [What a brisk start to the morning|The day feels full of promise already]!"
+      }
+    },
+    {
+      "id": "open_return_shop_familiar",
+      "voices": ["any"],
+      "locationCategories": ["shop", "pension"],
+      "requiresMetBefore": true,
+      "weight": 20,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "#warm_greeting# {{address}}! [نورت {{location}} من تاني|أهلاً بزبوننا العزيز]، [تأمر بحاجة النهارده|البيت بيتك]؟",
+        "en": "#warm_greeting#, {{address}}! [Welcome back to {{location}}|Always good to see a returning face here]—[what can I do for you?|make yourself comfortable]."
+      }
+    },
+    {
+      "id": "open_return_home_guest",
+      "voices": ["any"],
+      "locationCategories": ["home"],
+      "requiresMetBefore": true,
+      "weight": 24,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "يا ألف أهلاً وسهلاً {{address}}! [البيت نور بزيارتك|اتفضل استريح]، [أعملك شاي ولا قهوة مضبوط]؟",
+        "en": "A thousand welcomes, {{address}}! [The house is brighter for your visit|Please, sit and be comfortable]—[may I make you tea or Turkish coffee?]"
       }
     },
     {
@@ -116,11 +314,23 @@
       "voices": ["any"],
       "requiresMetBefore": true,
       "minTier": "acquaintance",
-      "weight": 15,
+      "weight": 16,
       "expression": "smile_warm",
       "text": {
-        "ar": "أهلاً وسهلاً {{address}}، نورت المكان.",
-        "en": "Welcome, {{address}}—always a pleasure running into you."
+        "ar": "#warm_greeting# {{address}}، [سعيد إني صادفتك هنا|دايماً صدفة جميلة].",
+        "en": "#warm_greeting#, {{address}}—[always a pleasure running into you|what a fine stroke of luck seeing you here]."
+      }
+    },
+    {
+      "id": "open_confidant_warm",
+      "voices": ["any"],
+      "requiresMetBefore": true,
+      "minTier": "confidant",
+      "weight": 20,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "{{address}}! [والله كنت لسه في سيرتك بالخير|أهلاً بأقرب الناس لقلبي هنا].",
+        "en": "{{address}}! [I was just thinking of you|Always a relief to see a trusted friend]."
       }
     },
     {
@@ -128,11 +338,11 @@
       "voices": ["ahwa_sage"],
       "requiresMetBefore": true,
       "minTier": "recognized",
-      "weight": 16,
+      "weight": 17,
       "expression": "knowing",
       "text": {
-        "ar": "اتفضل استريح {{address}}، الشاي على النار والحي صاحي.",
-        "en": "Have a seat, {{address}}—the tea is steeping and the quarter is wide awake."
+        "ar": "اتفضل استريح {{address}}، [الشاي على النار والحي صاحي|الكرسي ده مستنيك من بدري].",
+        "en": "Have a seat, {{address}}—[the tea is steeping and the quarter is wide awake|that chair has been waiting for you]."
       }
     },
     {
@@ -140,11 +350,11 @@
       "voices": ["doorman_watchful"],
       "requiresMetBefore": true,
       "minTier": "recognized",
-      "weight": 16,
+      "weight": 17,
       "expression": "knowing",
       "text": {
-        "ar": "أهلاً {{address}}، عيني على الشارع من الصبح وما يفوتنيش خبر.",
-        "en": "Greetings, {{address}}—I have been watching the avenue since dawn and little slips past me."
+        "ar": "أهلاً {{address}}، [عيني على الشارع من الصبح وما يفوتنيش خبر|الداخل والخارج قدامي على المكشوف].",
+        "en": "Greetings, {{address}}—[I have been watching the avenue since dawn and little slips past me|nothing moves on this block without my noticing]."
       }
     },
     {
@@ -152,11 +362,11 @@
       "voices": ["neighborhood_matron", "effendi_neighbor"],
       "requiresMetBefore": true,
       "minTier": "acquaintance",
-      "weight": 15,
+      "weight": 16,
       "expression": "smile_warm",
       "text": {
-        "ar": "يا أهلاً {{address}}، لسه كنت بسأل نفسي عامل إيه النهارده.",
-        "en": "Oh, {{address}}—I was just wondering how your day was going."
+        "ar": "يا أهلاً {{address}}، [لسه كنت بسأل نفسي عامل إيه النهارده|إزيك وإزي أحوالك؟].",
+        "en": "Oh, {{address}}—[I was just wondering how your day was going|how have things been treating you?]"
       }
     },
     {
@@ -167,8 +377,8 @@
       "weight": 18,
       "expression": "smile_warm",
       "text": {
-        "ar": "آه، {{address}}... كنت حاسس إني هقابلك هنا في الوقت ده.",
-        "en": "Oh, {{address}}... I had a feeling I might see you around here at this hour."
+        "ar": "آه، {{address}}... [كنت حاسس إني هقابلك هنا في الوقت ده|الصدفة جابتك تاني في نفس الساعة].",
+        "en": "Oh, {{address}}... [I had a feeling I might see you around here at this hour|funny how our paths keep crossing at this time]."
       }
     },
     {
@@ -193,6 +403,121 @@
       "text": {
         "ar": "{{address}}! بصراحة كنت مستني أشوفك النهارده قبل ما اليوم يعدي.",
         "en": "{{address}}! Honestly, I was hoping to catch you before the day slipped away."
+      }
+    }
+  ],
+  "bridges": [
+    {
+      "id": "bridge_october_morning",
+      "voices": ["any"],
+      "dayPhases": ["dawn", "morning"],
+      "weight": 14,
+      "text": {
+        "ar": "#cairo_breeze# الصبح بيخلي الواحد يمشي بنشاط.",
+        "en": "#cairo_breeze# makes the morning walk a real pleasure."
+      }
+    },
+    {
+      "id": "bridge_midday_sun",
+      "voices": ["any"],
+      "dayPhases": ["midday", "afternoon"],
+      "locationCategories": ["alley", "avenue"],
+      "weight": 14,
+      "text": {
+        "ar": "[شمس الضهر دافية النهارده|الظل تحت البواكي يرد الروح في الساعة دي].",
+        "en": "[The midday sun is gentle today|The shade along the arcades feels welcome at this hour]."
+      }
+    },
+    {
+      "id": "bridge_evening_lamps",
+      "voices": ["any"],
+      "dayPhases": ["evening", "night"],
+      "locationCategories": ["alley", "avenue"],
+      "weight": 15,
+      "text": {
+        "ar": "[نور الفوانيس بالليل بيدي الشارع هيبة قديمة|أول ما المغرب يأذن القاهرة بتاخد نفس تاني].",
+        "en": "[The streetlamps give the avenue a stately glow after dusk|Once sunset passes, Cairo settles into a softer rhythm]."
+      }
+    },
+    {
+      "id": "bridge_friday_pace",
+      "voices": ["any"],
+      "fridayOnly": true,
+      "weight": 18,
+      "text": {
+        "ar": "[الجمعة يوم راحة وزيارات العائلات، ما فيش جري ورا الترام|الحمد لله الدواوين مقفولة النهارده والبال رايق].",
+        "en": "[Friday is for family visits and unhurried tea, not chasing trams|With the ministries closed today, everyone breathes easier]."
+      }
+    },
+    {
+      "id": "bridge_mood_sociable",
+      "voices": ["any"],
+      "moods": ["sociable"],
+      "requiresMetBefore": true,
+      "weight": 16,
+      "text": {
+        "ar": "[بصراحة كنت محتاج أدردش مع حد لطيف شوية|الوقفة مع الناس الحلوة بتفك الضيقة].",
+        "en": "[Honestly, I was hoping for a bit of pleasant company|A good chat always lifts the afternoon]."
+      }
+    },
+    {
+      "id": "bridge_mood_busy",
+      "voices": ["any"],
+      "moods": ["busy_focused"],
+      "weight": 15,
+      "text": {
+        "ar": "[إيدي في الشغل من بدري|معذرة لو عيني على الساعة كل شوية].",
+        "en": "[My hands have been full since early on|Pardon me if I glance at the clock now and then]."
+      }
+    },
+    {
+      "id": "bridge_mood_tired",
+      "voices": ["any"],
+      "moods": ["tired"],
+      "weight": 15,
+      "text": {
+        "ar": "[الواحد حاسس بتعب السكة النهارده|ربنا يعينا لحد آخر اليوم].",
+        "en": "[My feet are certainly feeling the cobblestones today|Just pacing myself till evening]."
+      }
+    },
+    {
+      "id": "bridge_alley_life",
+      "voices": ["any"],
+      "locationCategories": ["alley"],
+      "weight": 13,
+      "text": {
+        "ar": "[الحارة هنا صوتها ما بيهدىش من الصبح للمغرب|ريحة القهوة والخبز الطازة مالية الحارة].",
+        "en": "[The alley hums with quiet life from dawn to dusk|The scent of fresh bread and coffee drifts right across the lane]."
+      }
+    },
+    {
+      "id": "bridge_avenue_tram",
+      "voices": ["any"],
+      "locationCategories": ["avenue"],
+      "weight": 13,
+      "text": {
+        "ar": "[جرس ترام ٤٧ لسه رانن من لحظة|الشارع الكبير مليان أخبار ووجوه جديدة].",
+        "en": "[Tram 47's bell just echoed down the avenue|The main avenue always carries a fresh current of faces and news]."
+      }
+    },
+    {
+      "id": "bridge_office_files",
+      "voices": ["any"],
+      "locationCategories": ["office"],
+      "weight": 16,
+      "text": {
+        "ar": "[الدوسيهات والأختام ما بتستناش حد في المصلحة|النظام والدقة هما عنوان الشغل هنا].",
+        "en": "[The ledgers and stamps wait for no one in this office|Order and ink keep the whole ministry turning]."
+      }
+    },
+    {
+      "id": "bridge_shop_trade",
+      "voices": ["any"],
+      "locationCategories": ["shop", "pension"],
+      "weight": 14,
+      "text": {
+        "ar": "[الحركة النهارده حلوة والزبائن رايحين جايين|الخدمة النظيفة هي اللي بتجيب الناس تاني].",
+        "en": "[Trade has been brisk and pleasant today|Good service is what brings folks back through the door]."
       }
     }
   ],
@@ -226,26 +551,26 @@
       "id": "core_first_meet_cairo_morning",
       "topic": "location_mood",
       "voices": ["any"],
-      "timeSlots": ["morning", "commute"],
+      "dayPhases": ["dawn", "morning"],
       "firstMeetingOnly": true,
       "weight": 15,
       "expression": "smile_warm",
       "text": {
-        "ar": "الصبح في {{location}} بيكون مزدحم والناس كلها على ميعادها في القاهرة.",
-        "en": "Mornings in {{location}} are brisk—everyone in Cairo has somewhere to be."
+        "ar": "الصبح في {{location}} بيكون [مزدحم والناس كلها على ميعادها|مليان حركة وأفندية رايحين أشغالهم] في القاهرة.",
+        "en": "Mornings in {{location}} are [brisk—everyone in Cairo has somewhere to be|lively with clerks and merchants starting their rounds]."
       }
     },
     {
       "id": "core_first_meet_cairo_later",
       "topic": "location_mood",
       "voices": ["any"],
-      "timeSlots": ["work", "evening", "night"],
+      "dayPhases": ["midday", "afternoon", "evening", "night"],
       "firstMeetingOnly": true,
       "weight": 15,
       "expression": "curious",
       "text": {
-        "ar": "الجو دلوقتي في {{location}} هادي شوية، كل واحد ماشي على حاله وشغله.",
-        "en": "Things are steady in {{location}} at this hour—everyone quietly tending to their own affairs."
+        "ar": "الجو دلوقتي في {{location}} [هادي شوية|ماشي على مهله]، كل واحد ماشي على حاله وشغله.",
+        "en": "Things are [steady|unhurried] in {{location}} at this hour—everyone quietly tending to their own affairs."
       }
     },
     {
@@ -257,8 +582,8 @@
       "weight": 16,
       "expression": "knowing",
       "text": {
-        "ar": "بالمناسبة، مش هطوّل هنا—بعد شوية هقوم أتوجه على {{nextDestination}} عشان ميعادي.",
-        "en": "I cannot linger long—in a bit I have to head over to {{nextDestination}}."
+        "ar": "بالمناسبة، [مش هطوّل هنا|عندي مشوار قريب]—بعد شوية هقوم أتوجه على {{nextDestination}} عشان ميعادي.",
+        "en": "By the way, [I cannot linger long|I have an errand coming up]—in a bit I have to head over to {{nextDestination}}."
       }
     },
     {
@@ -267,11 +592,11 @@
       "voices": ["any"],
       "requiresMetBefore": true,
       "minTier": "stranger",
-      "weight": 16,
+      "weight": 15,
       "expression": "smile_warm",
       "text": {
-        "ar": "فاكر أول مرة اتقابلنا عند {{firstMetLocation}}—دنيا القاهرة صغيرة والسكك بتتقاطع تاني.",
-        "en": "I remember when we first met over at {{firstMetLocation}}—Cairo is smaller than it looks."
+        "ar": "فاكر أول مرة اتقابلنا عند {{firstMetLocation}}—[دنيا القاهرة صغيرة والسكك بتتقاطع تاني|سبحان الله، الأيام بتجيبنا تاني في نفس الطريق].",
+        "en": "I remember when we first met over at {{firstMetLocation}}—[Cairo is smaller than it looks|funny how the same lanes bring people back together]."
       }
     },
     {
@@ -282,11 +607,11 @@
       "requiresKnowsName": true,
       "requiresMemoryEvent": "exchanged_names",
       "minTier": "recognized",
-      "weight": 17,
+      "weight": 16,
       "expression": "smile_warm",
       "text": {
-        "ar": "أول ما شفتك افتكرت اسمك على طول {{address}}، كويس إننا اتعرفنا على بعض.",
-        "en": "I remembered your name straight away, {{address}}—glad we properly introduced ourselves."
+        "ar": "أول ما شفتك افتكرت اسمك على طول {{address}}، [كويس إننا اتعرفنا على بعض|معرفة الناس المحترمة مكسب].",
+        "en": "I remembered your name straight away, {{address}}—[glad we properly introduced ourselves|good company is always worth remembering]."
       }
     },
     {
@@ -295,11 +620,11 @@
       "voices": ["any"],
       "requiresMetBefore": true,
       "requiresMemoryEvent": "used_service",
-      "weight": 20,
+      "weight": 18,
       "expression": "encouraging",
       "text": {
-        "ar": "إيه الأخبار بعد آخر تعامل بينا؟ إن شاء الله كل حاجة طلعت على مزاجك.",
-        "en": "How did everything turn out after our last bit of business? I trust it met your expectations."
+        "ar": "إيه الأخبار بعد آخر تعامل بينا؟ إن شاء الله [كل حاجة طلعت على مزاجك|الخدمة عجبتك].",
+        "en": "How did everything turn out after our last bit of business? I trust [it met your expectations|you were pleased with the work]."
       }
     },
     {
@@ -308,11 +633,11 @@
       "voices": ["any"],
       "requiresMetBefore": true,
       "requiresMemoryEvent": "asked_directions",
-      "weight": 18,
+      "weight": 16,
       "expression": "knowing",
       "text": {
-        "ar": "وصلت للمشوار اللي سألتني على سكته قبل كده؟ شوارع القاهرة بتبقى سهلة بعد أول مرة.",
-        "en": "Did you find that address you asked me about earlier? Cairo streets get easy once you walk them once."
+        "ar": "شوارع القاهرة [بتبقى سهلة بعد أول مرة|كل ما تمشي فيها بتعرفها أكتر]—مبسوط إن الوصف نفعك قبل كده.",
+        "en": "Cairo streets [get easy once you walk them once|soon feel like second nature]—glad my directions helped earlier."
       }
     },
     {
@@ -325,8 +650,8 @@
       "weight": 19,
       "expression": "smile_warm",
       "text": {
-        "ar": "طالما ساكن معانا في نفس المنطقة، أي حاجة تحتاجها في الحي ما تترددش تسأل.",
-        "en": "Since you actually live right here in our quarter, never hesitate to ask if you need anything locally."
+        "ar": "طالما ساكن معانا في نفس المنطقة، [أي حاجة تحتاجها في الحي ما تترددش تسأل|إحنا هنا أهل حي واحد وبنسند بعض].",
+        "en": "Since you actually live right here in our quarter, [never hesitate to ask if you need anything locally|we look out for one another on this block]."
       }
     },
     {
@@ -338,8 +663,8 @@
       "weight": 22,
       "expression": "knowing",
       "text": {
-        "ar": "سمعت آخر كلام داير في الحي؟ {{rumorText}}",
-        "en": "Have you heard what people are saying around the quarter? {{rumorText}}"
+        "ar": "[سمعت آخر كلام داير في الحي؟|عندك خبر باللي الناس بتتكلم فيه؟] {{rumorText}}",
+        "en": "[Have you heard what people are saying around the quarter?|Did word reach you yet?] {{rumorText}}"
       }
     },
     {
@@ -363,8 +688,8 @@
       "weight": 25,
       "expression": "knowing",
       "text": {
-        "ar": "بيني وبينك، الخبر لسه طازة: {{rumorText}}",
-        "en": "Between us, word just reached me: {{rumorText}}"
+        "ar": "بيني وبينك، [الخبر لسه طازة|ما تقولش لحد سمعتها مني]: {{rumorText}}",
+        "en": "Between us, [word just reached me|keep this quiet]: {{rumorText}}"
       }
     },
     {
@@ -373,11 +698,11 @@
       "voices": ["any"],
       "requiresMetBefore": true,
       "minTier": "acquaintance",
-      "weight": 12,
+      "weight": 14,
       "expression": "smile_warm",
       "text": {
-        "ar": "إيدي مشغولة شوية بـ{{activity}}، بس الوقفة معاك دايماً خفيفة على القلب.",
-        "en": "My hands are a bit full with {{activity}}, though a quick word with you is always welcome."
+        "ar": "إيدي مشغولة شوية بـ{{activity}}، بس [الوقفة معاك دايماً خفيفة على القلب|الدردشة معاك تريّح البال].",
+        "en": "My hands are a bit full with {{activity}}, though [a quick word with you is always welcome|pausing to chat with you is never a bother]."
       }
     },
     {
@@ -386,37 +711,76 @@
       "voices": ["any"],
       "requiresMetBefore": true,
       "maxTier": "recognized",
-      "weight": 13,
+      "weight": 14,
       "expression": "curious",
       "text": {
-        "ar": "لسه شغال في {{activity}} هنا—الوقت في القاهرة بيجري بسرعة.",
-        "en": "Still busy with {{activity}} here—the hours move quickly in Cairo."
+        "ar": "لسه شغال في {{activity}} هنا—[الوقت في القاهرة بيجري بسرعة|الواحد ما يحسش بالساعات وهي بتعدي].",
+        "en": "Still busy with {{activity}} here—[the hours move quickly in Cairo|the clock never slows down on a busy shift]."
       }
     },
     {
       "id": "core_location_cairo_morning",
       "topic": "location_mood",
       "voices": ["any"],
-      "timeSlots": ["morning", "commute"],
+      "dayPhases": ["dawn", "morning"],
       "requiresMetBefore": true,
-      "weight": 11,
+      "weight": 13,
       "expression": "encouraging",
       "text": {
-        "ar": "هواء الصبح في {{location}} ليه طعم تاني في أكتوبر، والناس كلها رايحة أشغالها بنشاط.",
-        "en": "October mornings in {{location}} have a crisp charm of their own, with everyone heading off with purpose."
+        "ar": "هواء الصبح في {{location}} ليه طعم تاني في أكتوبر، [والناس كلها رايحة أشغالها بنشاط|وصوت بياعين الفطور مالي الدنيا بركة].",
+        "en": "October mornings in {{location}} have a crisp charm of their own, [with everyone heading off with purpose|with breakfast carts and tram bells waking the whole quarter]."
+      }
+    },
+    {
+      "id": "core_location_cairo_midday",
+      "topic": "location_mood",
+      "voices": ["any"],
+      "dayPhases": ["midday", "afternoon"],
+      "requiresMetBefore": true,
+      "weight": 13,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "وقت الضهر والعصر في {{location}} [الكل بيدوّر على كوباية شاي في الضل|الشمس بترخي والناس بتلتقط أنفاسها].",
+        "en": "Midday and afternoon in {{location}} [call for shaded tea and a brief pause|settle into a warm, golden rhythm]."
       }
     },
     {
       "id": "core_location_cairo_evening",
       "topic": "location_mood",
       "voices": ["any"],
-      "timeSlots": ["evening", "night"],
+      "dayPhases": ["evening", "night"],
       "requiresMetBefore": true,
-      "weight": 11,
+      "weight": 13,
       "expression": "smile_warm",
       "text": {
-        "ar": "المساء في {{location}} هادي ورايق، تحس إن القاهرة بتاخد نفسها بعد زحمة النهار.",
-        "en": "Evenings in {{location}} settle into a gentle hush—like Cairo finally catching its breath after the rush."
+        "ar": "المساء في {{location}} هادي ورايق، [تحس إن القاهرة بتاخد نفسها بعد زحمة النهار|وصوت الراديو طالع من القهوة على الهادي].",
+        "en": "Evenings in {{location}} settle into a gentle hush—[like Cairo finally catching its breath after the rush|with soft radio melodies drifting from the ahwa]."
+      }
+    },
+    {
+      "id": "core_friday_cairo_reflection",
+      "topic": "location_mood",
+      "voices": ["any"],
+      "fridayOnly": true,
+      "requiresMetBefore": true,
+      "weight": 19,
+      "expression": "smile_warm",
+      "text": {
+        "ar": "في يوم الجمعة الواحد بيحب يمشي في {{location}} على مهله، [من غير عجلة ولا مواعيد ديوان|يسمع القرآن والراديو ويشرب شاي بالنعناع].",
+        "en": "On Fridays it is lovely to stroll through {{location}} unhurried, [with no ministry bells to chase|with mint tea and calm conversation everywhere]."
+      }
+    },
+    {
+      "id": "core_cairo_radio_cinema",
+      "topic": "location_mood",
+      "voices": ["any"],
+      "requiresMetBefore": true,
+      "minTier": "recognized",
+      "weight": 12,
+      "expression": "knowing",
+      "text": {
+        "ar": "[الراديو النهارده جايب ألحان جميلة أوي|الناس كلها بتتكلم عن الفيلم الجديد في سينما وسط البلد]—القاهرة السنة دي ليها بهجة خاصة.",
+        "en": "[The radio has been playing splendid melodies today|Everyone is talking about the new picture downtown]—Cairo 1947 has a magic all its own."
       }
     },
     {
@@ -430,8 +794,8 @@
       "weight": 19,
       "expression": "encouraging",
       "text": {
-        "ar": "أخبار شغلك كـ{{jobTitle}} إيه اليومين دول؟ الالتزام في دواوين القاهرة بيفتح أبواب كتير.",
-        "en": "How is your work as {{jobTitle}} coming along? Steady work opens real doors in Cairo."
+        "ar": "أخبار شغلك كـ{{jobTitle}} إيه اليومين دول؟ [الالتزام في دواوين القاهرة بيفتح أبواب كتير|الشغل الشريف بيبان على صاحبه].",
+        "en": "How is your work as {{jobTitle}} coming along? [Steady work opens real doors in Cairo|Good diligence always gets noticed in this city]."
       }
     },
     {
@@ -494,30 +858,97 @@
       "firstMeetingOnly": true,
       "weight": 18,
       "text": {
-        "ar": "عن إذنك لو ما فيش حاجة تانية، نهارك سعيد.",
-        "en": "If there is nothing else, good day to you."
+        "ar": "[عن إذنك لو ما فيش حاجة تانية، نهارك سعيد|تشرفنا، وأي خدمة أنا هنا].",
+        "en": "[If there is nothing else, good day to you|A pleasure, and do let me know if you need anything]."
       }
     },
     {
       "id": "close_first_meet_polite",
       "voices": ["any"],
       "firstMeetingOnly": true,
-      "weight": 15,
+      "weight": 16,
       "text": {
         "ar": "تحت أمرك لو محتاج تسأل عن سكة أو حاجة في الشغل.",
         "en": "Happy to point you the right way if you need directions or business."
       }
     },
     {
-      "id": "close_polite",
+      "id": "close_first_meet_shop",
       "voices": ["any"],
+      "locationCategories": ["shop", "pension"],
+      "firstMeetingOnly": true,
+      "weight": 20,
+      "text": {
+        "ar": "المكان مفتوح لك في أي وقت {{address}}، شرفتنا.",
+        "en": "Our door is open anytime, {{address}}—welcome again."
+      }
+    },
+    {
+      "id": "close_polite_morning",
+      "voices": ["any"],
+      "dayPhases": ["dawn", "morning", "midday"],
       "requiresMetBefore": true,
       "minTier": "stranger",
       "maxTier": "recognized",
-      "weight": 12,
+      "weight": 14,
       "text": {
-        "ar": "ربنا ييسر لك يومك.",
-        "en": "May your day go smoothly."
+        "ar": "#farewell_blessing#.",
+        "en": "#farewell_blessing#."
+      }
+    },
+    {
+      "id": "close_polite_evening",
+      "voices": ["any"],
+      "dayPhases": ["evening", "night"],
+      "requiresMetBefore": true,
+      "weight": 16,
+      "text": {
+        "ar": "#evening_farewell#، {{address}}.",
+        "en": "#evening_farewell#, {{address}}."
+      }
+    },
+    {
+      "id": "close_friday_parting",
+      "voices": ["any"],
+      "fridayOnly": true,
+      "requiresMetBefore": true,
+      "weight": 20,
+      "text": {
+        "ar": "#friday_farewell#.",
+        "en": "#friday_farewell#."
+      }
+    },
+    {
+      "id": "close_mood_busy",
+      "voices": ["any"],
+      "moods": ["busy_focused"],
+      "requiresMetBefore": true,
+      "weight": 17,
+      "text": {
+        "ar": "[أسيبك دلوقتي ألحق شغلي ونتكلم على رواقة بعدين|عن إذنك أكمل اللي في إيدي].",
+        "en": "[I had better get back to my duties—we will talk properly soon|Pardon me while I tend to this task]."
+      }
+    },
+    {
+      "id": "close_mood_tired",
+      "voices": ["any"],
+      "moods": ["tired"],
+      "requiresMetBefore": true,
+      "weight": 17,
+      "text": {
+        "ar": "[هستريح شوية أول ما أخلص، خلي بالك من نفسك|ربنا يدينا الصحة لبكرة].",
+        "en": "[I will turn in as soon as I finish up—take good care|Here is hoping tomorrow runs a little easier]."
+      }
+    },
+    {
+      "id": "close_shop_warm",
+      "voices": ["any"],
+      "locationCategories": ["shop", "pension"],
+      "requiresMetBefore": true,
+      "weight": 16,
+      "text": {
+        "ar": "[نورتنا دايماً|تأمر بأي حاجة قبل ما تمشي؟]",
+        "en": "[Always a pleasure serving you|Anything else I can help you with before you head out?]"
       }
     },
     {
@@ -525,10 +956,10 @@
       "voices": ["ahwa_sage", "neighborhood_matron", "effendi_neighbor"],
       "requiresMetBefore": true,
       "minTier": "acquaintance",
-      "weight": 13,
+      "weight": 14,
       "text": {
-        "ar": "عدّي علينا تاني لما تفضى، كوباية الشاي موجودة دايماً.",
-        "en": "Stop by again whenever you have a spare moment—there is always tea."
+        "ar": "عدّي علينا تاني لما تفضى، [كوباية الشاي موجودة دايماً|البيت مفتوح بالخير].",
+        "en": "Stop by again whenever you have a spare moment—[there is always tea|the kettle is never far from the flame]."
       }
     },
     {
@@ -536,10 +967,21 @@
       "voices": ["any"],
       "requiresMetBefore": true,
       "minTier": "recognized",
-      "weight": 12,
+      "weight": 13,
       "text": {
-        "ar": "قولي إنت، ناوي تعمل إيه في بقية يومك؟",
-        "en": "Tell me, what do you have planned for the rest of the day?"
+        "ar": "[قولي إنت، ناوي تعمل إيه في بقية يومك؟|وإنت رايح على فين دلوقتي؟]",
+        "en": "[Tell me, what do you have planned for the rest of the day?|Where are your errands taking you next?]"
+      }
+    },
+    {
+      "id": "close_confidant_parting",
+      "voices": ["any"],
+      "requiresMetBefore": true,
+      "minTier": "confidant",
+      "weight": 18,
+      "text": {
+        "ar": "ما تغيبش عني كتير {{address}}، [كلامك دايماً بيطمني|أشوفك على خير قريب].",
+        "en": "Do not be a stranger, {{address}}—[your company always steadies my day|until our next proper chat]."
       }
     },
     {
@@ -554,7 +996,307 @@
       }
     }
   ],
+  "memoryFollowUpTemplates": [
+    {
+      "id": "followup_directions",
+      "kind": "directions_followup",
+      "expression": "curious",
+      "politePrompt": {
+        "ar": "أهلاً {{address}}—بالمناسبة، عرفت توصل لـ{{subject}} اللي سألتني على سكته قبل كده؟",
+        "en": "Hello, {{address}}—by the way, did you manage to find {{subject}} after asking me for directions?"
+      },
+      "deepPrompt": {
+        "ar": "يا أهلاً {{address}}! كنت لسه فاكرك—قولي، وصلت لـ{{subject}}، وإيه اللي حصل معاك هناك؟ اتوفقت في مشوارك؟",
+        "en": "Oh, {{address}}! I was just thinking of you—did you reach {{subject}}, and how did it go? Did everything work out for you there?"
+      },
+      "choices": [
+        {
+          "id": "fu_dir_success",
+          "label": {
+            "ar": "أيوة الحمد لله وصلت بفضل وصفك، وكل حاجة مشيت تمام!",
+            "en": "Yes, thanks to your directions I found it straight away—everything went splendidly!"
+          },
+          "reply": {
+            "ar": "الحمد لله {{address}}! مبسوط إني قدرت أساعدك—وأي سكة تانية في القاهرة اسألني فيها على طول.",
+            "en": "Wonderful to hear, {{address}}! I am glad my directions served you well—ask me anytime you need another lane in Cairo."
+          },
+          "expression": "smile_warm",
+          "familiarityDelta": 4,
+          "affectionDelta": 3,
+          "trustDelta": 3,
+          "respectDelta": 2
+        },
+        {
+          "id": "fu_dir_detour",
+          "label": {
+            "ar": "لفيت شوية في الأول بس وصلت في الآخر—القاهرة كبيرة فعلاً!",
+            "en": "I took a small detour at first, though I made it in the end—Cairo is vast!"
+          },
+          "reply": {
+            "ar": "ضحكتني والله {{address}}! كلنا تهنا في أول أسابيعنا هنا، شوية شوية هتحفظ المحروسة شبر شبر.",
+            "en": "You make me smile, {{address}}! Every single one of us got turned around at first—soon you will know Cairo by heart."
+          },
+          "expression": "encouraging",
+          "familiarityDelta": 3,
+          "affectionDelta": 3,
+          "trustDelta": 2,
+          "respectDelta": 1
+        },
+        {
+          "id": "fu_dir_not_yet",
+          "label": {
+            "ar": "لسه ما رحتش، بس حافظ الوصف وهعدّي عليه قريب.",
+            "en": "I have not gone yet, though I kept your directions in mind for soon."
+          },
+          "reply": {
+            "ar": "ولا يهمك {{address}}، لما تروح إن شاء الله تلاقي السكة سهلة وواضحة.",
+            "en": "No rush at all, {{address}}—whenever you head over, the route will be clear."
+          },
+          "expression": "curious",
+          "familiarityDelta": 2,
+          "affectionDelta": 1,
+          "trustDelta": 1,
+          "respectDelta": 1
+        }
+      ]
+    },
+    {
+      "id": "followup_milestone",
+      "kind": "milestone_congrats",
+      "expression": "encouraging",
+      "politePrompt": {
+        "ar": "ألف مبروك {{address}}! وصلني خبر جميل عن {{subject}}—ربنا يبارك لك ويكتب لك الخير.",
+        "en": "Congratulations, {{address}}! I heard the fine news regarding {{subject}}—may it bring you every good fortune."
+      },
+      "deepPrompt": {
+        "ar": "يا ألف مبروك {{address}}! فرحت لك من قلبي لما سمعت خبر {{subject}}—احكيلي، إيه شعورك بالخطوة الكبيرة دي؟",
+        "en": "Heartiest congratulations, {{address}}! I was truly delighted to hear about {{subject}}—tell me, how does this big step feel?"
+      },
+      "choices": [
+        {
+          "id": "fu_mile_grateful",
+          "label": {
+            "ar": "الله يبارك فيك! دعواتك وذوقك هم اللي بيشجعوني.",
+            "en": "Thank you warmly! Your encouragement truly means a great deal."
+          },
+          "reply": {
+            "ar": "تستاهل كل خير {{address}}، ومن نجاح لنجاح أكبر في القاهرة إن شاء الله!",
+            "en": "You deserve every bit of it, {{address}}—here is to even brighter days ahead in Cairo!"
+          },
+          "expression": "smile_warm",
+          "familiarityDelta": 4,
+          "affectionDelta": 4,
+          "trustDelta": 3,
+          "respectDelta": 3
+        },
+        {
+          "id": "fu_mile_humble",
+          "label": {
+            "ar": "الحمد لله، دي لسه البداية وورايا شغل كتير أثبت فيه نفسي.",
+            "en": "Grateful indeed—it is only the start, and there is plenty of honest work ahead."
+          },
+          "reply": {
+            "ar": "عجبني تواضعك وهمّتك {{address}}—ده بالظبط طبع الناس اللي بتوصل بعيد.",
+            "en": "I admire your poise and ambition, {{address}}—that is precisely how people go far in this city."
+          },
+          "expression": "knowing",
+          "familiarityDelta": 3,
+          "affectionDelta": 2,
+          "trustDelta": 3,
+          "respectDelta": 4
+        }
+      ]
+    },
+    {
+      "id": "followup_lodging",
+      "kind": "lodging_checkin",
+      "expression": "smile_warm",
+      "politePrompt": {
+        "ar": "صباح الخير {{address}}، طمني—ارتحت في إقامتك في {{subject}} ولا في أي حاجة ناقصاك؟",
+        "en": "Good day, {{address}}—how was your stay at {{subject}}? I hope everything was comfortable."
+      },
+      "deepPrompt": {
+        "ar": "أهلاً {{address}}! نمت كويس في {{subject}}؟ لو محتاج حاجة أو بتدوّر على سكن دائم أقدر أساعدك بوصف السماسرة والملاك.",
+        "en": "Welcome, {{address}}! Did you rest well at {{subject}}? Let me know if you need anything—or pointers on finding a permanent flat."
+      },
+      "choices": [
+        {
+          "id": "fu_lodge_great",
+          "label": {
+            "ar": "الحمد لله المكان نضيف وهادي، أشكرك على حسن الضيافة.",
+            "en": "Quiet and spotless—thank you for your warm hospitality."
+          },
+          "reply": {
+            "ar": "تحت أمرك دايماً {{address}}، راحة النزيل عندنا قبل أي حاجة.",
+            "en": "Always at your service, {{address}}—a guest's comfort comes before all else."
+          },
+          "expression": "smile_warm",
+          "familiarityDelta": 3,
+          "affectionDelta": 3,
+          "trustDelta": 2,
+          "respectDelta": 2
+        },
+        {
+          "id": "fu_lodge_permanent",
+          "label": {
+            "ar": "ممتاز، وبدأت فعلاً أدور على أوضة أو شقة أستقر فيها.",
+            "en": "Very comfortable, and I am starting to look for a permanent room to settle into."
+          },
+          "reply": {
+            "ar": "ربنا يوفقك {{address}}، والباب مفتوح لك في البنسيون لحد ما تلاقي السكن اللي يريحك.",
+            "en": "May you find just the right place, {{address}}—our rooms remain open to you until you settle in."
+          },
+          "expression": "encouraging",
+          "familiarityDelta": 3,
+          "affectionDelta": 2,
+          "trustDelta": 3,
+          "respectDelta": 2
+        }
+      ]
+    },
+    {
+      "id": "followup_service",
+      "kind": "service_followup",
+      "expression": "smile_warm",
+      "politePrompt": {
+        "ar": "أهلاً {{address}}، طمني—{{subject}} طلع مظبوط وعلى مزاجك؟",
+        "en": "Welcome back, {{address}}—I trust {{subject}} turned out just to your liking?"
+      },
+      "deepPrompt": {
+        "ar": "يا أهلاً {{address}}! شايف {{subject}} فارق معاك جداً—قولي، الناس لاحظت الشياكة ولا لسه؟",
+        "en": "Look at you, {{address}}! {{subject}} suits you splendidly—have people around the quarter noticed yet?"
+      },
+      "choices": [
+        {
+          "id": "fu_srv_praise",
+          "label": {
+            "ar": "شغلك متقن جداً، فعلاً فرقت معايا كتير!",
+            "en": "Masterful craftsmanship—it made all the difference!"
+          },
+          "reply": {
+            "ar": "تسلم يا {{address}}، شهادتك دي وسام على صدري وتحت أمرك دايماً.",
+            "en": "High praise indeed, {{address}}—always an honor to serve a discerning patron."
+          },
+          "expression": "smile_warm",
+          "familiarityDelta": 3,
+          "affectionDelta": 3,
+          "trustDelta": 2,
+          "respectDelta": 3
+        },
+        {
+          "id": "fu_srv_polite",
+          "label": {
+            "ar": "ممتاز، وإن شاء الله أعدّي عليك تاني قريب.",
+            "en": "Quite pleased, and I will surely drop by again soon."
+          },
+          "reply": {
+            "ar": "تشرفنا في أي وقت {{address}}، المحل محلك.",
+            "en": "Anytime at all, {{address}}—our door is always open."
+          },
+          "expression": "encouraging",
+          "familiarityDelta": 2,
+          "affectionDelta": 2,
+          "trustDelta": 2,
+          "respectDelta": 1
+        }
+      ]
+    }
+  ],
   "proactiveTemplates": [
+    {
+      "id": "proactive_shop_welcome",
+      "reason": "shop_welcome",
+      "callout": {
+        "ar": "{{speaker}} يرحّب بك فور دخولك {{location}}",
+        "en": "{{speaker}} steps forward to welcome you to {{location}}"
+      },
+      "choices": [
+        {
+          "id": "pro_shop_browse",
+          "label": {
+            "ar": "أهلاً بحضرتك، كنت حابب أستفسر عن خدمات المكان.",
+            "en": "Good day—I came in to inquire about your services."
+          },
+          "reply": {
+            "ar": "يا ألف مرحباً {{address}}! تحت أمرك في أي وقت—اتفضل شوف اللي يناسبك وأنا جاهز لخدمتك.",
+            "en": "A warm welcome to you, {{address}}! Please look around and let me know whenever I may assist you."
+          },
+          "expression": "smile_warm",
+          "familiarityDelta": 2,
+          "affectionDelta": 1,
+          "trustDelta": 1,
+          "respectDelta": 1
+        },
+        {
+          "id": "pro_shop_just_looking",
+          "label": {
+            "ar": "شكراً لذوقك، بألقي نظرة سريعة فقط.",
+            "en": "Thank you kindly—just taking a quick look around."
+          },
+          "reply": {
+            "ar": "خد راحتك تماماً {{address}}، البيت بيتك.",
+            "en": "Take all the time you like, {{address}}—make yourself at home."
+          },
+          "expression": "encouraging",
+          "familiarityDelta": 1,
+          "affectionDelta": 1,
+          "trustDelta": 1,
+          "respectDelta": 1
+        }
+      ]
+    },
+    {
+      "id": "proactive_memory_followup",
+      "reason": "memory_followup",
+      "callout": {
+        "ar": "{{speaker}} يتذكرك ويقترب ليسألك عما حدث معك",
+        "en": "{{speaker}} remembers your earlier chat and steps over to check in"
+      },
+      "choices": [
+        {
+          "id": "pro_mem_chat",
+          "label": {
+            "ar": "أهلاً، كويس إنك سألت!",
+            "en": "Hello—kind of you to remember!"
+          },
+          "reply": {
+            "ar": "أكيد فاكر {{address}}، طمني أخبارك إيه؟",
+            "en": "Of course I remembered, {{address}}—tell me how it went."
+          },
+          "expression": "smile_warm",
+          "familiarityDelta": 2,
+          "affectionDelta": 2,
+          "trustDelta": 2,
+          "respectDelta": 1
+        }
+      ]
+    },
+    {
+      "id": "proactive_milestone_congrats",
+      "reason": "milestone_congrats",
+      "callout": {
+        "ar": "{{speaker}} يقترب مبتسماً ليهنئك على أخبارك السعيدة",
+        "en": "{{speaker}} approaches with a warm smile to congratulate you"
+      },
+      "choices": [
+        {
+          "id": "pro_mile_thanks",
+          "label": {
+            "ar": "الله يبارك فيك، أشكرك على ذوقك!",
+            "en": "Thank you so much—how kind of you!"
+          },
+          "reply": {
+            "ar": "تستاهل كل خير {{address}}، دايماً أخبارك تفرحنا.",
+            "en": "Well deserved, {{address}}—always wonderful to hear good news."
+          },
+          "expression": "encouraging",
+          "familiarityDelta": 3,
+          "affectionDelta": 3,
+          "trustDelta": 2,
+          "respectDelta": 2
+        }
+      ]
+    },
     {
       "id": "proactive_rumor_share",
       "reason": "rumor",

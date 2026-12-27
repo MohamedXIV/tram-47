@@ -60,6 +60,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   },
   nearbyInteractableId: null,
   nearbyPasserby: null,
+  nearbyTargets: [],
   day: 1,
   minuteOfDay: DEFAULT_START_MINUTE,
   timeScale: 1,

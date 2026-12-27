@@ -230,10 +230,26 @@ export interface NpcNeedsState {
   leisure: number;
 }
 
+export type NpcMood =
+  | 'energetic'
+  | 'content'
+  | 'busy_focused'
+  | 'tired'
+  | 'sociable'
+  | 'relaxed_friday';
+
+export type NpcUtilityBehavior =
+  | 'schedule_station'
+  | 'tend_need'
+  | 'approach_player'
+  | 'socialize_npc'
+  | 'depart_portal';
+
 export type NpcIntentPhase =
   | 'arriving'
   | 'performing_activity'
   | 'tending_station'
+  | 'socializing'
   | 'departing_to_exit';
 
 export interface NpcLiveRuntimeState {
@@ -242,6 +258,12 @@ export interface NpcLiveRuntimeState {
   position: Point2D;
   targetPosition: Point2D;
   needs: NpcNeedsState;
+  mood?: NpcMood;
+  activeBehavior?: NpcUtilityBehavior;
+  facingX?: 1 | -1;
+  pathWaypoints?: Point2D[];
+  socialPartnerId?: NpcId | null;
+  socialChatRemainingMinutes?: number;
   activeGoalId: string;
   activeGoalLabel: BilingualText;
   intentPhase: NpcIntentPhase;
@@ -358,7 +380,15 @@ export interface ActiveDialogue {
   /** Context-gated merchant / barber / tailor / office-shift services offered by this live NPC */
   availableServices?: DialogueServiceAction[];
   rumorId?: string;
-  proactiveReason?: 'rumor' | 'crush' | 'checkin';
+  proactiveReason?:
+    | 'shop_welcome'
+    | 'memory_followup'
+    | 'milestone_congrats'
+    | 'rumor'
+    | 'crush'
+    | 'checkin';
+  activeFollowUpHookId?: string;
+  npcMood?: NpcMood;
   npcAvailability?: NpcAvailability;
   npcActivity?: BilingualText;
   /** Real private home interior location ID of this NPC (when applicable) */

@@ -21,6 +21,7 @@ import {
   StoryletCatalogSchema,
 } from '../narrative/schema';
 import type { ActorEntity } from '../sim/cast';
+import type { NearbyInteractionTarget } from '../sim/interactions';
 import {
   knowsFact,
   type DirectionInquiryResult,
@@ -217,10 +218,12 @@ export const dialogueRuntime: {
   activeInkRunner: { sceneId: string; runner: InkSceneRunner } | null;
   activeStorylet: Storylet | null;
   activeProactiveChoices: ProactiveChoiceDef[] | null;
+  activeFollowUpHookId: string | null;
 } = {
   activeInkRunner: null,
   activeStorylet: null,
   activeProactiveChoices: null,
+  activeFollowUpHookId: null,
 };
 
 export function deriveNetWeeklyRentDue(portfolio: PropertyPortfolioState): number {
@@ -334,6 +337,7 @@ export interface GameStoreState {
   playerPosition: Point2D;
   nearbyInteractableId: InteractableId | null;
   nearbyPasserby: ActorEntity | null;
+  nearbyTargets: NearbyInteractionTarget[];
   day: number;
   minuteOfDay: number;
   timeScale: TimeScale;
@@ -401,6 +405,10 @@ export interface GameStoreState {
   toggleSoundMuted: () => void;
   setNearbyInteractable: (
     id: InteractableId | null,
+    position: Point2D
+  ) => void;
+  setNearbyTargets: (
+    targets: NearbyInteractionTarget[],
     position: Point2D
   ) => void;
   syncPlayerPosition: (position: Point2D, npcPositionOverride?: Point2D) => void;

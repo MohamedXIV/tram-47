@@ -13,9 +13,11 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import {
-  findNearestInteractable,
   getInteractableById,
+  getNearbyTargetsSignature,
   isWithinInteractionRange,
+  rankNearbyInteractionTargets,
+  type NearbyInteractionTarget,
 } from '../../sim/interactions';
 import type { ActorEntity } from '../../sim/cast';
 import type { ProactivePrompt } from '../../sim/proactiveInitiation';
@@ -49,6 +51,10 @@ import {
 export interface StreetSceneCallbacks {
   onInteract: (id: InteractableId, position: Point2D) => void;
   onNearbyChange: (id: InteractableId | null, position: Point2D) => void;
+  onNearbyTargetsChange?: (
+    targets: NearbyInteractionTarget[],
+    position: Point2D
+  ) => void;
   onInteractPasserby?: (actorId: string, position: Point2D) => void;
   onNearbyPasserbyChange?: (actor: ActorEntity | null, position: Point2D) => void;
   getPendingProactivePrompt?: () => ProactivePrompt | null;
@@ -57,6 +63,8 @@ export interface StreetSceneCallbacks {
   initialDay?: number;
   initialMinuteOfDay?: number;
   isOverlayOpen: () => boolean;
+  isSimulationPaused?: () => boolean;
+  getConversingSpeakerId?: () => string | null;
 }
 
 export interface ManagedScene {
@@ -66,7 +74,7 @@ export interface ManagedScene {
   setDay?: (day: number) => void;
   setClock?: (day: number, minuteOfDay: number, slot: TimeSlot) => void;
   setInputDirection: (dir: number) => void;
-  triggerInteract: () => void;
+  triggerInteract: (slotIndex?: number) => void;
   dispose: () => void;
 }
 
@@ -568,8 +576,7 @@ export function createStreetScene(
   let targetX: number | null = null;
   let pendingInteractableId: InteractableId | null = null;
   let pendingPasserbyId: string | null = null;
-  let lastReportedNearbyId: InteractableId | null = null;
-  let lastReportedPasserbyId: string | null = null;
+  let lastReportedTargetsSig = '';
   let walkPhase = 0;
 
   const getPlayerPos = (): Point2D => ({
@@ -577,12 +584,27 @@ export function createStreetScene(
     z: player.root.position.z,
   });
 
+  const computeNearbyTargets = (pos: Point2D): NearbyInteractionTarget[] =>
+    rankNearbyInteractionTargets({
+      location: 'street',
+      playerPosition: pos,
+      timeSlot: targetSlot,
+      day: targetDay,
+      minuteOfDay: targetMinute,
+      liveNpcPositions: npcSpawner.getAllLiveNpcPositions(),
+      nearbyPasserby: passerbyManager.findNearestWithDistance(pos),
+      maxCount: 2,
+    });
+
   const keys = new Set<string>();
   const onKeyDown = (e: KeyboardEvent) => {
     if (callbacks.isOverlayOpen()) return;
-    keys.add(e.key.toLowerCase());
-    if (e.key.toLowerCase() === 'e' || e.key === 'Enter') {
-      triggerInteract();
+    const lower = e.key.toLowerCase();
+    keys.add(lower);
+    if (lower === 'e' || e.key === 'Enter') {
+      triggerInteract(0);
+    } else if (lower === 'f') {
+      triggerInteract(1);
     }
   };
   const onKeyUp = (e: KeyboardEvent) => {
@@ -591,30 +613,19 @@ export function createStreetScene(
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
 
-  function triggerInteract() {
+  function triggerInteract(slotIndex = 0) {
     if (callbacks.isOverlayOpen()) return;
     const pos = getPlayerPos();
-    const nearest = findNearestInteractable(
-      'street',
-      pos,
-      undefined,
-      targetSlot,
-      targetDay,
-      targetMinute
-    );
-    if (nearest) {
-      pendingInteractableId = null;
-      pendingPasserbyId = null;
-      targetX = null;
-      callbacks.onInteract(nearest.id, pos);
-      return;
-    }
-    const nearestPasserby = passerbyManager.findNearest(pos);
-    if (nearestPasserby && callbacks.onInteractPasserby) {
-      pendingInteractableId = null;
-      pendingPasserbyId = null;
-      targetX = null;
-      callbacks.onInteractPasserby(nearestPasserby.id, pos);
+    const targets = computeNearbyTargets(pos);
+    const chosen = targets[slotIndex];
+    if (!chosen) return;
+    pendingInteractableId = null;
+    pendingPasserbyId = null;
+    targetX = null;
+    if (chosen.kind === 'interactable') {
+      callbacks.onInteract(chosen.id, pos);
+    } else if (callbacks.onInteractPasserby) {
+      callbacks.onInteractPasserby(chosen.actor.id, pos);
     }
   }
 
@@ -743,15 +754,21 @@ export function createStreetScene(
     }
 
     const currentPos = getPlayerPos();
+    const simPaused = callbacks.isSimulationPaused?.() ?? blocked;
+    const conversingSpeakerId = callbacks.getConversingSpeakerId?.() ?? null;
+    const pendingPrompt = blocked
+      ? null
+      : (callbacks.getPendingProactivePrompt?.() ?? null);
 
+    npcSpawner.updateAutonomousMovement(
+      dt,
+      callbacks.getNpcRuntimeStates?.() ?? {},
+      simPaused,
+      pendingPrompt?.approachState === 'approaching' ? pendingPrompt.npcId : null,
+      conversingSpeakerId,
+      currentPos
+    );
     if (!blocked) {
-      const pendingPrompt = callbacks.getPendingProactivePrompt?.() ?? null;
-      npcSpawner.updateAutonomousMovement(
-        dt,
-        callbacks.getNpcRuntimeStates?.() ?? {},
-        blocked,
-        pendingPrompt?.approachState === 'approaching' ? pendingPrompt.npcId : null
-      );
       npcSpawner.updateApproach(
         dt,
         currentPos,
@@ -781,7 +798,7 @@ export function createStreetScene(
       }
     }
 
-    passerbyManager.update(dt, blocked);
+    passerbyManager.update(dt, simPaused, conversingSpeakerId, currentPos);
 
     if (!blocked && pendingPasserbyId && callbacks.onInteractPasserby) {
       if (passerbyManager.isWithinRange(currentPos, pendingPasserbyId)) {
@@ -792,37 +809,32 @@ export function createStreetScene(
       }
     }
 
-    // Report discrete nearby interactable changes without spamming React per frame
-    const nearestId = blocked
-      ? null
-      : (findNearestInteractable(
-          'street',
-          currentPos,
-          undefined,
-          targetSlot,
-          targetDay,
-          targetMinute
-        )?.id ?? null);
-    if (nearestId !== lastReportedNearbyId) {
-      lastReportedNearbyId = nearestId;
-      callbacks.onNearbyChange(nearestId, currentPos);
-    }
-
-    const nearestPasserby =
-      blocked || nearestId !== null ? null : passerbyManager.findNearest(currentPos);
-    const nearestPasserbyId = nearestPasserby?.id ?? null;
-    if (nearestPasserbyId !== lastReportedPasserbyId) {
-      lastReportedPasserbyId = nearestPasserbyId;
-      callbacks.onNearbyPasserbyChange?.(nearestPasserby, currentPos);
+    // Report discrete nearby multi-target changes (E & F) without spamming React per frame
+    const nextTargets = blocked ? [] : computeNearbyTargets(currentPos);
+    const nextSig = getNearbyTargetsSignature(nextTargets);
+    if (nextSig !== lastReportedTargetsSig) {
+      lastReportedTargetsSig = nextSig;
+      if (callbacks.onNearbyTargetsChange) {
+        callbacks.onNearbyTargetsChange(nextTargets, currentPos);
+      } else {
+        const primaryId =
+          nextTargets.find((t) => t.kind === 'interactable')?.id ?? null;
+        callbacks.onNearbyChange(primaryId, currentPos);
+        const primaryPasserby =
+          nextTargets.find((t) => t.kind === 'passerby')?.actor ?? null;
+        callbacks.onNearbyPasserbyChange?.(primaryPasserby, currentPos);
+      }
     }
 
     const desiredCamX = Math.max(-4.5, Math.min(7.4, player.root.position.x));
     camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 4.5);
     camera.setTarget(new Vector3(camera.position.x, 1.85, 0));
 
-    tramBody.position.x += dt * 2.4;
-    if (tramBody.position.x > 19) {
-      tramBody.position.x = -19;
+    if (!simPaused) {
+      tramBody.position.x += dt * 2.4;
+      if (tramBody.position.x > 19) {
+        tramBody.position.x = -19;
+      }
     }
   });
 
