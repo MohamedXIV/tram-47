@@ -1,6 +1,6 @@
 {
   "kitId": "cairo_paper_diorama_v1",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "blenderVersion": "5.2.4 LTS",
   "artDirection": "hand_cut_paper_collage_diorama",
   "status": "primary_candidate_1_environment_lookdev",
@@ -270,6 +270,56 @@
       "widthM": 2.4,
       "heightM": 0.03,
       "sockets": []
+    },
+    {
+      "id": "hero_tram_47_car",
+      "category": "street_prop",
+      "batch": "v3_batch_c",
+      "glbFile": "hero_tram_47_car.glb",
+      "sizeKB": 116.5,
+      "widthM": 5.82,
+      "heightM": 3.55,
+      "sockets": ["headlamp_front", "headlamp_rear", "pantograph_wire"]
+    },
+    {
+      "id": "street_tram_stop_station",
+      "category": "street_prop",
+      "batch": "v3_batch_c",
+      "glbFile": "street_tram_stop_station.glb",
+      "sizeKB": 39.1,
+      "widthM": 2.25,
+      "heightM": 3.05,
+      "sockets": ["route_sign_decal", "bench_seat"]
+    },
+    {
+      "id": "street_classic_taxi_1947",
+      "category": "street_prop",
+      "batch": "v3_batch_c",
+      "glbFile": "street_classic_taxi_1947.glb",
+      "sizeKB": 48.9,
+      "widthM": 3.9,
+      "heightM": 1.62,
+      "sockets": ["headlamp_pair"]
+    },
+    {
+      "id": "street_square_clock_post",
+      "category": "street_prop",
+      "batch": "v3_batch_c",
+      "glbFile": "street_square_clock_post.glb",
+      "sizeKB": 35.3,
+      "widthM": 0.7,
+      "heightM": 3.7,
+      "sockets": ["clock_dial"]
+    },
+    {
+      "id": "street_ahwa_tea_cart",
+      "category": "street_prop",
+      "batch": "v3_batch_c",
+      "glbFile": "street_ahwa_tea_cart.glb",
+      "sizeKB": 48.9,
+      "widthM": 1.35,
+      "heightM": 1.4,
+      "sockets": ["vendor_slot"]
     }
   ]
 }

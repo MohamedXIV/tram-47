@@ -7,15 +7,16 @@ import {
   resolveModularKitUrl,
 } from '../../src/world/modularKitCatalog';
 
-describe('modularKitCatalog (v2.0.0)', () => {
-  it('contains all 10 v1 core modules and 16 v2 Blender 5.2.4 LTS modules', () => {
-    expect(modularKitCatalog.version).toBe('2.0.0');
+describe('modularKitCatalog (v3.0.0)', () => {
+  it('contains all 10 v1 core, 16 v2, and 5 v3 Batch C Blender 5.2.4 LTS modules', () => {
+    expect(modularKitCatalog.version).toBe('3.0.0');
     expect(modularKitCatalog.blenderVersion).toBe('5.2.4 LTS');
-    expect(modularKitCatalog.modules).toHaveLength(26);
+    expect(modularKitCatalog.modules).toHaveLength(31);
 
     expect(getModularKitModulesByBatch('v1_core')).toHaveLength(10);
     expect(getModularKitModulesByBatch('v2_hara_street')).toHaveLength(8);
     expect(getModularKitModulesByBatch('v2_interiors_villa')).toHaveLength(8);
+    expect(getModularKitModulesByBatch('v3_batch_c')).toHaveLength(5);
   });
 
   it('has unique IDs and valid .glb filenames across every module', () => {
@@ -34,11 +35,11 @@ describe('modularKitCatalog (v2.0.0)', () => {
   });
 
   it('resolves module lookups and URLs properly', () => {
-    const cart = getModularKitModuleById('street_ful_cart_1947');
-    expect(cart).toBeDefined();
-    expect(cart?.category).toBe('street_prop');
-    expect(resolveModularKitUrl('street_ful_cart_1947')).toBe(
-      '/assets/models/street_ful_cart_1947.glb'
+    const tram = getModularKitModuleById('hero_tram_47_car');
+    expect(tram).toBeDefined();
+    expect(tram?.batch).toBe('v3_batch_c');
+    expect(resolveModularKitUrl('hero_tram_47_car')).toBe(
+      '/assets/models/hero_tram_47_car.glb'
     );
 
     const interiors = getModularKitModulesByCategory('interior_prop');
