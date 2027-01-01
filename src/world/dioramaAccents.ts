@@ -6,6 +6,7 @@ import {
   StandardMaterial,
   Vector3,
 } from '@babylonjs/core';
+import { hydrateSceneModularKit } from './modularKitPlacements';
 import {
   createCairoSkylineTexture,
   createShutteredWindowTexture,
@@ -29,6 +30,7 @@ function placeAccentPlane(
  * - Layered 2D paper-cutout Cairo skyline (minarets, domes, palms, clouds)
  * - Iconic teal-sage louvered wooden shuttered windows (شيش) along upper facades
  * - Hand-painted 1947 Cairo street poster plaques on limestone walls
+ * Phase 10 (T-41): Hydrates registered Blender 5.2.4 LTS `.glb` modules when deployed.
  */
 export function attachStreetDioramaAccents(scene: Scene): void {
   const skylineMat = new StandardMaterial('cairoSkylineMat', scene);
@@ -99,11 +101,14 @@ export function attachStreetDioramaAccents(scene: Scene): void {
     );
     placeAccentPlane(plaque, p.x, p.y, 2.04, posterMat);
   });
+
+  void hydrateSceneModularKit(scene, 'street');
 }
 
 /**
  * Phase 9 (T-38): Attaches 2D paper-diorama Cairo skyline, shuttered windows,
  * and vintage alley poster accents to the Hara Sha'biya alley scene.
+ * Phase 10 (T-41): Hydrates registered Blender 5.2.4 LTS `.glb` modules when deployed.
  */
 export function attachHaraDioramaAccents(scene: Scene): void {
   const skylineMat = new StandardMaterial('haraSkylineMat', scene);
@@ -156,6 +161,8 @@ export function attachHaraDioramaAccents(scene: Scene): void {
     scene
   );
   placeAccentPlane(poster, -0.45, 1.75, 1.66, posterMat);
+
+  void hydrateSceneModularKit(scene, 'hara_alley');
 }
 
 /**
@@ -197,6 +204,7 @@ export function attachVenueDioramaAccents(
 /**
  * Phase 9 (T-39): Attaches framed 1947 Cairo wall prints and louvered window
  * trim to the Tier 2 Downtown Apartment interior.
+ * Phase 10 (T-41): Hydrates registered Blender 5.2.4 LTS `.glb` modules when deployed.
  */
 export function attachApartmentDioramaAccents(scene: Scene): void {
   const shutterMat = new StandardMaterial('aptShutterMat', scene);
@@ -240,11 +248,14 @@ export function attachApartmentDioramaAccents(scene: Scene): void {
     );
     placeAccentPlane(frame, item.x, 2.15, 2.53, mat);
   });
+
+  void hydrateSceneModularKit(scene, 'apartment');
 }
 
 /**
  * Phase 9 (T-39): Attaches 2D louvered stairwell window trim and a vintage
  * Cairo tram schedule plaque on the building staircase landing.
+ * Phase 10 (T-41): Hydrates registered Blender 5.2.4 LTS `.glb` modules when deployed.
  */
 export function attachStaircaseDioramaAccents(scene: Scene): void {
   const shutterMat = new StandardMaterial('stairShutterMat', scene);
@@ -281,11 +292,14 @@ export function attachStaircaseDioramaAccents(scene: Scene): void {
     scene
   );
   placeAccentPlane(notice, -1.65, 2.25, 2.12, noticeMat);
+
+  void hydrateSceneModularKit(scene, 'staircase');
 }
 
 /**
  * Phase 9 (T-39): Attaches a small teal-shuttered rooftop window and a vintage
  * Cairo cinema print to the Tier 1 Hara rooftop room.
+ * Phase 10 (T-41): Hydrates registered Blender 5.2.4 LTS `.glb` modules when deployed.
  */
 export function attachHaraRoomDioramaAccents(scene: Scene): void {
   const shutterMat = new StandardMaterial('haraRoomShutterMat', scene);
@@ -322,11 +336,14 @@ export function attachHaraRoomDioramaAccents(scene: Scene): void {
     scene
   );
   placeAccentPlane(poster, 1.85, 1.9, 2.18, posterMat);
+
+  void hydrateSceneModularKit(scene, 'hara_room');
 }
 
 /**
  * Phase 9 (T-39): Attaches a 2D paper-cutout Cairo skyline backdrop and upper
  * shuttered windows to the Tier 3 Garden City / Zamalek Villa Garden.
+ * Phase 10 (T-41): Hydrates registered Blender 5.2.4 LTS `.glb` modules when deployed.
  */
 export function attachVillaGardenDioramaAccents(scene: Scene): void {
   const skylineMat = new StandardMaterial('villaSkylineMat', scene);
@@ -362,11 +379,14 @@ export function attachVillaGardenDioramaAccents(scene: Scene): void {
     );
     placeAccentPlane(win, x, 4.15, 1.68, shutterMat);
   });
+
+  void hydrateSceneModularKit(scene, 'villa_garden');
 }
 
 /**
  * Phase 9 (T-39): Attaches tall shuttered French windows and framed 1947 Cairo
  * Art Deco paintings inside the Tier 3 Villa Salon.
+ * Phase 10 (T-41): Hydrates registered Blender 5.2.4 LTS `.glb` modules when deployed.
  */
 export function attachVillaSalonDioramaAccents(scene: Scene): void {
   const shutterMat = new StandardMaterial('villaSalonShutterMat', scene);
@@ -410,4 +430,6 @@ export function attachVillaSalonDioramaAccents(scene: Scene): void {
     );
     placeAccentPlane(frame, item.x, 2.25, 2.68, mat);
   });
+
+  void hydrateSceneModularKit(scene, 'villa_salon');
 }
