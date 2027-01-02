@@ -168,6 +168,7 @@ export function attachHaraDioramaAccents(scene: Scene): void {
 /**
  * Phase 9 (T-38): Attaches framed 1947 Cairo Art Deco wall plaques inside
  * walk-in barbershops, salons, and tailors (including Creation Studio venues).
+ * Phase 10 (T-43): Hydrates registered Blender 5.2.4 LTS `.glb` modules when deployed.
  */
 export function attachVenueDioramaAccents(
   scene: Scene,
@@ -199,6 +200,8 @@ export function attachVenueDioramaAccents(
     );
     placeAccentPlane(plaque, item.x, 1.92, 2.32, mat);
   });
+
+  void hydrateSceneModularKit(scene, 'venue_interior');
 }
 
 /**
