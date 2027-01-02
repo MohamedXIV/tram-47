@@ -13,7 +13,8 @@ export type ModularKitCategory =
 export type ModularKitBatch =
   | 'v1_core'
   | 'v2_hara_street'
-  | 'v2_interiors_villa';
+  | 'v2_interiors_villa'
+  | 'v3_batch_c';
 
 export interface ModularKitModule {
   id: string;
